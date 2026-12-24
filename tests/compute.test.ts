@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { StatusId } from '../src/api/types';
+import { fingerprint } from '../src/catalog/fingerprint';
 import { type AppliedEffect, computeActorData, computeUsable } from '../src/data/compute';
+import { STANCES } from '../src/stances/definitions';
 import { DEFINITIONS } from '../src/states/definitions';
 
 const speeds = { walk: 25, swim: 0, fly: 30 };
@@ -136,5 +138,37 @@ describe('actions permises', () => {
       });
     }
     expect(computeUsable([state('prone')], null, t).allowed).toBe(true);
+  });
+});
+
+describe('posture', () => {
+  it('publie ce qu’elle change sous `stance:<id>`, avec sa source', () => {
+    const own = STANCES[fingerprint('flamestance')]!;
+    const stance: AppliedEffect = {
+      uuid: 'talent',
+      name: 'Posture',
+      item: null,
+      statuses: [],
+      level: 1,
+      defined: true,
+      own,
+      key: 'stance:flamestance',
+    };
+    expect(compute(stance).rolls).toEqual([
+      {
+        kind: 'advantage',
+        skills: ['inm'],
+        id: 'stance:flamestance',
+        source: { uuid: 'talent', label: 'Posture' },
+        label: 'Posture',
+      },
+    ]);
+  });
+
+  it('a une entrée par posture qui change un jet ou un coût', () => {
+    for (const id of ['vigilant-stance', 'ironstance', 'windstance', 'bloodstance']) {
+      expect(STANCES[fingerprint(id)], id).toBeDefined();
+    }
+    expect(Object.keys(STANCES)).toHaveLength(5);
   });
 });
