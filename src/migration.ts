@@ -46,7 +46,7 @@ export function takeover(world: OldWorld): AutomationSetting['rules'] {
   auto(read(ENCOUNTERS, 'empoweredRefillInvestiture', true) === true, 'empowered.refill');
   auto(read(ENCOUNTERS, 'disorientedVision', false) === true, 'disoriented.vision');
 
-  // `long` (au repos long seulement) ne se dit pas par un mode : laissé en manuel. `short` et `both` valaient `rest`.
+  // `long` (au repos long seulement) est un choix à part, repris par l'étape 3. `short` et `both` valaient `rest`.
   const empowered = read(SPHERES, 'restEmpowered', 'rest');
   auto(empowered !== undefined && empowered !== 'never' && empowered !== 'long', 'empowered.rest');
 
@@ -64,6 +64,20 @@ export function bossTurns(world: OldWorld): ChoiceValue<'afflictedBossTurns'> | 
     ? (value as ChoiceValue<'afflictedBossTurns'>)
     : undefined;
 }
+
+/** Le réglage est-il encore celui que l'étape 1 a écrit ? */
+export function untouched(current: AutomationSetting, taken: AutomationSetting['rules']): boolean {
+  const ids = Object.keys({ ...current.rules, ...taken }) as RuleId[];
+  return current.default === 'manual' && ids.every((id) => current.rules[id] === taken[id]);
+}
+
+/** Le repos long seul finissait Empowered (`cosmere-stormlight-spheres`) ; les autres valeurs ne sont pas un choix. */
+export const longRestOnly = (world: OldWorld): boolean =>
+  world.active(SPHERES) && world.stored(`${SPHERES}.restEmpowered`) === 'long';
+
+/** Le Surprised d'une blessure ne valait qu'au début des rencontres (`cosmere-advanced-cards`). */
+export const surprisedAtCombat = (world: OldWorld): boolean =>
+  world.active(CARDS) && world.stored(`${CARDS}.injurySurprised`) === 'combat';
 
 /** Les réglages d'un module qui ne les déclare plus ne se lisent que dans le stockage du monde. */
 function storedSetting(key: string): unknown {
@@ -156,6 +170,19 @@ const STEPS: Record<number, () => Promise<void>> = {
   2: async () => {
     const turns = bossTurns(oldWorld());
     if (turns) await setChoice('afflictedBossTurns', turns);
+  },
+  // Le repos qui finit Empowered, et le Surprised d'une blessure (#7).
+  3: async () => {
+    const world = oldWorld();
+    if (surprisedAtCombat(world)) await setChoice('injurySurprised', 'combat');
+    if (!longRestOnly(world)) return;
+    await setChoice('empoweredRest', 'long');
+    // L'étape 1 a laissé la règle en manuel, faute de ce choix : en auto, sauf si le MJ a changé le réglage depuis.
+    const current = automation();
+    const { rules } = current;
+    if (untouched(current, takeover(world))) {
+      await setAutomation({ ...current, rules: { ...rules, 'empowered.rest': 'auto' } });
+    }
   },
 };
 

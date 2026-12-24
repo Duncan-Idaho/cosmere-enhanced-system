@@ -4,6 +4,10 @@ import { startWatching, watchStates } from './foundry/announce';
 import { registerConditions, registerExpiryEvents, skipContributions } from './foundry/conditions';
 import { hooks } from './foundry/environment';
 import { refreshActors, wrapPreparation } from './foundry/prepare';
+import { registerHealth } from './foundry/health';
+import { registerInjury } from './foundry/injury';
+import { registerInjurySurprised } from './foundry/injury-surprised';
+import { registerRest } from './foundry/rest';
 import { registerRulesQuery } from './foundry/rules';
 import { registerQuery, renameWithValue } from './foundry/write';
 import { migrate } from './migration';
@@ -22,6 +26,10 @@ Hooks.once('init', () => {
   wrapPreparation(startWatching);
   registerQuery();
   registerRulesQuery();
+  registerRest();
+  registerHealth();
+  registerInjury();
+  registerInjurySurprised();
   watchStates();
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {

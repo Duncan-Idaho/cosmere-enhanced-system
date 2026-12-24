@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bossTurns, effectFlags, takeover } from '../src/migration';
+import {
+  bossTurns,
+  effectFlags,
+  takeover,
+  longRestOnly,
+  surprisedAtCombat,
+  untouched,
+} from '../src/migration';
 
 const CARDS = 'cosmere-advanced-cards';
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -75,6 +82,34 @@ describe('tour d’un boss où Afflicted agit', () => {
     expect(turns([], 'both')).toBeUndefined();
     expect(turns([ENCOUNTERS])).toBeUndefined();
     expect(turns([ENCOUNTERS], 'never')).toBeUndefined();
+  });
+});
+
+describe('choix repris', () => {
+  const old = (active: string[], stored: Record<string, unknown>) => ({
+    active: (id: string) => active.includes(id),
+    stored: (key: string) => stored[key],
+  });
+
+  it('du module actif seulement, quand la valeur diffère du défaut', () => {
+    const spheres = (value: string) => ({ [`${SPHERES}.restEmpowered`]: value });
+    expect(longRestOnly(old([SPHERES], spheres('long')))).toBe(true);
+    expect(longRestOnly(old([SPHERES], spheres('both')))).toBe(false);
+    expect(longRestOnly(old([], spheres('long')))).toBe(false);
+    const cards = { [`${CARDS}.injurySurprised`]: 'combat' };
+    expect(surprisedAtCombat(old([CARDS], cards))).toBe(true);
+    expect(surprisedAtCombat(old([CARDS], {}))).toBe(false);
+    expect(surprisedAtCombat(old([], cards))).toBe(false);
+  });
+
+  it('un réglage changé par le MJ depuis la reprise est reconnu', () => {
+    const taken = { 'braced.end': 'auto' } as const;
+    expect(untouched({ default: 'manual', rules: { ...taken } }, taken)).toBe(true);
+    expect(untouched({ default: 'manual', rules: {} }, taken)).toBe(false);
+    expect(untouched({ default: 'auto', rules: { ...taken } }, taken)).toBe(false);
+    expect(untouched({ default: 'manual', rules: { ...taken, 'speed.net': 'auto' } }, taken)).toBe(
+      false,
+    );
   });
 });
 
