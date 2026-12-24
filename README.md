@@ -26,7 +26,7 @@ them. No contributions or requests are sent to those projects.
 
 ## Requirements
 
-Foundry VTT 13 and the `cosmere-rpg` system 3.0.0 or later. No rules module is needed.
+Foundry VTT 13 or 14 and the `cosmere-rpg` system 3.0.0 or later. No rules module is needed.
 
 ## Development
 
@@ -36,4 +36,5 @@ npm run build      # the module, in dist/
 npm run typecheck
 npm run lint
 npm test
+npm run test:e2e   # in Foundry, on the author's machine only
 ```
