@@ -59,23 +59,48 @@ export type StateValue<S extends StatusId = StatusId> = S extends keyof StateVal
   : null;
 
 /**
- * Quand un état finit. Rangé dans les champs natifs de l'effet quand ils savent le dire (V14 : `duration`, `start`),
- * sinon dans le drapeau `end` de l'effet ; la description de l'effet le dit toujours en clair.
- * Le premier jalon n'applique que les fins déjà automatisées par les modules d'origine (docs/api.md, « Fins »).
+ * Les événements qui finissent un effet. Les six premiers sont ceux de Foundry 14 ; les autres sont ajoutés par le
+ * socle (`CONFIG.ActiveEffect.expiryEvents` en V14).
  */
-export type StateEnd =
-  /** Au début ou à la fin du prochain tour : celui du porteur, ou celui de qui a posé l'état (`origin`). */
-  | { type: 'turnStart' | 'turnEnd'; whose: 'self' | 'origin' }
-  /** Après ce nombre de rounds, au début de la même phase (V14 seulement). */
-  | { type: 'rounds'; rounds: number }
-  /** À la fin de la rencontre. */
-  | { type: 'combatEnd' }
-  /** Au prochain repos : `short` finit aussi au repos long. */
-  | { type: 'rest'; rest: 'short' | 'long' }
-  /** Quand le porteur se déplace, ou attaque (Braced). */
-  | { type: 'event'; events: ('move' | 'attack')[] }
-  /** Aucune fin automatique. */
-  | { type: 'manual' };
+export type ExpiryEvent =
+  | 'combatStart'
+  | 'combatEnd'
+  | 'roundStart'
+  | 'roundEnd'
+  | 'turnStart'
+  | 'turnEnd'
+  /** Tout repos, court ou long. */
+  | 'cosmere-enhanced-system.rest'
+  | 'cosmere-enhanced-system.longRest'
+  /** Le porteur se déplace ou attaque (Braced). */
+  | 'cosmere-enhanced-system.moveOrAttack';
+
+/**
+ * La durée d'un état, au format de l'effet de Foundry 14 (`duration`). En V14 ce sont les champs natifs de l'effet ;
+ * en V13, les mêmes données dans les drapeaux `duration` et `start` de l'effet, que le socle applique lui-même.
+ * Sans `value` ni `expiry` : aucune fin automatique.
+ */
+export interface StateDuration {
+  /** Nombre d'unités ; `null` : jusqu'à l'événement `expiry`, sans compter. */
+  value: number | null;
+  units: 'rounds' | 'turns' | 'seconds' | 'minutes' | 'hours' | 'days' | 'months' | 'years';
+  /** L'événement qui finit l'état, une fois la durée atteinte. */
+  expiry: ExpiryEvent | null;
+}
+
+/** Le moment de la pose, au format de Foundry 14 (`start`) : d'où la durée se compte. */
+export interface StateStart {
+  combat: string | null;
+  /**
+   * Le combattant dont le tour compte pour `turnStart` et `turnEnd` : le porteur, ou celui qui a posé l'état pour une
+   * fin « à la fin de son prochain tour ».
+   */
+  combatant: string | null;
+  round: number | null;
+  turn: number | null;
+  /** Temps du monde, en secondes. */
+  time: number | null;
+}
 
 /** D'où vient quelque chose : de quoi l'afficher tel quel, et de quoi retrouver le document. */
 export interface Source {
@@ -101,7 +126,8 @@ export interface StateInstance<S extends StatusId = StatusId> {
   /** Niveau (`system.stacks`, Exhausted) ; 1 pour les autres états. */
   level: number;
   value: StateValue<S>;
-  end: StateEnd | null;
+  duration: StateDuration;
+  start: StateStart;
   /** Faux quand l'effet est désactivé : l'état est là, mais n'agit pas. */
   active: boolean;
   /** Faux quand un objet le porte : le socle ne supprime jamais l'effet d'un objet. */
@@ -137,7 +163,9 @@ export interface ApplyStateOptions<S extends StatusId = StatusId> {
   levels?: number;
   /** La source : UUID de l'action, du talent ou de l'acteur. */
   origin?: string;
-  end?: StateEnd;
+  duration?: Partial<StateDuration>;
+  /** Par défaut : la rencontre, le round et le tour en cours, et le combattant du porteur. */
+  start?: Partial<StateStart>;
   reason?: Reason;
 }
 
@@ -204,8 +232,8 @@ export interface StateDefinition {
   rolls?: RollModifierData[];
   grants?: RollModifierData[];
   costs?: CostModifierData[];
-  /** Fin par défaut d'un état posé sans fin. */
-  end?: StateEnd;
+  /** Durée par défaut d'un état posé sans durée. */
+  duration?: Partial<StateDuration>;
 }
 
 export interface StatesApi {
@@ -231,8 +259,8 @@ export interface StatesApi {
 // Questions : valeurs calculées, jamais enregistrées
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Une ligne d'explication d'une valeur calculée. */
-export interface Part {
+/** Une ligne d'explication d'une valeur calculée : ce qui joue, et d'où ça vient. */
+export interface Explanation {
   source: Source;
   /** Ce que cette source change, en clair et déjà traduit (« vitesse divisée par deux »). */
   label: string;
@@ -243,14 +271,14 @@ export type MovementMode = 'walk' | 'swim' | 'fly';
 export interface SpeedAnswer {
   /** Vitesse nette, en pieds. */
   value: number;
-  /** Vitesse de la fiche (`system.movement.<mode>.rate.value`), bonus d'effets compris. */
-  sheet: number;
+  /** Vitesse calculée par le système, bonus d'effets compris, avant ce que les états en font. */
+  system: number;
   /**
    * `fixedOnly` : la vitesse est nulle mais une distance fixe reste permise (Restrained) ; `none` : aucun déplacement
    * (Immobilized, Unconscious).
    */
   movement: 'normal' | 'fixedOnly' | 'none';
-  parts: Part[];
+  explanations: Explanation[];
 }
 
 export interface ActionsAnswer {
@@ -260,13 +288,13 @@ export interface ActionsAnswer {
   reactionsLost: number;
   /** Faux : le tour rapide est interdit (Surprised, Unconscious). */
   fastTurn: boolean;
-  parts: Part[];
+  explanations: Explanation[];
 }
 
 export interface UsableAnswer {
   allowed: boolean;
   /** Ce qui l'interdit. */
-  by: Part | null;
+  by: Explanation | null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -350,6 +378,10 @@ export interface ActorData {
   grants: RollModifier[];
   /** Ce qui change ses coûts. */
   costs: CostModifier[];
+  /** Vitesse nette par mode de déplacement. */
+  speed: Record<MovementMode, SpeedAnswer>;
+  /** Ce que ses états changent à ses actions. */
+  actions: ActionsAnswer;
 }
 
 export interface RollContext {
@@ -366,20 +398,42 @@ export interface RollContext {
   token?: Ref | null;
 }
 
+/** Ce que devient une entrée dans un jet précis. */
+export type ModifierOutcome =
+  /** Compte dans le résultat. */
+  | 'applied'
+  /** Annulée par une entrée de sens contraire (un avantage contre un désavantage). */
+  | 'cancelled'
+  /** Avantage ou désavantage en trop pour le d20 : au joueur de le placer sur un autre dé. */
+  | 'spare'
+  /** Une partie des cibles seulement la donne : à montrer, pas à appliquer. */
+  | 'partial'
+  /** Rappel sans effet chiffré. */
+  | 'note';
+
 export interface ResolvedRoll {
-  /** Les entrées qui s'appliquent à ce jet, dans l'ordre : les siennes, puis celles de chaque cible. */
+  /** Le résultat net, une fois les entrées combinées. */
+  d20: 'advantage' | 'disadvantage' | 'none';
+  plot: 'advantage' | 'disadvantage' | 'none';
+  bonus: number;
+  /** Retirée du résultat, qui ne descend pas sous 0. */
+  penalty: number;
+  /** Seuils retenus, ou `null` : ceux du jet. */
+  opportunity: number | null;
+  complication: number | null;
+  /** L'explication : chaque entrée, d'où elle vient et ce qu'elle est devenue. */
   modifiers: (RollModifier & {
-    /** La cible qui donne l'entrée ; absent pour les siennes. */
+    outcome: ModifierOutcome;
+    /** La cible qui donne l'entrée ; absent pour celles de qui lance. */
     target?: string;
-    /** Faux quand une partie des cibles seulement la donne : à afficher, pas à appliquer. */
-    all: boolean;
   })[];
 }
 
 export interface RollsApi {
-  /** La donnée publiée d'un personnage (la même que le drapeau en mémoire). */
-  of(actor: Ref): ActorData;
-  /** Ce qui s'applique à un jet précis : filtre par compétence et par action, joint les cibles et leur portée. */
+  /**
+   * Ce qui s'applique à un jet précis : filtre par compétence et par action, joint les cibles et leur portée, combine
+   * avantages et désavantages. Rend le résultat net et son explication.
+   */
   resolve(context: RollContext): ResolvedRoll;
   /** Les changements de coût d'une action pour ce personnage, dans l'ordre d'application. */
   costs(actor: Ref, item: Ref): CostModifier[];
@@ -431,6 +485,8 @@ export interface TurnsApi {
 
 /** Les règles du premier jalon. Chacune est en manuel ou en auto. */
 export type RuleId =
+  /** La vitesse nette remplace, en mémoire, la vitesse du système (Slowed, Prone, Restrained, Immobilized…). */
+  | 'speed.net'
   /** Fin de Surprised à la fin du tour. */
   | 'surprised.turnEnd'
   /** Dégâts d'Afflicted à la fin du tour. */
@@ -527,7 +583,9 @@ export interface CatalogEntry {
     status: StatusId;
     target: 'self' | 'targets';
     value?: StateValue;
-    end?: StateEnd;
+    duration?: Partial<StateDuration>;
+    /** `origin` : la durée se compte sur les tours de qui utilise l'action. */
+    turnOf?: 'self' | 'origin';
     /** `hit` : seulement les cibles touchées. */
     on?: 'use' | 'hit';
   }[];
@@ -569,10 +627,8 @@ export interface CosmereEnhancedSystemApi {
   readonly rules: RulesApi;
   readonly catalog: CatalogApi;
   readonly positions: PositionsApi;
-  /** Vitesse nette d'un personnage. */
-  speed(actor: Ref, mode?: MovementMode): SpeedAnswer;
-  /** Ce que ses états changent à ses actions. */
-  actions(actor: Ref): ActionsAnswer;
+  /** La donnée calculée d'un personnage : la même que `actor.flags['cosmere-enhanced-system']`. */
+  data(actor: Ref): ActorData;
   /** Peut-il utiliser cette action ? */
   usable(actor: Ref, item: Ref): UsableAnswer;
   /** La posture en cours (`system.id` du talent), ou `null`. */
@@ -595,8 +651,9 @@ export interface Announcements {
 export interface EffectFlags {
   /** Valeur d'Afflicted ou de Depleted. Celle d'Enhanced et de Diminished se lit dans les changements de l'effet. */
   value?: StateValues['afflicted'] | StateValues['depleted'];
-  /** La fin, quand les champs natifs de l'effet ne savent pas la dire. */
-  end?: StateEnd;
+  /** V13 seulement : la durée et le moment de la pose, au format des champs natifs de Foundry 14. */
+  duration?: StateDuration;
+  start?: StateStart;
   /** La règle qui a posé l'effet. */
   rule?: RuleId;
 }

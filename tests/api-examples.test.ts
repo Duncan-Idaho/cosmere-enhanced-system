@@ -22,16 +22,21 @@ export const examples = {
       instance.label,
       instance.value.formula,
       instance.origin?.name,
-      instance.end,
+      instance.duration,
     ]);
 
     const posed = await ces.states.apply(target, 'afflicted', {
       value: { formula: '1d4', damageType: 'vital' },
       origin: item.uuid,
-      end: { type: 'manual' },
       reason: { rule: 'mon-module', label: 'Lame empoisonnée', item: item.uuid },
     });
     const immune = !posed.ok && posed.refused === 'immune';
+
+    await ces.states.apply(target, 'slowed', {
+      origin: item.uuid,
+      duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+      start: { combatant: 'combattant' },
+    });
 
     const removed = await ces.states.remove(actor, 'prone', { reason: { rule: 'prone.standUp' } });
     if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.undo);
@@ -39,18 +44,20 @@ export const examples = {
   },
 
   questions(ces: CosmereEnhancedSystemApi, actor: Ref, item: Ref) {
+    const data = ces.data(actor);
     return [
-      ces.speed(actor).value,
-      ces.speed(actor).parts,
-      ces.actions(actor).actionsLost,
+      data.speed.walk.value,
+      data.speed.walk.explanations,
+      data.actions.actionsLost,
       ces.usable(actor, item).allowed,
       ces.stance(actor),
     ];
   },
 
   rolls(ces: CosmereEnhancedSystemApi, actor: Ref, item: Ref, targets: Ref[]) {
-    const { modifiers } = ces.rolls.resolve({ actor, item, targets });
-    return modifiers.filter((modifier) => modifier.all && modifier.kind === 'advantage');
+    const roll = ces.rolls.resolve({ actor, item, targets });
+    const applied = roll.modifiers.filter((modifier) => modifier.outcome === 'applied');
+    return [roll.d20, roll.penalty, applied.map(({ label, source }) => [label, source.uuid])];
   },
 
   announcements(ces: CosmereEnhancedSystemApi, userId: string) {
@@ -65,7 +72,7 @@ export const examples = {
       }),
       on('cosmere-enhanced-system.init', (api) => {
         api.turns.on('turnStart', 'cosmere-advanced-encounters.refresh', async (turn) => {
-          if (turn.actor) void api.actions(turn.actor).actionsLost;
+          if (turn.actor) void api.data(turn.actor).actions.actionsLost;
           await Promise.resolve();
         });
         api.catalog.register('mon-module', {
@@ -76,7 +83,8 @@ export const examples = {
                 status: 'slowed',
                 target: 'targets',
                 on: 'hit',
-                end: { type: 'turnEnd', whose: 'origin' },
+                duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+                turnOf: 'origin',
               },
             ],
           },
@@ -97,7 +105,7 @@ const contributions: Record<'rolls' | 'grants', RollModifierData> = {
   grants: { kind: 'disadvantage', attack: 'ranged' },
 };
 
-const published: ActorData = {
+const published: Pick<ActorData, 'rolls' | 'grants' | 'costs'> = {
   rolls: [
     {
       id: 'state:exhausted',

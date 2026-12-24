@@ -1,8 +1,8 @@
 # API et format des données : proposition
 
-**Statut : proposition soumise à l'humain (issue #3). Rien n'est implémenté, rien n'est fusionné comme API avant sa
-réponse.** Les types sont dans `src/api/types.ts` ; les exemples de ce document sont compilés par
-`tests/api-examples.test.ts`.
+**Statut : proposition soumise à l'humain (issue #3), révisée après sa première relecture. Rien n'est implémenté, rien
+n'est fusionné comme API avant sa validation.** Les types sont dans `src/api/types.ts` ; les exemples de ce document
+sont compilés par `tests/api-examples.test.ts`.
 
 Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.1.2, Foundry 14.371 avec le système porté que sert le banc
 (3.2.0.1), fork d'Advanced Encounters 1.3.1.20.
@@ -15,38 +15,55 @@ Essais joués par le banc, en MJ et en joueur, dans les deux générations (`tes
 
 Identique en Foundry 13 et 14, sur le personnage comme depuis un effet porté par un objet (talent, équipement, armure) :
 
-| Changement sur `flags.cosmere-enhanced-system.…` | Résultat en mémoire |
-| --- | --- |
-| Ajouter `2`, puis ajouter `3` | `5` |
-| Remplacer par `advantage` | `"advantage"` |
-| Remplacer par du JSON | l'objet lu |
-| Ajouter `["a"]`, puis `["b"]` | `["a", "b"]` |
-| Personnalisé | rien d'écrit ; le hook `applyActiveEffect` est appelé |
-| Au plus haut, sur un drapeau absent | rien d'écrit |
+| Changement sur `flags.cosmere-enhanced-system.…` | Résultat en mémoire                                   |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| Ajouter `2`, puis ajouter `3`                    | `5`                                                   |
+| Remplacer par `advantage`                        | `"advantage"`                                         |
+| Remplacer par du JSON                            | l'objet lu                                            |
+| Ajouter `["a"]`, puis `["b"]`                    | `["a", "b"]`                                          |
+| Personnalisé                                     | rien d'écrit ; le hook `applyActiveEffect` est appelé |
+| Au plus haut, sur un drapeau absent              | rien d'écrit                                          |
 
-- Rien n'est jamais enregistré : `actor._source.flags` reste vide. Le joueur lit la même valeur que le MJ.
-- En V14, le changement est rangé autrement (`{ key, value, type: 'add', phase: 'initial' }`, valeur typée) ; un effet
-  créé à l'ancienne forme (`mode: 2`) est converti à la création.
+Rien n'est jamais enregistré : `actor._source.flags` reste vide. Le joueur lit la même valeur que le MJ.
+
+Comment un changement est rangé dans l'effet :
+
+|                | Foundry 13                                                 | Foundry 14                                              |
+| -------------- | ---------------------------------------------------------- | ------------------------------------------------------- |
+| Où             | `effect.changes`                                           | `effect.system.changes`                                 |
+| Forme          | `{ key, value, mode, priority }`                           | `{ key, value, type, phase }`                           |
+| Valeur         | toujours un texte : `"2"`, `"[\"a\"]"`                     | typée : `2`, `["a"]`                                    |
+| Opération      | `mode`, un nombre : 0 personnalisé, 1 multiplier, 2 ajouter, 3 au plus bas, 4 au plus haut, 5 remplacer | `type`, un mot : `custom`, `multiply`, `add`, `downgrade`, `upgrade`, `override` |
+| Écrit à l'ancienne forme | forme native                                     | converti à la création                                  |
 
 Conséquence : un effet d'objet peut contribuer à une donnée du socle par un changement d'effet, sans code.
 
-### Le champ du système qui peut porter chaque règle
+### Où la vitesse est lue
 
-| Règle | Champ du système | Essai | Proposé |
-| --- | --- | --- | --- |
-| Vitesse −5 après s'être relevé | `system.movement.walk.rate.bonus` | 25 → 20, affiché par la fiche | effet sur le bonus (question 1) |
-| Vitesse divisée par deux (Slowed, Prone) | aucun | multiplier `derived` est écrasé par le système ; `value` n'a pas de mutateur | réponse de l'API |
-| Vitesse nulle (Restrained, Immobilized, Unconscious) | `override` + `useOverride` | force bien 0, mais un bonus s'y ajoute (0 + 10 = 10) | réponse de l'API |
-| Enhanced, Diminished | `system.attributes.<a>.bonus` | déjà fait par les modules d'origine | changement de l'effet |
-| Niveau d'Exhausted | `system.stacks` de l'effet | champ du système | champ du système |
-| Immunité à un état | `system.immunities.condition.<id>` | lu par `toggleStatusEffect` seulement | lu aussi par `states.apply` |
-| Posture en cours | mode `stance` de l'acteur | champ du système | lu, jamais copié |
-| Montant d'Afflicted, pouvoir de Depleted | aucun | | drapeau de l'effet |
-| Actions perdues, tour rapide interdit, action interdite | aucun | | réponse de l'API |
-| Jets et coûts | aucun | | donnée calculée (§ 4) |
+| Lecteur de `system.movement.<mode>.rate.value`  | Ce qu'il en fait                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------- |
+| Fiche du système (3.1.2)                        | l'affiche, avec son infobulle par mode                                |
+| Fenêtre « vitesse » de la fiche                 | la propose comme valeur de départ d'une vitesse fixée à la main       |
+| Foundry 13 et 14                                | rien : la règle de déplacement de Foundry ne connaît aucune vitesse   |
+| Système 3.2.0                                   | pas de règle de déplacement à lui (lu dans son paquet)                |
+| Encounter HUD, Advanced Encounters              | grille de déplacement, budget ; aujourd'hui ils y appliquent eux-mêmes les états |
 
-Corriger la valeur dérivée en mémoire est écarté : la fiche afficherait une vitesse que le système n'a pas calculée, ce
-qui change le jeu en V13, et Restrained (vitesse nulle, distance fixe permise) ne s'y dit pas.
+Je n'ai pas trouvé, dans Foundry 14 ni dans le système, ce qui affiche la case la plus lointaine au glisser : cela vient
+d'un module ou du système porté pour la V14, que je n'ai pas lu. Dans tous les cas, ce lecteur part de la vitesse du
+système.
+
+Ce que les champs du système savent porter (essayé) :
+
+| Règle                                              | Essai                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| −5 après s'être relevé                             | un effet sur `rate.bonus` : 25 → 20                                  |
+| La moitié (Slowed, Prone)                          | un effet ne peut pas : multiplier `derived` est écrasé par le système, `value` n'a pas de mutateur |
+| Zéro (Restrained, Immobilized, Unconscious)        | un effet ne peut pas tout à fait : `override` à 0 passe, mais un bonus s'y ajoute encore (0 + 10 = 10) |
+
+**Révisé après relecture.** Un effet ne suffit pas pour la moitié et le zéro, mais le socle peut écrire la vitesse nette
+**en mémoire**, après le calcul du système, puisqu'il enveloppe déjà la préparation de l'acteur (§ 4). C'est ce qui est
+proposé maintenant : le système « sait » que la vitesse d'un Restrained est 0, et tout lecteur de la vitesse en
+profite. Voir § 4, « Vitesse ».
 
 ### L'ordre réel des événements de tour
 
@@ -66,14 +83,14 @@ Mêmes séquences en Foundry 13 et 14.
 **Avec Advanced Encounters.** `combat.turn` vaut `null` entre deux tours et `combatTurnChange` (chez tous) dit chaque
 changement, avec le combattant d'avant et celui d'après :
 
-| Geste | `combatTurnChange` |
-| --- | --- |
-| Début de rencontre | personne → personne, round 0 → 1 |
-| Prendre son tour | personne → A |
-| Finir son tour | A → personne |
-| Prendre un tour sans finir le précédent | A → B, en une seule annonce |
-| Round suivant, un tour en cours | A → personne, puis personne → personne, round 1 → 2 |
-| Fin de rencontre, un tour en cours | aucune : seulement `deleteCombat` |
+| Geste                                   | `combatTurnChange`                                  |
+| --------------------------------------- | --------------------------------------------------- |
+| Début de rencontre                      | personne → personne, round 0 → 1                    |
+| Prendre son tour                        | personne → A                                        |
+| Finir son tour                          | A → personne                                        |
+| Prendre un tour sans finir le précédent | A → B, en une seule annonce                         |
+| Round suivant, un tour en cours         | A → personne, puis personne → personne, round 1 → 2 |
+| Fin de rencontre, un tour en cours      | aucune : seulement `deleteCombat`                   |
 
 - Chez le MJ actif, `combatTurnChange` arrive après `updateCombat` ; chez les autres, avant.
 - Les hooks de round du système ne partent plus. `combatStart`, `combatRound` et `combatTurn` ne partent que chez qui
@@ -82,64 +99,103 @@ changement, avec le combattant d'avant et celui d'après :
 - Advanced Encounters n'attend pas la fin de ses règles de fin de tour avant le début du tour suivant (lu dans son
   code) : c'est le socle qui apporte l'attente (§ 5).
 
-### Une règle d'objet au type de module, une fois ce module coupé
+### Une règle d'objet dont le type vient d'un module
 
-Un module enregistre un type d'action et un type d'événement par l'API du système ; des objets s'en servent ; le module
-est coupé. Identique en Foundry 13 et 14 :
+Le système a des « règles d'objet » : dans un objet, « quand tel événement arrive, faire telle action ». Événements et
+actions sont des listes fermées (`use`, `equip`… ; `grant-items`, `execute-macro`…), qu'un module peut allonger. Le
+socle pourrait ainsi ajouter une action « poser un état » et l'écrire dans les objets : c'est une règle **dont le type
+vient du socle**.
 
-- l'objet devient **invalide** : il disparaît de la fiche et des listes, chez le MJ comme chez le joueur, avec une erreur
-  en console à chaque préparation de l'acteur. C'est vrai pour un type d'action comme pour un type d'événement ;
+Essai : un module ajoute un type d'action et un type d'événement, des objets s'en servent, puis le module est coupé.
+Identique en Foundry 13 et 14 :
+
+- ce n'est pas seulement la règle qui cesse d'agir : **l'objet entier devient invalide**. L'arme, le talent ou l'action
+  disparaît de la fiche et des listes, chez le MJ comme chez le joueur, avec une erreur en console à chaque préparation
+  de l'acteur ;
 - ses données restent en base : il revient intact quand le module est réactivé ;
 - un objet dont la règle n'utilise que des types du système n'est pas touché.
 
-Conséquence : le socle n'écrit **jamais** de règle à son type dans un objet. Ce que fait une action est dans le
-catalogue du module (§ 7).
+Qu'un effet du socle cesse d'agir quand le socle est coupé est normal. Qu'une arme disparaisse de la fiche ne l'est
+pas. D'où la proposition :
+
+- ce que fait une action est décrit dans le **catalogue** du socle (§ 7), par l'identifiant de l'action, et le socle agit
+  à son usage (`cosmere-rpg.useItem`). Socle coupé : l'action reste sur la fiche, elle ne pose simplement plus d'état ;
+- le socle n'écrit pas de règle à son type dans un objet, ni dans son pack ni dans ceux des autres ;
+- qui veut écrire une règle à la main dans un objet peut se servir du type `execute-macro` du système, qui appelle
+  l'API du socle : l'objet reste valide sans le socle.
 
 ## 2. Les points « proposé » de `CLAUDE.md`
 
-| Point | Décision proposée |
-| --- | --- |
-| Où ranger une donnée | Comme écrit : champ du système, sinon drapeau du module sur le document le plus précis ; jamais sous `system.` ; une valeur calculée se demande ; un événement est une annonce ; une écriture soumise à des droits est une fonction. |
-| Visible sans autre module | Comme écrit : origine, durée, nom, description et changements de l'effet d'abord ; un drapeau seulement pour le montant d'Afflicted, le pouvoir de Depleted et une fin que les champs natifs ne savent pas dire (§ 3). |
-| Jets et coûts en focus | Comme écrit, avec le lieu : `actor.flags['cosmere-enhanced-system']`, en mémoire (§ 4, question 3). |
-| Manuel ou auto par règle | Comme écrit : un réglage du monde, un choix général puis chaque règle (§ 6). |
+| Point                     | Décision proposée                                                                                                                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Où ranger une donnée      | Champ du système s'il existe, sinon drapeau du module sur le document le plus précis ; jamais sous `system.`. **Révisé** : une valeur calculée qui ne dépend que du personnage est publiée dans ses données préparées, en mémoire ; seule une valeur qui dépend d'autre chose (une action, des cibles, des positions) se demande par une fonction. Un événement est une annonce ; une écriture soumise à des droits est une fonction. |
+| Visible sans autre module | Origine, durée, nom, description et changements de l'effet d'abord ; un drapeau seulement pour le montant d'Afflicted, le pouvoir de Depleted et, en V13, la durée au format de la V14 (§ 3). |
+| Jets et coûts en focus    | Donnée du personnage à `actor.flags['cosmere-enhanced-system']`, en mémoire (validé par l'humain, point 3). |
+| Manuel ou auto par règle  | Un réglage du monde, un choix général puis chaque règle (§ 6). |
 
 ## 3. États
 
 Un état est un effet du système qui porte son identifiant dans `statuses`. Le socle lit les 22 états du système et
 Braced, quelle que soit la voie de la pose (fiche, palette du jeton, macro, API, objet).
 
-| Donnée | Où |
-| --- | --- |
-| Source | champ natif `origin` de l'effet ; le porteur est son parent (personnage ou objet) |
-| Niveau (Exhausted) | `system.stacks` de l'effet |
-| Bonus et malus d'Enhanced et Diminished | changement de l'effet sur `system.attributes.<a>.bonus` |
-| Montant d'Afflicted, pouvoir de Depleted | drapeau `value` de l'effet, et nom de l'effet : `Afflicted [1d4 vital]` |
-| Fin | champs natifs en V14 (`duration`, `start`) quand ils savent la dire, sinon drapeau `end` ; description en clair |
+| Donnée                                   | Où, et c'est la source de vérité                                                    |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| Source                                   | champ natif `origin` de l'effet ; le porteur est son parent (personnage ou objet)   |
+| Niveau (Exhausted)                       | `system.stacks` de l'effet                                                          |
+| Bonus et malus d'Enhanced et Diminished  | changement de l'effet sur `system.attributes.<a>.bonus`                             |
+| Montant d'Afflicted, pouvoir de Depleted | drapeau `value` de l'effet                                                          |
+| Durée et fin                             | V14 : champs natifs `duration` et `start`. V13 : les mêmes données, drapeaux `duration` et `start` |
 
-Le montant écrit dans le nom reste le repli pour un effet écrit à la main, et c'est lui qui reprend les effets posés
-par les modules d'origine : le socle ne lit pas leurs drapeaux.
+- Le nom de l'effet (`Afflicted [1d4 vital]`) et sa description sont l'**affichage** du drapeau, refait quand il change.
+  Le nom n'est lu que pour un effet écrit à la main, sans drapeau.
+- Les effets posés par `cosmere-advanced-cards` portent leur montant dans son drapeau à lui. Une **migration**, faite une
+  fois par le MJ actif, les convertit au drapeau du socle (§ 8) ; le socle ne lit ensuite que le sien.
+
+### Lire, par l'API ou par le natif
 
 ```ts
 const ces = game.modules.get('cosmere-enhanced-system').api;
 
-// Lire
+// Par l'API : toutes les instances d'un état, quelle que soit leur source
 ces.states.has(actor, 'prone');
 const afflicted = ces.states.get(actor, 'afflicted');
 for (const instance of afflicted.instances) {
-  console.log(instance.label, instance.value.formula, instance.origin?.name, instance.end);
+  console.log(instance.label, instance.value.formula, instance.origin?.name, instance.duration);
 }
+```
 
-// Poser : valeur, source, fin, raison
+```js
+// Par le natif, sans connaître l'API
+actor.statuses.has('prone');
+const effects = actor.appliedEffects.filter((effect) => effect.statuses.has('afflicted'));
+effects[0].origin;                                         // la source
+effects[0].parent;                                         // le porteur : acteur ou objet
+effects[0].system.stacks;                                  // le niveau (Exhausted)
+effects[0].getFlag('cosmere-enhanced-system', 'value');    // { formula: '1d4', damageType: 'vital' }
+effects[0].duration;                                       // V14 : { value, units, expiry }
+effects[0].getFlag('cosmere-enhanced-system', 'duration'); // V13 : la même forme
+actor.system.movement.walk.rate.value;                     // la vitesse, nette quand la règle est en auto
+actor.flags['cosmere-enhanced-system'].speed.walk;         // { value, system, movement, explanations }
+actor.flags['cosmere-enhanced-system'].rolls;              // ce qui joue sur ses jets (§ 4)
+```
+
+### Poser, retirer, annuler
+
+```ts
 const posed = await ces.states.apply(target, 'afflicted', {
   value: { formula: '1d4', damageType: 'vital' },
   origin: item.uuid,
-  end: { type: 'manual' },
   reason: { rule: 'mon-module', label: 'Lame empoisonnée', item: item.uuid },
 });
 if (!posed.ok && posed.refused === 'immune') ui.notifications.warn('Immunisé');
 
-// Retirer, puis annuler
+// Jusqu'à la fin du prochain tour de qui l'a posé
+await ces.states.apply(target, 'slowed', {
+  origin: item.uuid,
+  duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+  start: { combatant: myCombatant.id },
+});
+
 const removed = await ces.states.remove(actor, 'prone', { reason: { rule: 'prone.standUp' } });
 if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.undo);
 ```
@@ -163,77 +219,127 @@ Hooks.on('cosmere-enhanced-system.stateChange', (change) => {
 
 La raison voyage avec l'écriture : un état posé à la main a la raison `manual`.
 
-### Fins
+### Durée et fin : le format de Foundry 14, dans les deux générations
 
-`StateEnd` dit quand un état finit. Le premier jalon n'applique que les fins déjà automatisées par les modules
-d'origine, sans changer le jeu en V13 :
-
-| État | Fin appliquée | Règle |
-| --- | --- | --- |
-| Surprised | fin du tour du porteur, s'il l'avait au début de ce tour | `surprised.turnEnd` |
-| Malus de vitesse après s'être relevé | début du prochain tour du porteur | `prone.standUp` |
-| Braced | déplacement, attaque, fin de la rencontre | `braced.end` |
-| Exhausted | un niveau au repos long | `exhausted.longRest` |
-| Empowered | repos | `empowered.rest` |
-| Posture | fin de la rencontre | `stance.combatEnd` |
-
-Les autres valeurs de `StateEnd` (rounds, fin au tour de la source) se lisent et s'écrivent dès maintenant ; leur
-application en V14 par les durées natives est un travail à part.
-
-## 4. Questions, jets et coûts
-
-Une valeur calculée n'est jamais enregistrée.
+**Révisé après relecture.** La durée d'un état suit la forme des effets de Foundry 14 :
 
 ```ts
-ces.speed(actor).value;                 // vitesse nette, en pieds
-ces.speed(actor).parts;                 // [{ source, label: 'Vitesse divisée par deux' }]
-ces.actions(actor);                     // { actionsLost: 2, reactionsLost: 1, fastTurn: true, parts }
-ces.usable(actor, item);                // { allowed: false, by: { source, label } }
-ces.stance(actor);                      // 'flamestance' | null
+duration: { value: 1, units: 'turns', expiry: 'turnEnd' }   // null partout : pas de fin automatique
+start:    { combat, combatant, round, turn, time }          // d'où la durée se compte
 ```
 
-### La donnée publiée sur le personnage
+- **V14** : ce sont les champs natifs de l'effet. La fenêtre d'effet de Foundry les montre et les laisse modifier, et
+  c'est Foundry qui fait expirer l'effet.
+- **V13** : ces champs n'existent pas (la V13 a `rounds`, `turns`, `startRound`…, sans événement de fin). Les mêmes
+  données sont dans les drapeaux `duration` et `start` de l'effet, et le socle joue le rôle de Foundry 14 : il fait
+  expirer l'effet au bon événement. Passer un monde de V13 à V14 revient à déplacer ces deux drapeaux vers les champs
+  natifs.
+- `start.combatant` dit de qui le tour compte : le porteur, ou celui qui a posé l'état (« jusqu'à la fin de son
+  prochain tour »).
+- Aux six événements de Foundry (`combatStart`, `combatEnd`, `roundStart`, `roundEnd`, `turnStart`, `turnEnd`) le socle
+  ajoute les siens : `cosmere-enhanced-system.rest`, `.longRest` et `.moveOrAttack`.
 
-`actor.flags['cosmere-enhanced-system']`, **en mémoire seulement**, refaite à chaque préparation de l'acteur chez chaque
-client :
+Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà automatisées par les modules d'origine.
+
+| État                                 | Fin                                                      | Règle                |
+| ------------------------------------ | -------------------------------------------------------- | -------------------- |
+| Surprised                            | fin du tour du porteur, s'il l'avait au début de ce tour | `surprised.turnEnd`  |
+| Malus de vitesse après s'être relevé | début du prochain tour du porteur                        | `prone.standUp`      |
+| Braced                               | déplacement, attaque, fin de la rencontre                | `braced.end`         |
+| Exhausted                            | un niveau au repos long                                  | `exhausted.longRest` |
+| Empowered                            | repos                                                    | `empowered.rest`     |
+| Posture                              | fin de la rencontre                                      | `stance.combatEnd`   |
+
+Faire expirer un état posé avec une durée par l'API ou par le catalogue est le même mécanisme ; l'étendre à d'autres
+états que ceux du tableau est un travail à part (hors jalon).
+
+## 4. Données calculées
+
+Tout ce qui ne dépend que du personnage est dans ses données préparées, **en mémoire seulement**, refait à chaque
+préparation de l'acteur chez chaque client, jamais enregistré. Une fonction ne sert que quand la réponse dépend d'autre
+chose : une action précise, des cibles, des positions.
 
 ```ts
-{
-  rolls:  [{ id: 'state:restrained', kind: 'disadvantage', source: {…}, label: 'Restrained' },
-           { id: 'state:exhausted',  kind: 'penalty', value: 2, source: {…}, label: 'Exhausted [2]' },
-           { id: 'stance:flamestance', kind: 'advantage', skills: ['inm'], source: {…}, label: '…' }],
-  grants: [{ id: 'state:prone', kind: 'advantage', attack: 'melee', reach: true, source: {…}, label: 'Prone' }],
-  costs:  [{ id: 'state:focused', resource: 'foc', delta: -1, last: true, source: {…}, label: 'Focused' }],
-}
+actor.flags['cosmere-enhanced-system'] = {
+  speed:   { walk: { value: 0, system: 25, movement: 'fixedOnly',
+                     explanations: [{ source: {…}, label: 'Restrained : vitesse nulle' }] }, swim: {…}, fly: {…} },
+  actions: { actionsLost: 2, reactionsLost: 1, fastTurn: true,
+             explanations: [{ source: {…}, label: 'Stunned : 2 actions et 1 réaction en moins' }] },
+  rolls:   [{ id: 'state:restrained', kind: 'disadvantage', source: {…}, label: 'Restrained' },
+            { id: 'state:exhausted',  kind: 'penalty', value: 2, source: {…}, label: 'Exhausted [2]' },
+            { id: 'stance:flamestance', kind: 'advantage', skills: ['inm'], source: {…}, label: '…' }],
+  grants:  [{ id: 'state:prone', kind: 'advantage', attack: 'melee', reach: true, source: {…}, label: 'Prone' }],
+  costs:   [{ id: 'state:focused', resource: 'foc', delta: -1, last: true, source: {…}, label: 'Focused' }],
+};
+
+ces.data(actor);            // la même donnée, par l'API
+ces.usable(actor, item);    // dépend de l'action : { allowed: false, by: { source, label } }
+ces.stance(actor);          // la posture en cours, lue dans le système
 ```
 
-- `rolls` : ce qui joue par défaut sur ses propres jets. `grants` : ce qu'il donne à qui l'attaque. `costs` : ce qui
-  change ses coûts. Chaque entrée dit sa source et un libellé affichable tel quel.
-- La donnée ne dépend ni des cibles ni des positions. Pour un jet précis, `rolls.resolve` filtre et joint les cibles :
+**`explanations`** (appelé `parts` dans la première version) : la liste des raisons d'une valeur calculée. Chaque ligne
+dit sa source (l'effet, l'objet ou la règle, avec son UUID) et un texte déjà traduit, affichable tel quel. C'est ce qui
+permet à une carte, à une infobulle ou à la fiche de dire **pourquoi** la vitesse est 0 ou pourquoi le jet a un
+avantage, sans refaire le raisonnement.
+
+### Vitesse
+
+**Révisé après relecture.** Règle `speed.net`, en manuel ou en auto comme les autres :
+
+- **auto** : après le calcul du système, le socle écrit la vitesse nette dans la vitesse du système, en mémoire.
+  `actor.system.movement.walk.rate.value` vaut 0 pour un Restrained, la moitié pour un Slowed. La fiche, les HUD, une
+  règle de déplacement : tout lecteur a la bonne valeur sans connaître le socle. Cela change ce que la fiche affiche en
+  V13 : c'est voulu.
+- **manuel** : la vitesse du système n'est pas touchée ; la vitesse nette n'est que dans `speed` ci-dessus.
+- Dans les deux cas, `speed.<mode>.system` garde la vitesse d'avant les états, pour les rares calculs qui la veulent.
+- Le −5 après s'être relevé est un effet sur le bonus de vitesse (validé, point 1) : il vaut dans les deux modes.
+
+Ce qui demande du cas par cas, à régler avec les états (#5) et la fiche (#11), par des essais en jeu :
+
+| Lecteur                              | Avec la vitesse nette                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------- |
+| Fiche                                | affiche la vitesse nette ; à signaler comme modifiée (couleur, pictogramme), comme un attribut modifié |
+| Fenêtre « vitesse » de la fiche      | elle propose la vitesse courante comme vitesse fixe : elle doit partir de `speed.<mode>.system`, sinon la moitié deviendrait permanente |
+| Restrained                           | vitesse 0, mais une distance fixe reste permise : `movement: 'fixedOnly'`, à lire par qui compte le déplacement |
+| Encounter HUD, Advanced Encounters   | ils appliquent aujourd'hui les états eux-mêmes : leurs versions qui exigent le socle ne le font plus |
+
+### Jets : le résultat et son explication
+
+`rolls` dit ce qui joue par défaut sur les jets du personnage, `grants` ce qu'il donne à qui l'attaque. Pour un jet
+précis, `rolls.resolve` filtre par compétence et par action, joint les cibles et leur portée, combine avantages et
+désavantages, et rend **le résultat net et son explication** :
 
 ```ts
 Hooks.on('cosmere-rpg.preAttackRollConfiguration', (options, item) => {
-  const { modifiers } = ces.rolls.resolve({
+  const roll = ces.rolls.resolve({
     actor: item.actor,
     item,
     targets: [...game.user.targets].map((token) => token.document),
   });
-  // Le module de cartes fait le reste : appliquer, expliquer, suivre les clics.
+  roll.d20;        // 'advantage' | 'disadvantage' | 'none'
+  roll.penalty;    // 2
+  roll.modifiers;  // l'explication, entrée par entrée :
+  // [{ label: 'Prone', source: {…}, kind: 'advantage', target: 'Scene…Token…', outcome: 'applied' },
+  //  { label: 'Restrained', source: {…}, kind: 'disadvantage', outcome: 'cancelled' },
+  //  { label: 'Exhausted [2]', source: {…}, kind: 'penalty', value: 2, outcome: 'applied' }]
 });
 ```
 
-- Le socle ne touche ni à la fenêtre de jet ni au jet.
+- `outcome` dit ce que chaque entrée est devenue : `applied`, `cancelled` (annulée par une entrée contraire), `spare`
+  (avantage en trop pour le d20, à placer par le joueur), `partial` (une partie des cibles seulement), `note`.
+- Le socle ne touche ni à la fenêtre de jet ni au jet : le module de cartes applique le résultat, l'affiche et suit les
+  clics du joueur.
 
 ### Contribuer par un effet d'objet, sans code
 
 Un changement d'effet, mode « Ajouter », dont la clé est `flags.cosmere-enhanced-system.rolls`, `.grants` ou `.costs`,
 et dont la valeur est du JSON :
 
-| Clé | Valeur |
-| --- | --- |
-| `flags.cosmere-enhanced-system.rolls` | `{"kind":"advantage","skills":["ath"]}` |
-| `flags.cosmere-enhanced-system.grants` | `{"kind":"disadvantage","attack":"ranged"}` |
-| `flags.cosmere-enhanced-system.costs` | `{"resource":"foc","delta":-1,"items":["dodge"]}` |
+| Clé                                    | Valeur                                            |
+| -------------------------------------- | ------------------------------------------------- |
+| `flags.cosmere-enhanced-system.rolls`  | `{"kind":"advantage","skills":["ath"]}`           |
+| `flags.cosmere-enhanced-system.grants` | `{"kind":"disadvantage","attack":"ranged"}`       |
+| `flags.cosmere-enhanced-system.costs`  | `{"resource":"foc","delta":-1,"items":["dodge"]}` |
 
 Le socle lit ces changements sur les effets appliqués, les valide et les publie avec leur source (l'effet et l'objet qui
 le porte). Une valeur illisible est ignorée, avec un avertissement en console.
@@ -253,20 +359,20 @@ Un changement « A → B » devient deux étapes : la fin du tour de A, entière
 Hooks.once('cosmere-enhanced-system.init', (ces) => {
   // Advanced Encounters : rafraîchir les actions après les règles du socle (Stunned posé à la fin du tour d'avant).
   ces.turns.on('turnStart', 'cosmere-advanced-encounters.refresh', async (turn) => {
-    const lost = ces.actions(turn.actor);
+    const { actionsLost, reactionsLost } = ces.data(turn.actor).actions;
     // …
   });
 });
 
-await ces.turns.settled();   // tout ce qui est en file est réglé
+await ces.turns.settled(); // tout ce qui est en file est réglé
 ```
 
 D'où viennent les étapes :
 
-| | Début de tour | Fin de tour |
-| --- | --- | --- |
-| Avec un suivi qui tient `combat.turn` (Advanced Encounters) | `combatTurnChange` vers un combattant | `combatTurnChange` depuis un combattant ; fin de rencontre |
-| Système seul | `activated` passe à vrai | le tour suivant commence, le round change ou la rencontre finit (question 2) |
+|                                                             | Début de tour                        | Fin de tour                                                 |
+| ----------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------- |
+| Avec un suivi qui tient `combat.turn` (Advanced Encounters) | `combatTurnChange` vers un combattant | `combatTurnChange` depuis un combattant ; fin de rencontre  |
+| Système seul (validé, point 2)                              | `activated` passe à vrai             | le tour suivant commence, le round change ou la rencontre finit |
 
 - Foundry a déjà changé de tour quand la file commence : le socle n'empêche personne de cliquer. Ce qu'il garantit,
   c'est l'ordre de ses écritures et de celles des modules inscrits.
@@ -304,41 +410,70 @@ Hooks.once('cosmere-enhanced-system.init', (ces) => {
   ces.catalog.register('mon-module', {
     'mon-action': {
       movement: { distance: { rate: 0.5 } },
-      states: [{ status: 'slowed', target: 'targets', on: 'hit', end: { type: 'turnEnd', whose: 'origin' } }],
+      states: [
+        {
+          status: 'slowed',
+          target: 'targets',
+          on: 'hit',
+          duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+          turnOf: 'origin',
+        },
+      ],
     },
   });
 });
 
-ces.positions.distance(tokenA, tokenB);      // pieds, de bord à bord
-ces.positions.enemiesWithin(token, 5);       // ennemis à côté
+ces.positions.distance(tokenA, tokenB); // pieds, de bord à bord
+ces.positions.enemiesWithin(token, 5); // ennemis à côté
 ```
 
 - Un module inscrit ses entrées par `system.id` en clair. La liste intégrée du socle désigne une action d'un livre par
   l'empreinte de son identifiant : SHA-256 de `cosmere-enhanced-system/catalog:<system.id>`.
 - Les formes à code du fork (`compute`, `regex`) n'entrent pas dans une entrée : le catalogue est une donnée.
-- Ce qu'un personnage fait est une action du système, dans le pack `cosmere-enhanced-system.actions` :
-  `cac-stand-up` et `cac-treat-medicine` (identifiants gardés), `ces-regain-consciousness` (nouveau).
-- Braced a l'identifiant d'état `braced`, comme aujourd'hui. Il n'est pas ajouté à la liste des états du système
-  (ni palette du jeton, ni fiche) : rien ne change en V13.
+- Ce qu'un personnage fait est une action du système, dans le pack `cosmere-enhanced-system.actions`.
+- Braced a l'identifiant d'état `braced`. Il n'est pas ajouté à la liste des états du système (ni palette du jeton, ni
+  fiche) : rien ne change en V13.
 
-## 8. Ce qui reste aux autres modules
+## 8. Identifiants et migration
 
-| Module | Garde | Demande au socle |
-| --- | --- | --- |
-| Module de cartes | cartes, boutons, fenêtre de jet, application des jets et des coûts | `rolls.resolve`, `rolls.costs`, annonces `rule` et `stateChange`, `rules.run`, `states.restore` |
-| Advanced Encounters | suivi de combat, décompte des actions et du déplacement, tour rapide ou lent | `turns.on`, `actions`, `speed`, `usable`, `catalog.find` |
-| Encounter HUD | interface | `speed`, `actions`, `usable`, `states`, `positions` |
+**Révisé après relecture** : pas d'identifiant gardé pour éviter une migration. Un seul monde est en service.
 
-## 9. Questions à l'humain
+| Donnée d'un module d'origine                                  | Devient                                                    |
+| ------------------------------------------------------------- | ---------------------------------------------------------- |
+| Action `cac-stand-up` (objet d'identifiant `cacStandUpAction`) | `ces-stand-up`                                             |
+| Action `cac-treat-medicine`                                   | `ces-treat-medicine`                                       |
+| (nouvelle)                                                    | `ces-regain-consciousness`                                 |
+| Drapeau d'effet `cosmere-advanced-cards.value`                | `cosmere-enhanced-system.value`                            |
+| Drapeau d'effet `cosmere-advanced-cards.braced`               | retiré : l'état `braced` de l'effet suffit                 |
+| Drapeau de combattant `cosmere-advanced-encounters.standUpSpeedPenalty` | l'effet de vitesse du socle                      |
+| Réglages des quatre modules                                   | réglage `automation` du socle (#4)                         |
 
-1. **Malus de vitesse après s'être relevé.** Proposé : un effet du socle qui retire 5 au bonus de vitesse et finit au
-   prochain tour. La fiche affiche alors 20 au lieu de 25 pendant ce temps : c'est visible en V13, où le malus n'était
-   aujourd'hui connu que d'Advanced Encounters. Autre choix : pas d'effet, seulement la réponse de `speed()`.
-2. **Tours sans Advanced Encounters.** Proposé : le tour d'un combattant finit quand le suivant commence, quand le
-   round change ou quand la rencontre finit. Les modules d'origine n'avaient aucune règle de tour sans Advanced
-   Encounters : c'est un comportement nouveau, en auto seulement. Autre choix : aucune règle de tour sans un suivi qui
-   tient `combat.turn`.
-3. **Lieu de la donnée publiée.** Proposé : `actor.flags['cosmere-enhanced-system']`, en mémoire, ce qui demande au
-   socle d'envelopper la préparation de l'acteur du système. Autre choix : seulement la fonction `rolls.of(actor)`,
-   sans rien sur le personnage.
-4. **Validation d'ensemble** de l'API et du format des données ci-dessus.
+- La migration est faite une fois, par le MJ actif, au premier lancement, puis à chaque version qui change le format
+  (numéro de format dans un réglage du monde). Elle couvre les personnages, les jetons non liés, les objets du monde et
+  les macros qui citent un ancien identifiant.
+- Elle vit dans un seul fichier, seul endroit qui lit les données d'un autre module, comme la reprise des réglages.
+- Cela remplace, dans l'issue #10, « identifiants `cac-stand-up` et `cac-treat-medicine` gardés ».
+
+## 9. Ce qui reste aux autres modules
+
+| Module              | Garde                                                                        | Demande au socle                                                                      |
+| ------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Module de cartes    | cartes, boutons, fenêtre de jet, application des jets et des coûts           | `rolls.resolve`, `rolls.costs`, annonces `rule` et `stateChange`, `rules.run`, `states.restore` |
+| Advanced Encounters | suivi de combat, décompte des actions et du déplacement, tour rapide ou lent | `turns.on`, données `actions` et `speed`, `usable`, `catalog.find`                    |
+| Encounter HUD       | interface                                                                    | données `speed` et `actions`, `usable`, `states`, `positions`                         |
+
+## 10. Décisions de l'humain et points ouverts
+
+Validé (2026-12-24, mots de l'humain dans l'issue #3) :
+
+1. Malus de vitesse après s'être relevé : effet sur le bonus de vitesse.
+2. Sans Advanced Encounters : un tour finit quand le suivant commence, quand le round change ou quand la rencontre finit.
+3. Donnée de jets et de coûts publiée sur le personnage, en mémoire.
+
+Repris de sa relecture, à confirmer :
+
+4. La vitesse nette écrite dans la vitesse du système, en mémoire, par la règle `speed.net` (§ 4).
+5. La durée au format de Foundry 14 dans les deux générations (§ 3).
+6. Le résultat d'un jet rendu avec son explication (§ 4).
+7. Nouveaux identifiants `ces-…` et migration des données des modules d'origine (§ 8).
+8. Pas de règle au type du socle dans un objet : catalogue (§ 1 et § 7).
