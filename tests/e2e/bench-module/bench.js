@@ -24,6 +24,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Fin de la mise en place (MJ) : le monde de départ, gardé dans un réglage pour survivre aux rechargements. */
 async function remember() {
+  // Les messages de la mise en place aussi : le premier essai part du même état que les suivants.
+  await quiet.attendre(2_000);
+  await ChatMessage.deleteDocuments([], { deleteAll: true });
   await game.settings.set(ID, 'start', {
     paused: game.paused,
     actors: game.actors.map((actor) => actor.toObject()),
