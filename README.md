@@ -13,7 +13,11 @@ the rules that other modules automate. It knows what each condition changes, how
 - **Conditions:** apply one with its value, its source and its end; remove it when that end comes; tell other modules.
 - **Situations:** start and end of a turn, rests, health at 0, injuries and stances, and what they do to conditions.
 - **Actions and talents:** a catalogue of what they do, which other modules can extend.
-- **Your level of automation:** each rule can do nothing, warn, or act. With everything off, the game does not change.
+- **Your level of automation:** each rule is manual or automatic. With everything off, the game does not change.
+
+Settings → Cosmere Enhanced System → Automation (GM only): a general choice sets every rule, then each one can be
+changed. Everything starts manual. On first launch, the settings of the modules that used to apply these rules are taken
+over once; only modules enabled in the world count.
 
 It has no window and no button besides its settings: chat cards, combat tracker and HUD belong to other modules, such as
 Cosmere Advanced Cards, the Cosmere Advanced Encounters fork and Cosmere Encounter HUD.

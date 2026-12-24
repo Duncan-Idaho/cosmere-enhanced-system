@@ -1,5 +1,97 @@
 {
   "CES": {
-    "Title": "Cosmere Enhanced System"
+    "Title": "Cosmere Enhanced System",
+    "Automation": {
+      "Title": "Automatisation",
+      "Open": "Configurer",
+      "Hint": "Chaque règle est en manuel ou en auto. En manuel, le module ne fait rien de lui-même.",
+      "General": "Toutes les règles",
+      "GeneralHint": "Règle toutes les règles ; chacune se change ensuite.",
+      "manual": "Manuel",
+      "auto": "Auto",
+      "Save": "Enregistrer"
+    },
+    "Rules": {
+      "speed": {
+        "net": {
+          "Name": "Vitesse nette",
+          "Hint": "Écrit dans la vitesse du personnage ce que les états en laissent (Slowed, Prone, Restrained, Immobilized…). Manuel : la vitesse du système n'est pas touchée."
+        }
+      },
+      "surprised": {
+        "turnEnd": {
+          "Name": "Fin de Surprised",
+          "Hint": "Surprised finit à la fin du tour du personnage."
+        }
+      },
+      "afflicted": {
+        "turnEnd": {
+          "Name": "Dégâts d'Afflicted",
+          "Hint": "Dégâts d'Afflicted à la fin du tour."
+        }
+      },
+      "empowered": {
+        "refill": {
+          "Name": "Investiture d'Empowered",
+          "Hint": "L'investiture d'un personnage Empowered revient au maximum au début de la rencontre et à chacun de ses tours."
+        },
+        "rest": {
+          "Name": "Fin d'Empowered",
+          "Hint": "Empowered finit au repos."
+        }
+      },
+      "exhausted": {
+        "longRest": {
+          "Name": "Exhausted au repos long",
+          "Hint": "Un repos long retire un niveau d'Exhausted."
+        }
+      },
+      "disoriented": {
+        "vision": {
+          "Name": "Vision d'un Disoriented",
+          "Hint": "Limite la vision d'un personnage Disoriented."
+        }
+      },
+      "health": {
+        "zero": {
+          "Name": "Santé à 0",
+          "Hint": "Unconscious et Prone quand la santé tombe à 0."
+        },
+        "recover": {
+          "Name": "Reprendre conscience",
+          "Hint": "Revenu au-dessus de 0, le personnage reprend conscience."
+        }
+      },
+      "injury": {
+        "state": {
+          "Name": "État d'une blessure",
+          "Hint": "Pose l'état que porte une blessure."
+        }
+      },
+      "life": {
+        "return": {
+          "Name": "Retour à la vie",
+          "Hint": "Applique le retour à la vie."
+        }
+      },
+      "action": {
+        "use": {
+          "Name": "Effets des actions",
+          "Hint": "L'usage d'une action pose et retire ce qu'elle dit (Se relever, Brace…)."
+        }
+      },
+      "braced": {
+        "end": {
+          "Name": "Fin de Braced",
+          "Hint": "Braced finit au déplacement, à l'attaque et à la fin de la rencontre."
+        }
+      },
+      "stance": {
+        "combatEnd": {
+          "Name": "Postures et fin de combat",
+          "Hint": "La posture finit avec la rencontre."
+        }
+      }
+    }
   }
 }

@@ -1,5 +1,10 @@
-import { MODULE_ID } from './constants';
+import { migrate } from './migration';
+import { registerMenu } from './settings/menu';
+import { registerSettings } from './settings/settings';
 
 Hooks.once('init', () => {
-  console.log(`${MODULE_ID} | init`);
+  registerSettings();
+  registerMenu();
 });
+
+Hooks.once('ready', () => void migrate());
