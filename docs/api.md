@@ -1,7 +1,7 @@
 # API et format des données : proposition
 
-**Statut : validé par l'humain le 2026-12-24 (issue #3). Rien n'est encore implémenté : c'est le contrat que suivent
-les sous-issues du jalon.** Changer cette API ou ce format est une décision de l'humain. Les types sont dans
+**Statut : validé par l'humain le 2026-12-24 (issue #3) ; c'est le contrat que suivent les sous-issues du jalon. En place :
+`version`, `states`, `data`, `usable` (états seulement), `stateChange` et le réglage `automation`.** Changer cette API ou ce format est une décision de l'humain. Les types sont dans
 `src/api/types.ts` ; les exemples de ce document sont compilés par `tests/api-examples.test.ts`.
 
 Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.1.2, Foundry 14.371 avec le système porté que sert le banc
@@ -196,6 +196,17 @@ l'effet**, que l'on voit et que l'on modifie dans l'éditeur d'effets de Foundry
   modifiés.
 - N'importe quel effet peut porter ces changements, avec ou sans condition : c'est ainsi qu'un objet, un talent ou un
   effet créé par le MJ donne un avantage, change un coût ou réduit la vitesse, sans code.
+
+Précisions de l'implémentation (#5) :
+
+- Un état à valeur posé sans elle (à la main, par la palette) se lit avec une valeur vide : `{ formula: '', damageType: '' }`,
+  `{ attribute: '', amount: 0 }` ou `{ power: '' }`.
+- Poser un état déjà là, avec la même fin, n'écrit rien : `ok`, avec `before` égal à `after`, sans annonce.
+- Le même état présent deux fois ne compte qu'une fois dans `rolls`, `grants` et `costs` ; les niveaux s'additionnent. Les
+  actions perdues ne se cumulent pas d'un état à l'autre : la plus grande perte compte.
+- `text` peut être une clé de traduction : elle est traduite quand la donnée est publiée. `perLevel` est déjà appliqué dans
+  l'entrée publiée.
+- Foundry n'applique pas lui-même les changements de ces cinq clés : le socle les lit sur les effets et les publie.
 
 Une condition sert à être **reconnue** : un nom que l'on interroge (« est-il Prone ? »), une icône, la pose à la main.
 Ses changements disent ce qu'elle **fait**. Un effet peut avoir l'un, l'autre ou les deux.

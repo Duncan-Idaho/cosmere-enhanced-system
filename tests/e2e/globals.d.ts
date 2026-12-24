@@ -14,3 +14,4 @@ declare const CONFIG: any;
 declare const Item: any;
 declare const Hooks: any;
 declare const document: any;
+declare const fromUuidSync: any;

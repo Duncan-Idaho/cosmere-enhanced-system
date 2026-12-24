@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { takeover } from '../src/migration';
+import { effectFlags, takeover } from '../src/migration';
 
 const CARDS = 'cosmere-advanced-cards';
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -56,5 +56,33 @@ describe('reprise des anciens réglages', () => {
     expect(world([SPHERES], { [`${SPHERES}.restEmpowered`]: 'both' })).toEqual(
       auto('empowered.rest'),
     );
+  });
+});
+
+describe('drapeaux d’effet de cosmere-advanced-cards', () => {
+  const removal = () => ({ key: (name: string) => `-=${name}`, value: null });
+  const convert = (status: string, flags: Record<string, Record<string, unknown>>) =>
+    effectFlags({ statuses: new Set([status]), flags }, removal);
+  const value = { formula: '1d4', damageType: 'vital' };
+
+  it('passent au socle pour un montant, et s’en vont sinon', () => {
+    expect(convert('afflicted', { [CARDS]: { value } })).toEqual({
+      [CARDS]: { '-=value': null },
+      'cosmere-enhanced-system': { value },
+    });
+    expect(convert('enhanced', { [CARDS]: { value: { amount: 1, attribute: 'str' } } })).toEqual({
+      [CARDS]: { '-=value': null },
+    });
+    expect(convert('braced', { [CARDS]: { braced: true } })).toEqual({
+      [CARDS]: { '-=braced': null },
+    });
+  });
+
+  it('ne touchent pas un effet sans eux, ni un montant du socle', () => {
+    expect(convert('prone', {})).toBeNull();
+    const ours = { formula: '2d6', damageType: 'energy' };
+    expect(
+      convert('afflicted', { [CARDS]: { value }, 'cosmere-enhanced-system': { value: ours } }),
+    ).toEqual({ [CARDS]: { '-=value': null } });
   });
 });

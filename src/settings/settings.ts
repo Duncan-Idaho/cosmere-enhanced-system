@@ -4,6 +4,8 @@ import { MODULE_ID } from '../constants';
 import { normalize } from '../rules/automation';
 
 const AUTOMATION = 'automation';
+/** La clé du document de réglage, telle que les hooks la donnent. */
+export const AUTOMATION_KEY = `${MODULE_ID}.${AUTOMATION}`;
 const FORMAT = 'formatVersion';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {

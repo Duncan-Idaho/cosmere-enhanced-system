@@ -1,5 +1,5 @@
-// API publique et format des données du socle : PROPOSITION soumise à l'humain (issue #3), rien n'est encore
-// implémenté. Le document qui l'explique, avec les exemples d'usage et les résultats des essais : docs/api.md.
+// API publique et format des données du socle, validés par l'humain (issue #3). Le document qui l'explique, avec les
+// exemples d'usage et les résultats des essais : docs/api.md.
 //
 // Tout ce qui sort par une annonce ou se range dans un drapeau est sérialisable (identifiants et UUID, jamais un
 // document) : un module de cartes peut le garder dans un message et s'en resservir après un rechargement.

@@ -1,0 +1,84 @@
+// L'accès typé aux globales de Foundry et du système que les types publics ne décrivent pas, ou mal.
+import type { Ref } from '../api/types';
+import { MODULE_ID } from '../constants';
+import type { Vocabulary } from '../states/values';
+import type { ActorDocument, StatusEffect, TokenDocument } from './types';
+
+interface Labelled {
+  label: string;
+}
+
+interface Config {
+  statusEffects: Iterable<StatusEffect> & { push(status: StatusEffect): unknown };
+  queries: Record<string, (data: never) => unknown>;
+  ActiveEffect: { documentClass: EffectClass; expiryEvents?: Record<string, string> };
+  Actor: { documentClass: { prototype: ActorDocument } };
+  COSMERE: { attributes: Record<string, Labelled>; damageTypes: Record<string, Labelled> };
+}
+
+export interface EffectClass {
+  prototype: object;
+  fromStatusEffect(
+    status: string,
+    options?: object,
+  ): Promise<{ toObject(): Record<string, unknown> }>;
+}
+
+export const config = () => CONFIG as unknown as Config;
+
+export const generation = (): number => game.release!.generation;
+
+type Handler = (...args: never[]) => void;
+/** Des hooks que les types ne connaissent pas. */
+export const hooks = () =>
+  Hooks as unknown as {
+    on(name: string, handler: Handler): number;
+    once(name: string, handler: Handler): number;
+    callAll(name: string, ...args: unknown[]): boolean;
+  };
+
+export function translate(key: string, data?: Record<string, string>): string {
+  return data ? game.i18n!.format(key, data) : game.i18n!.localize(key);
+}
+
+const labels = (entries: Record<string, Labelled>) =>
+  Object.fromEntries(Object.entries(entries).map(([id, { label }]) => [id, translate(label)]));
+
+export const vocabulary = (): Vocabulary => ({
+  attributes: labels(config().COSMERE.attributes),
+  damageTypes: labels(config().COSMERE.damageTypes),
+});
+
+interface Found {
+  documentName?: string;
+  uuid?: string;
+  name?: string | null;
+}
+
+/** Le document d'un UUID, ou l'entrée d'index d'un compendium ; `null` s'il n'existe pas. */
+export function resolve(ref: Ref, relative?: object): Found | null {
+  if (typeof ref !== 'string') return ref;
+  try {
+    const find = foundry.utils.fromUuidSync as unknown as (
+      uuid: string,
+      options?: object,
+    ) => Found | null;
+    return find(ref, relative ? { relative } : {});
+  } catch {
+    return null;
+  }
+}
+
+/** Le personnage que désigne une référence : lui-même, ou celui d'un jeton. */
+export function actorOf(ref: Ref): ActorDocument {
+  const found = resolve(ref) as unknown as ActorDocument | TokenDocument | null;
+  const actor = found?.documentName === 'Token' ? found.actor : found;
+  if (actor?.documentName !== 'Actor') {
+    throw new Error(`${MODULE_ID} | not an actor: ${typeof ref === 'string' ? ref : ref.uuid}`);
+  }
+  return actor;
+}
+
+export function logError(context: string, error: unknown): void {
+  console.error(`${MODULE_ID} | ${context}`, error);
+}

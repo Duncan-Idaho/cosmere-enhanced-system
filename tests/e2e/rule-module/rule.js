@@ -24,15 +24,15 @@ Hooks.once('init', () => {
 
 // Une condition du système complétée par un module, et un état ajouté à la palette du jeton : chacun porte un changement.
 Hooks.once('init', () => {
-  const key = 'flags.cosmere-enhanced-system.grants';
+  const key = 'flags.cosmere-enhanced-system.essai';
   CONFIG.statusEffects.find((status) => status.id === 'prone').changes = [
     { key, mode: 2, value: '[{"kind":"advantage","attack":"melee","reach":true}]' },
   ];
   CONFIG.statusEffects.push({
-    id: 'braced',
-    name: 'Braced (banc)',
+    id: 'bancetat',
+    name: 'État (banc)',
     img: 'icons/svg/shield.svg',
-    _id: 'condbraced'.padEnd(16, '0'),
+    _id: 'condbancetat0000',
     changes: [{ key, mode: 2, value: '[{"kind":"disadvantage","attack":true}]' }],
   });
 });
