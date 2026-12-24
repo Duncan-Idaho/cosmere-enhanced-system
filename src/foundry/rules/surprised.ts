@@ -21,8 +21,11 @@ const noted = ({ combatant }: StepContext): string[] => {
   return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
 };
 
-const note = (context: StepContext, ids: string[]) =>
-  context.combatant!.update({ flags: { [MODULE_ID]: { [FLAG]: ids } } }, { turnEvents: false });
+/** Rien à écrire sur le combattant d'une rencontre supprimée : la note part avec elle. */
+const note = async ({ combat, combatant }: StepContext, ids: string[]) => {
+  if (!game.combats!.get(combat.id)?.combatants.get(combatant!.id)) return;
+  await combatant!.update({ flags: { [MODULE_ID]: { [FLAG]: ids } } }, { turnEvents: false });
+};
 
 /** Début du tour : ce que le personnage porte déjà. */
 export async function noteSurprised(context: StepContext): Promise<void> {

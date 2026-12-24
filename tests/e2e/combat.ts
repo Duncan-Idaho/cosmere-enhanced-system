@@ -44,6 +44,8 @@ export async function seat(gm: Page, player: Page) {
     /** Prend le tour d'un combattant ; `row` : la ligne, pour un boss qui en a deux. */
     async activate(page: Page, name: string, row = 0) {
       await rows(page, name).nth(row).locator('[data-action="activateCombatant"]').click();
+      // Survolé, le bouton s'anime sans fin et ne se laisse plus cliquer au round suivant.
+      await page.mouse.move(0, 0);
       await wait();
     },
     async start() {
@@ -59,7 +61,7 @@ export async function seat(gm: Page, player: Page) {
     },
     /** Advanced Encounters : finit le tour en cours. */
     async endTurn(page: Page) {
-      await page.locator('#combat button[data-action="nextTurn"]').click();
+      await page.locator('#combat [data-action="nextTurn"]').click();
       await expect.poll(() => gm.evaluate(() => game.combat.turn)).toBeNull();
       await wait();
     },
