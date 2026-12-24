@@ -8,6 +8,9 @@ import { registerRulesQuery } from './foundry/rules';
 import { registerQuery, renameWithValue } from './foundry/write';
 import { migrate } from './migration';
 import { registerChoices } from './settings/choices';
+import { registerActionUse } from './foundry/action-use';
+import { registerBracedEnd } from './foundry/braced-end';
+import { registerStanceEnd } from './foundry/stance-end';
 import { registerMenu } from './settings/menu';
 import { AUTOMATION_KEY, registerSettings } from './settings/settings';
 
@@ -23,6 +26,9 @@ Hooks.once('init', () => {
   registerQuery();
   registerRulesQuery();
   watchStates();
+  registerActionUse();
+  registerBracedEnd();
+  registerStanceEnd();
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {
     hooks().on(hook, ({ key }: { key: string }) => {

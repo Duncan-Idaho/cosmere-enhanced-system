@@ -160,6 +160,14 @@
           "never": "Jamais"
         }
       }
+    },
+    "Events": {
+      "BracedDue": "{name} : Braced peut finir",
+      "BracedDone": "{name} : Braced a fini",
+      "StanceDue": "{name} : la posture peut finir",
+      "StanceDone": "{name} : posture terminée",
+      "UseDue": "{name} : une action a des effets à appliquer",
+      "UseDone": "{name} : effets d’une action appliqués"
     }
   }
 }

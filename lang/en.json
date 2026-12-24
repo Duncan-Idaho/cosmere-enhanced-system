@@ -160,6 +160,14 @@
           "never": "Never"
         }
       }
+    },
+    "Events": {
+      "BracedDue": "{name}: Braced can end",
+      "BracedDone": "{name}: Braced ended",
+      "StanceDue": "{name}: the stance can end",
+      "StanceDone": "{name}: stance ended",
+      "UseDue": "{name}: an action has effects to apply",
+      "UseDone": "{name}: effects of an action applied"
     }
   }
 }

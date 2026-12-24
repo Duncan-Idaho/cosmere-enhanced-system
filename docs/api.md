@@ -470,7 +470,8 @@ Précisions de l'implémentation (#6) :
 - Les règles d'un même personnage passent l'une après l'autre.
 - Un réglage du monde à choix accompagne une règle quand « manuel ou auto » ne suffit pas, sous elle dans la fenêtre
   « Automatisation ». `afflictedBossTurns` (`fast`, `slow` par défaut, `both`) : à la fin de quel tour d'un boss Afflicted
-  fait ses dégâts.
+  fait ses dégâts. `stanceOnUse` (`rule` par défaut, `always`, `never`), sous `action.use` : la prise de posture par
+  l'action d'un talent suit la règle, ou un choix contraire repris de l'ancien réglage des postures.
 - Faire finir les états sur un événement est une seule fonction interne, pour tous les événements (tour, round,
   rencontre, repos, déplacement ou attaque). En V13 l'effet est supprimé ; en V14 il devient ce que Foundry en fait à
   l'expiration (`CONFIG.ActiveEffect.expiryAction` : gardé et marqué, par défaut). L'effet d'un objet n'est jamais touché.
@@ -545,7 +546,14 @@ retour à la vie, les dégâts d'Afflicted.
 
 Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
 n'est pas déclaré comme condition complète du système (l'immunité n'y servirait à rien). Son effet porte lui-même
-« désavantage à qui l'attaque ». Ses fins restent celles d'aujourd'hui : déplacement, attaque, fin de la rencontre.
+« désavantage à qui l'attaque ». Ses fins restent celles d'aujourd'hui : déplacement, attaque, fin de la rencontre (règle `braced.end`). En V13 comme en
+V14, le déplacement d'un jeton est vu par le MJ actif et l'attaque par qui utilise l'action.
+
+### Postures : fin et prise
+
+Règle `stance.combatEnd` : la rencontre supprimée, la posture de chaque combattant finit par le geste du système
+(« End Stance »). Règle `action.use` : l'action contenue dans un talent de posture, quand le système ne change pas de
+posture lui-même (elle n'a pas la modalité), la fait prendre.
 
 ### Positions
 
