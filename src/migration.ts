@@ -4,10 +4,8 @@ import type { AutomationSetting, RuleId } from './api/types';
 import { MODULE_ID } from './constants';
 import { generation } from './foundry/environment';
 import type { ActorDocument, EffectDocument, TokenDocument } from './foundry/types';
+import { type ChoiceValue, isChoice, setChoice } from './settings/choices';
 import { automation, formatVersion, setAutomation, setFormatVersion } from './settings/settings';
-
-/** Le format des données que ce socle écrit : une version qui le change ajoute une étape à `migrate`. */
-export const FORMAT = 1;
 
 const CARDS = 'cosmere-advanced-cards';
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -53,6 +51,18 @@ export function takeover(world: OldWorld): AutomationSetting['rules'] {
   auto(empowered !== undefined && empowered !== 'never' && empowered !== 'long', 'empowered.rest');
 
   return rules;
+}
+
+/**
+ * À la fin de quel tour d'un boss Afflicted agissait, quand Advanced Encounters est actif et que ce choix a été
+ * enregistré ; `undefined` sinon : le défaut du socle est le même.
+ */
+export function bossTurns(world: OldWorld): ChoiceValue<'afflictedBossTurns'> | undefined {
+  if (!world.active(ENCOUNTERS)) return undefined;
+  const value = world.stored(`${ENCOUNTERS}.afflictedBossTurns`);
+  return isChoice('afflictedBossTurns', value)
+    ? (value as ChoiceValue<'afflictedBossTurns'>)
+    : undefined;
 }
 
 /** Les réglages d'un module qui ne les déclare plus ne se lisent que dans le stockage du monde. */
@@ -123,20 +133,43 @@ async function convertWorld(): Promise<void> {
   }
 }
 
-/** Au `ready` : chez le MJ actif, si le monde n'est pas encore au format courant. */
-export async function migrate(): Promise<void> {
-  if (!game.users!.activeGM?.isSelf || formatVersion() >= FORMAT) return;
-  try {
-    const rules = takeover({
-      active: (id) => game.modules!.get(id)?.active === true,
-      stored: storedSetting,
-    });
+const oldWorld = (): OldWorld => ({
+  active: (id) => game.modules!.get(id)?.active === true,
+  stored: storedSetting,
+});
+
+/**
+ * Les étapes, par numéro de format : chacune amène le monde au format de son numéro. Une version qui change le format
+ * des données, ou qui reprend autre chose d'un module d'origine, ajoute la sienne à la suite.
+ */
+const STEPS: Record<number, () => Promise<void>> = {
+  // Réglages des modules d'origine et drapeaux d'effet de `cosmere-advanced-cards` (#4, #5).
+  1: async () => {
+    const rules = takeover(oldWorld());
     if (Object.keys(rules).length) {
       const current = automation();
       await setAutomation({ default: current.default, rules: { ...current.rules, ...rules } });
     }
     await convertWorld();
-    await setFormatVersion(FORMAT);
+  },
+  // Le tour d'un boss où Afflicted agit (#6).
+  2: async () => {
+    const turns = bossTurns(oldWorld());
+    if (turns) await setChoice('afflictedBossTurns', turns);
+  },
+};
+
+/** Le format des données que ce socle écrit. */
+export const FORMAT = Math.max(...Object.keys(STEPS).map(Number));
+
+/** Au `ready` : chez le MJ actif, si le monde n'est pas encore au format courant. */
+export async function migrate(): Promise<void> {
+  if (!game.users!.activeGM?.isSelf) return;
+  try {
+    for (let format = formatVersion() + 1; format <= FORMAT; format++) {
+      await STEPS[format]?.();
+      await setFormatVersion(format);
+    }
   } catch (error) {
     // Le format reste en arrière : la reprise sera retentée au prochain chargement.
     console.error(`${MODULE_ID} | migration`, error);

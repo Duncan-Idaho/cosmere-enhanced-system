@@ -10,6 +10,7 @@ const read = (page: Page) =>
     (id) => ({
       automation: game.settings.get(id, 'automation'),
       format: game.settings.get(id, 'formatVersion') as number,
+      bossTurns: game.settings.get(id, 'afflictedBossTurns') as string,
       messages: game.messages.size as number,
     }),
     MODULE_ID,
@@ -28,7 +29,8 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   const { page } = gm;
   expect(await read(page)).toEqual({
     automation: { default: 'manual', rules: {} },
-    format: 1,
+    format: 2,
+    bossTurns: 'slow',
     messages: 0,
   });
 
@@ -37,10 +39,19 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   await configuration.locator(menuButton).click();
 
   const form = page.locator(`#${MODULE_ID}-automation`);
-  await expect(form.locator('select')).toHaveCount(15);
+  // Le choix général, les 14 règles et le réglage à choix d'Afflicted, sous sa règle.
+  await expect(form.locator('select')).toHaveCount(16);
+  const boss = form.locator('select[name="afflictedBossTurns"]');
+  await expect(
+    form.locator('.form-group:has(select[name="afflicted.turnEnd"]) + .form-group select'),
+  ).toHaveAttribute('name', 'afflictedBossTurns');
+  await expect(boss).toHaveValue('slow');
   await form.locator('select[name="general"]').selectOption('auto');
-  for (const select of await form.locator('select').all()) await expect(select).toHaveValue('auto');
+  const modes = form.locator('select:not([name="afflictedBossTurns"])');
+  for (const select of await modes.all()) await expect(select).toHaveValue('auto');
+  await expect(boss).toHaveValue('slow');
   await form.locator('select[name="speed.net"]').selectOption('manual');
+  await boss.selectOption('both');
   await form.locator('button[type="submit"]').click();
   await expect(form).toBeHidden();
 
@@ -48,6 +59,16 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   await expect.poll(async () => (await read(page)).automation).toEqual(expected);
   // Le joueur lit le réglage du monde, sans carte de chat.
   await expect.poll(async () => (await read(player.page)).automation).toEqual(expected);
+  await expect.poll(async () => (await read(player.page)).bossTurns).toBe('both');
+  expect(
+    await page.evaluate((id) => game.modules.get(id).api.rules.mode('speed.net'), MODULE_ID),
+  ).toBe('manual');
+  expect(
+    await player.page.evaluate(
+      (id) => game.modules.get(id).api.rules.mode('braced.end'),
+      MODULE_ID,
+    ),
+  ).toBe('auto');
   await settled(page, player.page);
   expect((await read(page)).messages).toBe(0);
 
@@ -62,7 +83,7 @@ test(
   { tag: '@encounters' },
   async ({ gm, player }) => {
     const { page } = gm;
-    const set = (key: string, value: boolean) =>
+    const set = (key: string, value: boolean | string) =>
       page.evaluate(([scope, key, value]) => game.settings.set(scope, key, value), [
         ENCOUNTERS,
         key,
@@ -70,8 +91,8 @@ test(
       ] as const);
     const before = await page.evaluate(
       (scope) =>
-        ['afflictedDamage', 'disorientedVision'].map(
-          (key) => [key, game.settings.get(scope, key) as boolean] as const,
+        ['afflictedDamage', 'disorientedVision', 'afflictedBossTurns'].map(
+          (key) => [key, game.settings.get(scope, key) as boolean | string] as const,
         ),
       ENCOUNTERS,
     );
@@ -79,6 +100,7 @@ test(
     try {
       await set('afflictedDamage', false);
       await set('disorientedVision', true);
+      await set('afflictedBossTurns', 'both');
       await page.evaluate((id) => game.settings.set(id, 'formatVersion', 0), MODULE_ID);
       await reload(page);
 
@@ -90,15 +112,19 @@ test(
           'disoriented.vision': 'auto',
         },
       };
-      await expect.poll(async () => (await read(page)).format).toBe(1);
+      await expect.poll(async () => (await read(page)).format).toBe(2);
       expect((await read(page)).automation).toEqual(expected);
+      expect((await read(page)).bossTurns).toBe('both');
+      expect((await read(player.page)).bossTurns).toBe('both');
       expect((await read(player.page)).automation).toEqual(expected);
 
       // La deuxième fois, rien n'est repris.
       await set('afflictedDamage', true);
+      await set('afflictedBossTurns', 'fast');
       await reload(page);
       await settled(page);
       expect((await read(page)).automation).toEqual(expected);
+      expect((await read(page)).bossTurns).toBe('both');
     } finally {
       for (const [key, value] of before) await set(key, value);
     }

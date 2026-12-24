@@ -127,7 +127,8 @@
       "hours": "heures : {value}",
       "days": "jours : {value}",
       "months": "mois : {value}",
-      "years": "années : {value}"
+      "years": "années : {value}",
+      "Over": "Durée finie"
     },
     "Expiry": {
       "CombatStart": "au début de la rencontre",
@@ -139,6 +140,17 @@
       "Rest": "au repos",
       "LongRest": "au repos long",
       "MoveOrAttack": "au déplacement ou à l'attaque"
+    },
+    "Choices": {
+      "afflictedBossTurns": {
+        "Name": "Afflicted : tours d'un boss",
+        "Hint": "Un boss a deux tours par round : à la fin duquel Afflicted fait ses dégâts. Sans suivi qui distingue ses deux tours, les dégâts tombent à la fin du tour vu.",
+        "Options": {
+          "fast": "Tour rapide",
+          "slow": "Tour lent",
+          "both": "Les deux"
+        }
+      }
     }
   }
 }

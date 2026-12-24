@@ -1,7 +1,8 @@
 # API et format des données : proposition
 
 **Statut : validé par l'humain le 2026-12-24 (issue #3) ; c'est le contrat que suivent les sous-issues du jalon. En place :
-`version`, `states`, `data`, `usable` (états seulement), `stateChange` et le réglage `automation`.** Changer cette API ou ce format est une décision de l'humain. Les types sont dans
+`version`, `states`, `data`, `usable` (états seulement), `stateChange`, le réglage `automation`, et `rules` avec l'annonce
+`rule` (le moteur ; chaque règle s'y inscrit avec sa sous-issue).** Changer cette API ou ce format est une décision de l'humain. Les types sont dans
 `src/api/types.ts` ; les exemples de ce document sont compilés par `tests/api-examples.test.ts`.
 
 Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.1.2, Foundry 14.371 avec le système porté que sert le banc
@@ -456,6 +457,20 @@ Hooks.on('cosmere-enhanced-system.rule', (event) => {
 - En auto sans module de cartes : l'automatisation ne se voit que par Foundry et le système (texte flottant, carte de
   dégâts, jets).
 - Le socle ne crée aucune carte de chat.
+
+Précisions de l'implémentation (#6) :
+
+- `rules.run` joue la règle chez le MJ actif, quel que soit son mode ; appelé ailleurs, il lui est transmis. Sans MJ
+  actif : `null`. Une règle qui n'a plus lieu d'être (l'état est déjà parti) n'annonce rien et rend `null`.
+- Une règle en auto qui ne peut pas agir seule (Afflicted sans montant lisible) est annoncée `due`, avec `mode: 'auto'`.
+- Les règles d'un même personnage passent l'une après l'autre.
+- Un réglage du monde à choix accompagne une règle quand « manuel ou auto » ne suffit pas, sous elle dans la fenêtre
+  « Automatisation ». `afflictedBossTurns` (`fast`, `slow` par défaut, `both`) : à la fin de quel tour d'un boss Afflicted
+  fait ses dégâts.
+- Faire finir les états sur un événement est une seule fonction interne, pour tous les événements (tour, round,
+  rencontre, repos, déplacement ou attaque). En V13 l'effet est supprimé ; en V14 il devient ce que Foundry en fait à
+  l'expiration (`CONFIG.ActiveEffect.expiryAction` : gardé et marqué, par défaut). L'effet d'un objet n'est jamais touché.
+  En V13, seule une durée sans compte (`value: null`) finit ainsi ; une durée comptée est un travail à part.
 
 ## 7. Ce que fait une action
 

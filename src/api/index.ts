@@ -1,16 +1,20 @@
-// L'API publique (docs/api.md). Les parties des sous-issues suivantes s'y ajoutent : `rolls`, `turns`, `rules`,
-// `catalog`, `positions`, `stance`.
+// L'API publique (docs/api.md). Les parties des sous-issues suivantes s'y ajoutent : `rolls`, `turns`, `catalog`,
+// `positions`, `stance`.
 import { fingerprint } from '../catalog/fingerprint';
 import { MODULE_ID } from '../constants';
 import { computeUsable } from '../data/compute';
 import { actorOf, resolve, translate } from '../foundry/environment';
 import { publish } from '../foundry/prepare';
 import { appliedEffects, listStates, summarize } from '../foundry/read';
+import { rulesApi } from '../foundry/rules';
 import { write } from '../foundry/write';
 import { DEFINITIONS, isStatusId } from '../states/definitions';
 import type { ActorData, CosmereEnhancedSystemApi, Ref, StatesApi, StatusId } from './types';
 
-export type AvailableApi = Pick<CosmereEnhancedSystemApi, 'version' | 'states' | 'data' | 'usable'>;
+export type AvailableApi = Pick<
+  CosmereEnhancedSystemApi,
+  'version' | 'states' | 'rules' | 'data' | 'usable'
+>;
 
 function known(status: StatusId): StatusId {
   if (!isStatusId(status)) throw new Error(`${MODULE_ID} | unknown status: ${String(status)}`);
@@ -36,6 +40,7 @@ export function createApi(version: string): AvailableApi {
   return Object.freeze({
     version,
     states: Object.freeze(states),
+    rules: rulesApi,
     data(ref: Ref): ActorData {
       const actor = actorOf(ref);
       const { rolls, grants, costs, speed, actions } = (actor.flags[MODULE_ID] ??

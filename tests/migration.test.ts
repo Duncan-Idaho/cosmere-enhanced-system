@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effectFlags, takeover } from '../src/migration';
+import { bossTurns, effectFlags, takeover } from '../src/migration';
 
 const CARDS = 'cosmere-advanced-cards';
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -56,6 +56,25 @@ describe('reprise des anciens réglages', () => {
     expect(world([SPHERES], { [`${SPHERES}.restEmpowered`]: 'both' })).toEqual(
       auto('empowered.rest'),
     );
+  });
+});
+
+describe('tour d’un boss où Afflicted agit', () => {
+  const turns = (active: string[], value?: unknown) =>
+    bossTurns({
+      active: (id) => active.includes(id),
+      stored: (key) => (key === `${ENCOUNTERS}.afflictedBossTurns` ? value : undefined),
+    });
+
+  it('reprend le choix enregistré d’Advanced Encounters actif', () => {
+    expect(turns([ENCOUNTERS], 'both')).toBe('both');
+    expect(turns([ENCOUNTERS], 'fast')).toBe('fast');
+  });
+
+  it('laisse le défaut sans module actif, sans valeur ou avec une valeur inconnue', () => {
+    expect(turns([], 'both')).toBeUndefined();
+    expect(turns([ENCOUNTERS])).toBeUndefined();
+    expect(turns([ENCOUNTERS], 'never')).toBeUndefined();
   });
 });
 
