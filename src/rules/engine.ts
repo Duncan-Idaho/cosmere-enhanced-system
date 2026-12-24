@@ -1,0 +1,146 @@
+// Jouer et annoncer une règle (docs/api.md, § 6), sans Foundry : en manuel la règle est annoncée (`due`), en auto elle
+// est jouée puis annoncée (`done`). Les règles d'un même personnage passent l'une après l'autre.
+import type {
+  RuleEvent,
+  RuleId,
+  RuleMode,
+  RuleRequest,
+  StateChange,
+  UndoToken,
+} from '../api/types';
+
+/** Ce qu'une règle a fait. */
+export interface RuleOutcome {
+  /** Phrase déjà traduite : ce qui a été fait. */
+  label: string;
+  changes?: StateChange[];
+  /** Les messages du système produits (dégâts, jets). */
+  messages?: string[];
+  /** Par défaut : l'annulation de chaque changement qui en a une. */
+  undo?: UndoToken[];
+  /** Vrai : la règle n'a pas pu agir seule (montant inconnu…) ; elle est annoncée `due`, même en auto. */
+  due?: boolean;
+}
+
+export interface Rule {
+  /**
+   * La règle a-t-elle encore lieu d'être ? Lu au moment de jouer, avant `due` comme avant l'auto : entre le
+   * déclenchement et son tour dans la file, le personnage a pu changer. Absent : toujours.
+   */
+  applies?(request: RuleRequest): boolean;
+  /** Joue la règle ; `null` : plus rien à faire, aucune annonce. */
+  play(request: RuleRequest): Promise<RuleOutcome | null>;
+}
+
+export interface RuleEnvironment {
+  /** Ce client est-il le MJ actif (`self`), y en a-t-il un autre (`other`), ou aucun (`none`) ? */
+  activeGM(): 'self' | 'other' | 'none';
+  /** Fait jouer la demande chez le MJ actif. */
+  forward(call: RuleCall): Promise<RuleEvent | null>;
+  mode(rule: RuleId): RuleMode;
+  /** L'annonce `cosmere-enhanced-system.rule`, chez le MJ actif. */
+  announce(event: RuleEvent): void;
+  logError(context: string, error: unknown): void;
+}
+
+/** Une demande, telle qu'elle voyage vers le MJ actif. */
+export type RuleCall =
+  { type: 'trigger'; request: RuleRequest; label: string } | { type: 'run'; request: RuleRequest };
+
+export interface RuleEngine {
+  /** Inscrit une règle : chacune depuis son fichier. */
+  register(id: RuleId, rule: Rule): void;
+  has(id: RuleId): boolean;
+  /**
+   * Une règle se déclenche : annoncée `due` en manuel (avec `label`, ce qui attend), jouée et annoncée `done` en auto.
+   * Chez un autre client que le MJ actif, la demande lui est transmise ; sans MJ actif, rien. Résolue une fois la règle
+   * réglée ; une erreur est écrite en console et rend `null`.
+   */
+  trigger(request: RuleRequest, label: string): Promise<RuleEvent | null>;
+  /** Joue une règle quel que soit son mode : le geste « à la main ». Chez le MJ actif, comme `trigger`. */
+  run(request: RuleRequest): Promise<RuleEvent | null>;
+  /** Chez le MJ actif : la demande reçue d'un autre client. */
+  receive(call: RuleCall): Promise<RuleEvent | null>;
+  /** Résolue quand plus aucune règle n'est en cours ni en attente chez ce client. */
+  settled(): Promise<void>;
+}
+
+const event = (
+  request: RuleRequest,
+  mode: RuleMode,
+  phase: RuleEvent['phase'],
+  label: string,
+  outcome: RuleOutcome | null = null,
+): RuleEvent => {
+  const changes = outcome?.changes ?? [];
+  return {
+    rule: request.rule,
+    phase,
+    mode,
+    request,
+    label,
+    changes,
+    messages: outcome?.messages ?? [],
+    undo: outcome?.undo ?? changes.flatMap(({ undo }) => (undo ? [undo] : [])),
+  };
+};
+
+export function createEngine(environment: RuleEnvironment): RuleEngine {
+  const rules = new Map<RuleId, Rule>();
+  /** Par personnage : la dernière règle en file. */
+  const queues = new Map<string, Promise<unknown>>();
+
+  /** À la suite des règles du même personnage. Une règle ne doit pas attendre une autre règle du même personnage. */
+  function queued<T>(actor: string, task: () => Promise<T>): Promise<T> {
+    const result = (queues.get(actor) ?? Promise.resolve()).then(task);
+    const tail = result.catch(() => undefined);
+    queues.set(actor, tail);
+    void tail.then(() => {
+      if (queues.get(actor) === tail) queues.delete(actor);
+    });
+    return result;
+  }
+
+  async function play(request: RuleRequest, mode: RuleMode): Promise<RuleEvent | null> {
+    const rule = rules.get(request.rule);
+    if (!rule || rule.applies?.(request) === false) return null;
+    const outcome = await rule.play(request);
+    if (!outcome) return null;
+    const announced = event(request, mode, outcome.due ? 'due' : 'done', outcome.label, outcome);
+    environment.announce(announced);
+    return announced;
+  }
+
+  async function local(call: RuleCall): Promise<RuleEvent | null> {
+    const { request } = call;
+    const mode = environment.mode(request.rule);
+    return queued(request.actor, async () => {
+      if (call.type === 'run' || mode === 'auto') return play(request, mode);
+      if (rules.get(request.rule)?.applies?.(request) === false) return null;
+      const announced = event(request, mode, 'due', call.label);
+      environment.announce(announced);
+      return announced;
+    });
+  }
+
+  function dispatch(call: RuleCall): Promise<RuleEvent | null> {
+    const gm = environment.activeGM();
+    if (gm === 'none') return Promise.resolve(null);
+    return gm === 'self' ? local(call) : environment.forward(call);
+  }
+
+  return {
+    register: (id, rule) => void rules.set(id, rule),
+    has: (id) => rules.has(id),
+    trigger: (request, label) =>
+      dispatch({ type: 'trigger', request, label }).catch((error: unknown) => {
+        environment.logError(`rule ${request.rule}`, error);
+        return null;
+      }),
+    run: (request) => dispatch({ type: 'run', request }),
+    receive: (call) => (environment.activeGM() === 'self' ? local(call) : Promise.resolve(null)),
+    async settled() {
+      while (queues.size) await Promise.all(queues.values());
+    },
+  };
+}

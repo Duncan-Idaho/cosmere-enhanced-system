@@ -1,0 +1,132 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { RuleEvent, RuleMode, RuleRequest, StateChange } from '../src/api/types';
+import { createEngine, type RuleCall, type RuleEnvironment } from '../src/rules/engine';
+
+const request = (actor = 'Actor.a', data: Record<string, unknown> = {}): RuleRequest => ({
+  rule: 'surprised.turnEnd',
+  actor,
+  data,
+});
+
+function setup(mode: RuleMode, gm: ReturnType<RuleEnvironment['activeGM']> = 'self') {
+  const announced: RuleEvent[] = [];
+  const forwarded: RuleCall[] = [];
+  const errors: unknown[] = [];
+  const engine = createEngine({
+    activeGM: () => gm,
+    forward: async (call) => {
+      forwarded.push(call);
+      return null;
+    },
+    mode: () => mode,
+    announce: (event) => announced.push(event),
+    logError: (_context, error) => errors.push(error),
+  });
+  return { engine, announced, forwarded, errors };
+}
+
+const undo = { type: 'restoreState', actor: 'Actor.a', effect: {} } as const;
+const change = { status: 'surprised', undo } as unknown as StateChange;
+
+describe('moteur de règles', () => {
+  it('en manuel, annonce la règle sans la jouer', async () => {
+    const { engine, announced } = setup('manual');
+    const play = vi.fn(async () => ({ label: 'fait' }));
+    engine.register('surprised.turnEnd', { play });
+    const event = await engine.trigger(request(), 'à faire');
+    expect(play).not.toHaveBeenCalled();
+    expect(event).toMatchObject({ phase: 'due', mode: 'manual', label: 'à faire', changes: [] });
+    expect(announced).toEqual([event]);
+  });
+
+  it('en auto, joue la règle puis l’annonce, avec l’annulation de ses changements', async () => {
+    const { engine, announced } = setup('auto');
+    engine.register('surprised.turnEnd', {
+      play: async () => ({ label: 'fait', changes: [change], messages: ['m'] }),
+    });
+    const event = await engine.trigger(request(), 'à faire');
+    expect(event).toMatchObject({ phase: 'done', mode: 'auto', label: 'fait', messages: ['m'] });
+    expect(event!.undo).toEqual([undo]);
+    expect(announced).toEqual([event]);
+  });
+
+  it('`run` joue la règle même en manuel', async () => {
+    const { engine } = setup('manual');
+    engine.register('surprised.turnEnd', { play: async () => ({ label: 'fait' }) });
+    expect(await engine.run(request())).toMatchObject({ phase: 'done', mode: 'manual' });
+  });
+
+  it('n’annonce rien quand la règle n’a plus lieu d’être, ou n’a rien fait', async () => {
+    for (const mode of ['manual', 'auto'] as const) {
+      const { engine, announced } = setup(mode);
+      engine.register('surprised.turnEnd', {
+        applies: ({ data }) => data.still === true,
+        play: async ({ data }) => (data.nothing ? null : { label: 'fait' }),
+      });
+      expect(await engine.trigger(request(), 'à faire')).toBeNull();
+      expect(await engine.run(request('Actor.a', { still: true, nothing: true }))).toBeNull();
+      expect(announced).toEqual([]);
+    }
+  });
+
+  it('annonce `due`, même en auto, une règle qui n’a pas pu agir seule', async () => {
+    const { engine } = setup('auto');
+    engine.register('surprised.turnEnd', { play: async () => ({ label: 'à la main', due: true }) });
+    expect(await engine.trigger(request(), 'x')).toMatchObject({ phase: 'due', mode: 'auto' });
+  });
+
+  it('transmet au MJ actif, et ne fait rien sans lui', async () => {
+    const other = setup('auto', 'other');
+    other.engine.register('surprised.turnEnd', { play: async () => ({ label: 'fait' }) });
+    await other.engine.trigger(request(), 'à faire');
+    await other.engine.run(request());
+    expect(other.forwarded.map(({ type }) => type)).toEqual(['trigger', 'run']);
+    expect(other.announced).toEqual([]);
+    expect(await other.engine.receive({ type: 'run', request: request() })).toBeNull();
+
+    const none = setup('auto', 'none');
+    expect(await none.engine.trigger(request(), 'à faire')).toBeNull();
+    expect(none.forwarded).toEqual([]);
+  });
+
+  it('fait passer les règles d’un même personnage l’une après l’autre, et attend la fin de toutes', async () => {
+    const { engine } = setup('auto');
+    const order: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    engine.register('surprised.turnEnd', {
+      play: async ({ actor, data }) => {
+        order.push(`début ${actor} ${String(data.n)}`);
+        if (data.n === 1) await gate;
+        order.push(`fin ${actor} ${String(data.n)}`);
+        return { label: 'fait' };
+      },
+    });
+    void engine.trigger(request('Actor.a', { n: 1 }), '');
+    void engine.trigger(request('Actor.a', { n: 2 }), '');
+    void engine.trigger(request('Actor.b', { n: 3 }), '');
+    let settled = false;
+    const done = engine.settled().then(() => (settled = true));
+    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(order).toEqual(['début Actor.a 1', 'début Actor.b 3', 'fin Actor.b 3']);
+    expect(settled).toBe(false);
+    release();
+    await done;
+    expect(order.slice(3)).toEqual(['fin Actor.a 1', 'début Actor.a 2', 'fin Actor.a 2']);
+  });
+
+  it('écrit l’erreur d’une règle déclenchée et continue ; `run` la rend', async () => {
+    const { engine, errors } = setup('auto');
+    engine.register('surprised.turnEnd', {
+      play: async ({ data }) => {
+        if (data.fail) throw new Error('cassé');
+        return { label: 'fait' };
+      },
+    });
+    expect(await engine.trigger(request('Actor.a', { fail: true }), '')).toBeNull();
+    expect(errors).toHaveLength(1);
+    await expect(engine.run(request('Actor.a', { fail: true }))).rejects.toThrow('cassé');
+    expect(await engine.trigger(request(), '')).toMatchObject({ phase: 'done' });
+  });
+});

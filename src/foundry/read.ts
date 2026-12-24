@@ -36,7 +36,13 @@ export function holder(item: { parent: EffectDocument['parent'] }): ActorDocumen
 }
 
 const NO_DURATION: StateDuration = { value: null, units: 'seconds', expiry: null };
-export const NO_START: StateStart = { combat: null, combatant: null, round: null, turn: null, time: null };
+export const NO_START: StateStart = {
+  combat: null,
+  combatant: null,
+  round: null,
+  turn: null,
+  time: null,
+};
 
 const pick = <T extends object>(defaults: T, given: Partial<T> | null | undefined): T =>
   Object.fromEntries(

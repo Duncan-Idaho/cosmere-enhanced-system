@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { effectFlags, takeover } from '../src/migration';
+import {
+  bossTurns,
+  effectFlags,
+  takeover,
+  longRestOnly,
+  surprisedAtCombat,
+  untouched,
+} from '../src/migration';
 
 const CARDS = 'cosmere-advanced-cards';
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -55,6 +62,53 @@ describe('reprise des anciens réglages', () => {
     expect(world([SPHERES], { [`${SPHERES}.restEmpowered`]: 'long' })).toEqual({});
     expect(world([SPHERES], { [`${SPHERES}.restEmpowered`]: 'both' })).toEqual(
       auto('empowered.rest'),
+    );
+  });
+});
+
+describe('tour d’un boss où Afflicted agit', () => {
+  const turns = (active: string[], value?: unknown) =>
+    bossTurns({
+      active: (id) => active.includes(id),
+      stored: (key) => (key === `${ENCOUNTERS}.afflictedBossTurns` ? value : undefined),
+    });
+
+  it('reprend le choix enregistré d’Advanced Encounters actif', () => {
+    expect(turns([ENCOUNTERS], 'both')).toBe('both');
+    expect(turns([ENCOUNTERS], 'fast')).toBe('fast');
+  });
+
+  it('laisse le défaut sans module actif, sans valeur ou avec une valeur inconnue', () => {
+    expect(turns([], 'both')).toBeUndefined();
+    expect(turns([ENCOUNTERS])).toBeUndefined();
+    expect(turns([ENCOUNTERS], 'never')).toBeUndefined();
+  });
+});
+
+describe('choix repris', () => {
+  const old = (active: string[], stored: Record<string, unknown>) => ({
+    active: (id: string) => active.includes(id),
+    stored: (key: string) => stored[key],
+  });
+
+  it('du module actif seulement, quand la valeur diffère du défaut', () => {
+    const spheres = (value: string) => ({ [`${SPHERES}.restEmpowered`]: value });
+    expect(longRestOnly(old([SPHERES], spheres('long')))).toBe(true);
+    expect(longRestOnly(old([SPHERES], spheres('both')))).toBe(false);
+    expect(longRestOnly(old([], spheres('long')))).toBe(false);
+    const cards = { [`${CARDS}.injurySurprised`]: 'combat' };
+    expect(surprisedAtCombat(old([CARDS], cards))).toBe(true);
+    expect(surprisedAtCombat(old([CARDS], {}))).toBe(false);
+    expect(surprisedAtCombat(old([], cards))).toBe(false);
+  });
+
+  it('un réglage changé par le MJ depuis la reprise est reconnu', () => {
+    const taken = { 'braced.end': 'auto' } as const;
+    expect(untouched({ default: 'manual', rules: { ...taken } }, taken)).toBe(true);
+    expect(untouched({ default: 'manual', rules: {} }, taken)).toBe(false);
+    expect(untouched({ default: 'auto', rules: { ...taken } }, taken)).toBe(false);
+    expect(untouched({ default: 'manual', rules: { ...taken, 'speed.net': 'auto' } }, taken)).toBe(
+      false,
     );
   });
 });

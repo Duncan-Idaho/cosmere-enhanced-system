@@ -65,13 +65,13 @@
       "injury": {
         "state": {
           "Name": "Condition of an injury",
-          "Hint": "Applies the condition that an injury carries."
+          "Hint": "An injury added from the system's card gets its type and duration, and the condition rolled on the effects table."
         }
       },
       "life": {
         "return": {
           "Name": "Return to life",
-          "Hint": "Applies a return to life."
+          "Hint": "A character brought back to life loses Dead and is no longer defeated; the fatal injury stays."
         }
       },
       "action": {
@@ -127,7 +127,8 @@
       "hours": "hours: {value}",
       "days": "days: {value}",
       "months": "months: {value}",
-      "years": "years: {value}"
+      "years": "years: {value}",
+      "Over": "Duration over"
     },
     "Expiry": {
       "CombatStart": "at the start of combat",
@@ -139,6 +140,33 @@
       "Rest": "on a rest",
       "LongRest": "on a long rest",
       "MoveOrAttack": "on a move or an attack"
+    },
+    "Choices": {
+      "afflictedBossTurns": {
+        "Name": "Afflicted: boss turns",
+        "Hint": "A boss has two turns per round: Afflicted deals its damage at the end of this one. Without a tracker that tells its two turns apart, damage is dealt at the end of the turn seen.",
+        "Options": {
+          "fast": "Fast turn",
+          "slow": "Slow turn",
+          "both": "Both"
+        }
+      },
+      "empoweredRest": {
+        "Name": "Empowered: which rest",
+        "Hint": "The rest that ends Empowered.",
+        "Options": {
+          "rest": "Any rest",
+          "long": "Long rest only"
+        }
+      },
+      "injurySurprised": {
+        "Name": "Surprised from an injury",
+        "Hint": "As long as the injury lasts, or at the start of each combat, until the end of the character's first turn (of the first round without turn tracking).",
+        "Options": {
+          "injury": "As long as the injury lasts",
+          "combat": "At the start of each combat"
+        }
+      }
     },
     "Done": {
       "exhausted": {

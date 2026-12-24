@@ -16,6 +16,8 @@ export interface EffectDocument {
   changes: EffectChange[];
   /** `changes` : V14. */
   system: { stacks?: number | null; changes?: EffectChange[] };
+  /** V14 : la durée préparée par Foundry. */
+  duration?: { remaining?: number; expired?: boolean };
   parent: ActorDocument | ItemDocument | null;
   _source: { duration?: Partial<StateDuration>; start?: Partial<StateStart> | null };
   toObject(): Record<string, unknown>;
@@ -30,7 +32,17 @@ export interface ItemDocument {
   uuid: string;
   name: string;
   parent: ActorDocument | ItemDocument | null;
-  system: { id?: string };
+  system: {
+    id?: string;
+    modality?: string | null;
+    equipped?: boolean;
+    attack?: { type?: string; range?: { value?: number | null } | null };
+    damage?: { formula?: string | null; type?: string | null };
+    skillTest?: { resolvedSkill?: string | null; opportunity?: number | null };
+    description?: { value?: string | null };
+  };
+  type: string;
+  isTraitActive?(trait: string): boolean;
 }
 
 export interface Rate {
@@ -57,6 +69,10 @@ export interface ActorDocument {
     movement?: Partial<Record<MovementMode, { rate: Rate }>>;
   };
   sheet?: { rendered?: boolean } | null;
+  statuses: Set<string>;
+  items: Iterable<ItemDocument>;
+  getMode?(modality: string): unknown;
+  getActiveTokens(linked?: boolean, document?: boolean): TokenDocument[];
   allApplicableEffects(): Iterable<EffectDocument>;
   prepareData(): void;
   reset(): void;
@@ -72,6 +88,22 @@ export interface TokenDocument {
   uuid: string;
   actorId: string | null;
   actor: ActorDocument | null;
+  disposition: number;
+  hidden: boolean;
+  x: number;
+  y: number;
+  elevation: number;
+  width: number;
+  height: number;
+  /** Les données enregistrées : pendant l'animation d'un déplacement, `x` et `y` du document sont en route. */
+  _source?: Partial<Pick<TokenDocument, 'x' | 'y' | 'elevation' | 'width' | 'height'>>;
+  parent: SceneDocument | null;
+  object?: { controlled?: boolean } | null;
+}
+
+export interface SceneDocument {
+  grid: { size: number; distance: number };
+  tokens: Iterable<TokenDocument>;
 }
 
 export interface StatusEffect {

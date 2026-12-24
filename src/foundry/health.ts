@@ -19,8 +19,7 @@ const healthOf = (actor: ActorDocument): number => actor.system.resources?.hea?.
 
 const missing = (actor: ActorDocument) =>
   FALL.filter(
-    (status) =>
-      !summarize(actor, status).active && !actor.system.immunities?.condition?.[status],
+    (status) => !summarize(actor, status).active && !actor.system.immunities?.condition?.[status],
   );
 
 const reasonOf = ({ rule }: RuleRequest) => ({ rule, label: translate(`CES.Rules.${rule}.Name`) });

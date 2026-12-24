@@ -11,7 +11,12 @@ interface Labelled {
 interface Config {
   statusEffects: Iterable<StatusEffect> & { push(status: StatusEffect): unknown };
   queries: Record<string, (data: never) => unknown>;
-  ActiveEffect: { documentClass: EffectClass; expiryEvents?: Record<string, string> };
+  ActiveEffect: {
+    documentClass: EffectClass;
+    expiryEvents?: Record<string, string>;
+    /** V14 : ce que Foundry fait d'un effet expiré (`update` : il le garde, marqué). */
+    expiryAction?: string;
+  };
   Actor: { documentClass: { prototype: ActorDocument } };
   COSMERE: { attributes: Record<string, Labelled>; damageTypes: Record<string, Labelled> };
 }

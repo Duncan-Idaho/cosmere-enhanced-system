@@ -1,7 +1,9 @@
 # API et format des données : proposition
 
 **Statut : validé par l'humain le 2026-12-24 (issue #3) ; c'est le contrat que suivent les sous-issues du jalon. En place :
-`version`, `states`, `data`, `usable` (états seulement), `stateChange` et le réglage `automation`.** Changer cette API ou ce format est une décision de l'humain. Les types sont dans
+`version`, `states`, `data`, `usable` (états seulement), `rolls`, `positions`, `stance`, `stateChange`, le réglage
+`automation`, et `rules` avec l'annonce `rule` (le moteur ; chaque règle s'y inscrit avec sa sous-issue).** Changer cette API
+ou ce format est une décision de l'humain. Les types sont dans
 `src/api/types.ts` ; les exemples de ce document sont compilés par `tests/api-examples.test.ts`.
 
 Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.1.2, Foundry 14.371 avec le système porté que sert le banc
@@ -386,6 +388,9 @@ Hooks.on('cosmere-rpg.preAttackRollConfiguration', (options, item) => {
 });
 ```
 
+- Une entrée donnée par une partie seulement des cibles est `partial` et ne compte pas ; un jeton caché ne donne rien.
+- Une attaque dont le type n'est pas dit et dont le texte parle de portée sans dire d'allonge ne reçoit pas un avantage de
+  mêlée : l'entrée est une `note`.
 - `outcome` dit ce que chaque entrée est devenue : `applied`, `cancelled` (annulée par une entrée contraire), `spare`
   (avantage en trop pour le d20, à placer par le joueur), `partial` (une partie des cibles seulement), `note`.
 - Le socle ne touche ni à la fenêtre de jet ni au jet : le module de cartes applique le résultat, l'affiche et suit les
@@ -456,6 +461,20 @@ Hooks.on('cosmere-enhanced-system.rule', (event) => {
 - En auto sans module de cartes : l'automatisation ne se voit que par Foundry et le système (texte flottant, carte de
   dégâts, jets).
 - Le socle ne crée aucune carte de chat.
+
+Précisions de l'implémentation (#6) :
+
+- `rules.run` joue la règle chez le MJ actif, quel que soit son mode ; appelé ailleurs, il lui est transmis. Sans MJ
+  actif : `null`. Une règle qui n'a plus lieu d'être (l'état est déjà parti) n'annonce rien et rend `null`.
+- Une règle en auto qui ne peut pas agir seule (Afflicted sans montant lisible) est annoncée `due`, avec `mode: 'auto'`.
+- Les règles d'un même personnage passent l'une après l'autre.
+- Un réglage du monde à choix accompagne une règle quand « manuel ou auto » ne suffit pas, sous elle dans la fenêtre
+  « Automatisation ». `afflictedBossTurns` (`fast`, `slow` par défaut, `both`) : à la fin de quel tour d'un boss Afflicted
+  fait ses dégâts.
+- Faire finir les états sur un événement est une seule fonction interne, pour tous les événements (tour, round,
+  rencontre, repos, déplacement ou attaque). En V13 l'effet est supprimé ; en V14 il devient ce que Foundry en fait à
+  l'expiration (`CONFIG.ActiveEffect.expiryAction` : gardé et marqué, par défaut). L'effet d'un objet n'est jamais touché.
+  En V13, seule une durée sans compte (`value: null`) finit ainsi ; une durée comptée est un travail à part.
 
 ## 7. Ce que fait une action
 
@@ -534,6 +553,19 @@ n'est pas déclaré comme condition complète du système (l'immunité n'y servi
 ces.positions.distance(tokenA, tokenB); // pieds, de bord à bord
 ces.positions.enemiesWithin(token, 5); // ennemis à côté
 ```
+
+La distance se compte comme un déplacement (diagonale = une case) : deux jetons qui se touchent sont à 5 pieds, une case
+vide entre eux fait 10. L'altitude compte. `enemiesWithin` et `alliesWithin` rendent des UUID de jetons et ne voient ni
+les jetons cachés ni les personnages morts ; ennemis et alliés se lisent dans la disposition (amical contre hostile).
+
+### Postures
+
+`ces.stance(actor)` rend le `system.id` de la posture que tient le système, ou `null`. Ce qu'elle change est publié
+comme le reste, sous l'identifiant `stance:<system.id>`, avec le talent pour source : avantage (flammes, fer, vent),
+seuil d'opportunité abaissé de 2 (sang), un focus de moins sur l'esquive et la frappe réactive (vigilance). Un effet du
+talent qui porte lui-même ces changements l'emporte sur cette liste. Le surcoût que la posture de pierre fait payer à un
+attaquant et les actions gratuites des postures de flammes et de vent dépendent d'une attaque ou d'un tour : le module
+de cartes les calcule avec `positions`.
 
 ## 8. Identifiants et migration
 

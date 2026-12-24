@@ -58,10 +58,10 @@ const changes = (page: Page): Promise<string[]> =>
   );
 
 const automate = (gm: Page, mode: 'manual' | 'auto') =>
-  gm.evaluate(
-    ({ id, mode }) => game.settings.set(id, 'automation', { default: mode, rules: {} }),
-    { id: MODULE_ID, mode },
-  );
+  gm.evaluate(({ id, mode }) => game.settings.set(id, 'automation', { default: mode, rules: {} }), {
+    id: MODULE_ID,
+    mode,
+  });
 
 const choose = (gm: Page, key: string, value: string) =>
   gm.evaluate(({ id, key, value }) => game.settings.set(id, key, value), {
@@ -421,9 +421,9 @@ test('blessure mortelle, puis retour à la vie : Dead s’en va, la blessure res
   expect(revived).toEqual(['suspended dead']);
   await expect.poll(() => states(player.page)).toEqual([]);
   expect((await injuries(gm.page)).at(-1)).toEqual(['death', true, 'dead']);
-  expect(await gm.page.evaluate(() => game.combats.contents[0].combatants.contents[0].defeated)).toBe(
-    false,
-  );
+  expect(
+    await gm.page.evaluate(() => game.combats.contents[0].combatants.contents[0].defeated),
+  ).toBe(false);
 });
 
 /** Au choix « début de combat » : une blessure Surprised, puis une rencontre jusqu'à la fin du tour ou du round. */

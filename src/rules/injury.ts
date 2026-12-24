@@ -7,9 +7,6 @@ import type { StatusId } from '../api/types';
  */
 export const EFFECTS_TABLE_UUID = 'Compendium.cosmere-rpg.tables.RollTable.VZKozajxpYEmjeL5';
 
-/** Surprised d'une blessure : tant qu'elle dure, ou au début de chaque rencontre. */
-export type InjurySurprised = 'injury' | 'combat';
-
 export interface InjuryState {
   status: StatusId;
   levels: number;

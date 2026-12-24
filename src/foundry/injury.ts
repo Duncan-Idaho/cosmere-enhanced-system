@@ -117,8 +117,7 @@ export function registerInjury(): void {
     'cosmere-rpg.applyInjury',
     (message: InjuryMessage, actor: ActorDocument, injury: ItemDocument) => {
       const details = message.getFlag('cosmere-rpg', 'injury.details') as
-        | { img?: string; flags?: Record<string, { 'injury-data'?: { type?: string } }> }
-        | undefined;
+        { img?: string; flags?: Record<string, { 'injury-data'?: { type?: string } }> } | undefined;
       const type = details?.flags?.['cosmere-rpg']?.['injury-data']?.type;
       if (!type) return;
       const data: InjuryData = {

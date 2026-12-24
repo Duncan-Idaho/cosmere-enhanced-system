@@ -428,17 +428,23 @@ test('les effets posés par cosmere-advanced-cards passent au format du socle', 
   const flags = () =>
     gm.page.evaluate(
       ({ id, character }) =>
-        game.actors
-          .getName(character)
-          .effects.map((effect: any) => [
-            effect.flags[id]?.value ?? null,
-            Object.keys(effect.flags['cosmere-advanced-cards'] ?? {}),
-          ]),
+        // Par état : les identifiants sont tirés au hasard, et leur ordre avec eux.
+        Object.fromEntries(
+          game.actors
+            .getName(character)
+            .effects.map((effect: any) => [
+              [...effect.statuses][0],
+              [
+                effect.flags[id]?.value ?? null,
+                Object.keys(effect.flags['cosmere-advanced-cards'] ?? {}),
+              ],
+            ]),
+        ),
       names,
     );
-  await expect.poll(flags).toEqual([
-    [{ formula: '1d6', damageType: 'vital' }, []],
-    [null, []],
-  ]);
+  await expect.poll(flags).toEqual({
+    afflicted: [{ formula: '1d6', damageType: 'vital' }, []],
+    braced: [null, []],
+  });
   expect(((await read(gm.page, 'braced')) as any).data.grants).toHaveLength(1);
 });

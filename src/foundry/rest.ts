@@ -3,12 +3,20 @@ import type { RuleRequest, StateChange } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { endsEmpowered, restedExhausted, type RestType } from '../rules/recovery';
 import { choice } from '../settings/choices';
-import { actorOf, hooks, logError, translate } from './environment';
+import { actorOf, config, hooks, logError, translate } from './environment';
 import { expire } from './expiry';
 import { summarize } from './read';
 import { registerRule, trigger } from './rules';
 import type { ActorDocument } from './types';
 import { write } from './write';
+
+const QUERY = `${MODULE_ID}.rest`;
+
+/** Un repos, tel qu'il voyage vers le MJ actif. */
+interface Rest {
+  actor: string;
+  rest: RestType;
+}
 
 const exhausted = (actor: string) =>
   restedExhausted(summarize(actorOf(actor), 'exhausted').instances);
@@ -58,9 +66,18 @@ export function registerRest(): void {
     },
   });
 
-  // Annoncé par le système chez le seul client qui repose le personnage, une fois le dialogue confirmé.
+  config().queries[QUERY] = ({ actor, rest }: Rest) => afterRest(actorOf(actor), rest);
+  // Annoncé par le système chez le seul client qui repose le personnage, une fois le dialogue confirmé : la suite est
+  // au MJ actif. Sans lui, rien.
   hooks().on('cosmere-rpg.rest', (actor: ActorDocument, rest: RestType) => {
-    void afterRest(actor, rest).catch((error: unknown) => logError(`rest of ${actor.name}`, error));
+    const gm = game.users!.activeGM as unknown as {
+      isSelf: boolean;
+      query(name: string, data: Rest, options: object): Promise<unknown>;
+    } | null;
+    const done = gm?.isSelf
+      ? afterRest(actor, rest)
+      : gm?.query(QUERY, { actor: actor.uuid, rest }, { timeout: 60_000 });
+    done?.catch((error: unknown) => logError(`rest of ${actor.name}`, error));
   });
 }
 
@@ -76,8 +93,6 @@ async function afterRest(actor: ActorDocument, rest: RestType): Promise<void> {
     const label = translate('CES.Due.empowered', { name });
     await trigger({ rule: 'empowered.rest', actor: uuid, data }, label);
   }
-  // Les états dont la durée nomme le repos. Ici et non chez le MJ actif : qui repose un personnage peut l'écrire, et
-  // c'est le seul client prévenu.
   await expire([actor], `${MODULE_ID}.rest`);
   if (rest === 'long') await expire([actor], `${MODULE_ID}.longRest`);
 }

@@ -65,13 +65,13 @@
       "injury": {
         "state": {
           "Name": "État d'une blessure",
-          "Hint": "Pose l'état que porte une blessure."
+          "Hint": "Une blessure ajoutée par la carte du système reçoit son type et sa durée, et l'état que tire la table d'effets."
         }
       },
       "life": {
         "return": {
           "Name": "Retour à la vie",
-          "Hint": "Applique le retour à la vie."
+          "Hint": "Un mort ramené à la vie perd Dead et n'est plus vaincu ; la blessure mortelle reste."
         }
       },
       "action": {
@@ -127,7 +127,8 @@
       "hours": "heures : {value}",
       "days": "jours : {value}",
       "months": "mois : {value}",
-      "years": "années : {value}"
+      "years": "années : {value}",
+      "Over": "Durée finie"
     },
     "Expiry": {
       "CombatStart": "au début de la rencontre",
@@ -139,6 +140,33 @@
       "Rest": "au repos",
       "LongRest": "au repos long",
       "MoveOrAttack": "au déplacement ou à l'attaque"
+    },
+    "Choices": {
+      "afflictedBossTurns": {
+        "Name": "Afflicted : tours d'un boss",
+        "Hint": "Un boss a deux tours par round : à la fin duquel Afflicted fait ses dégâts. Sans suivi qui distingue ses deux tours, les dégâts tombent à la fin du tour vu.",
+        "Options": {
+          "fast": "Tour rapide",
+          "slow": "Tour lent",
+          "both": "Les deux"
+        }
+      },
+      "empoweredRest": {
+        "Name": "Empowered : quel repos",
+        "Hint": "Le repos qui finit Empowered.",
+        "Options": {
+          "rest": "Tout repos",
+          "long": "Repos long seulement"
+        }
+      },
+      "injurySurprised": {
+        "Name": "Surprised d'une blessure",
+        "Hint": "Tant que dure la blessure, ou au début de chaque rencontre, jusqu'à la fin du premier tour du personnage (du premier round sans suivi des tours).",
+        "Options": {
+          "injury": "Tant que dure la blessure",
+          "combat": "Au début de chaque rencontre"
+        }
+      }
     },
     "Done": {
       "exhausted": {
