@@ -46,10 +46,10 @@ const read = (page: Page, name = HERO) =>
   );
 
 const automate = (page: Page, mode: 'manual' | 'auto') =>
-  page.evaluate(
-    ([id, mode]) => game.settings.set(id, 'automation', { default: mode, rules: {} }),
-    [MODULE_ID, mode] as const,
-  );
+  page.evaluate(([id, mode]) => game.settings.set(id, 'automation', { default: mode, rules: {} }), [
+    MODULE_ID,
+    mode,
+  ] as const);
 
 test('tout en manuel, système seul : les étapes et les règles sont annoncées, le jeu ne change pas', async ({
   gm,
@@ -125,7 +125,9 @@ test('en auto, système seul : la fin du tour est réglée avant le début du su
     g.__cesOff = ces.turns.on('turnEnd', 'banc', async (turn: any) => {
       await new Promise((resolve) => setTimeout(resolve, 300));
       const actor = fromUuidSync(turn.actor);
-      g.__ces.log.push(`travail turnEnd ${actor.name} surprised=${actor.statuses.has('surprised')}`);
+      g.__ces.log.push(
+        `travail turnEnd ${actor.name} surprised=${actor.statuses.has('surprised')}`,
+      );
     });
   }, MODULE_ID);
 

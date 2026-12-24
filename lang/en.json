@@ -72,13 +72,13 @@
       "injury": {
         "state": {
           "Name": "Condition of an injury",
-          "Hint": "Applies the condition that an injury carries."
+          "Hint": "An injury added from the system's card gets its type and duration, and the condition rolled on the effects table."
         }
       },
       "life": {
         "return": {
           "Name": "Return to life",
-          "Hint": "Applies a return to life."
+          "Hint": "A character brought back to life loses Dead and is no longer defeated; the fatal injury stays."
         }
       },
       "action": {
@@ -157,7 +157,41 @@
           "slow": "Slow turn",
           "both": "Both"
         }
+      },
+      "empoweredRest": {
+        "Name": "Empowered: which rest",
+        "Hint": "The rest that ends Empowered.",
+        "Options": {
+          "rest": "Any rest",
+          "long": "Long rest only"
+        }
+      },
+      "injurySurprised": {
+        "Name": "Surprised from an injury",
+        "Hint": "As long as the injury lasts, or at the start of each combat, until the end of the character's first turn (of the first round without turn tracking).",
+        "Options": {
+          "injury": "As long as the injury lasts",
+          "combat": "At the start of each combat"
+        }
       }
+    },
+    "Done": {
+      "exhausted": {
+        "lowered": "{name}: long rest, Exhausted drops to {level}",
+        "removed": "{name}: long rest, Exhausted is removed"
+      },
+      "empowered": "{name}: rest, Empowered is removed",
+      "fallen": "{name} drops to 0: Unconscious and Prone",
+      "recovered": "{name} regains consciousness",
+      "revived": "{name} returns to life",
+      "injury": "{name}: injury added ({injury})"
+    },
+    "Due": {
+      "exhausted": "{name}: long rest, one level of Exhausted to remove",
+      "empowered": "{name}: rest, Empowered to remove",
+      "fallen": "{name} is at 0 health",
+      "recovered": "{name} is back above 0 and still Unconscious",
+      "injury": "{name}: injury effect to roll ({injury})"
     }
   }
 }

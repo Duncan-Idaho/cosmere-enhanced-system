@@ -8,6 +8,7 @@ export interface EffectDocument {
   name: string;
   origin: string | null;
   active: boolean;
+  disabled: boolean;
   transfer: boolean;
   statuses: Set<string>;
   flags: Record<string, Record<string, unknown> | undefined>;
@@ -57,13 +58,17 @@ export interface ActorDocument {
   id: string | null;
   uuid: string;
   name: string;
+  type: string;
   isOwner: boolean;
   isToken: boolean;
   effects: Iterable<EffectDocument> & { get(id: string): EffectDocument | undefined };
   flags: Record<string, Record<string, unknown> | undefined>;
   system: {
     immunities?: { condition?: Record<string, boolean | undefined> };
-    resources?: Record<string, { value?: number; max?: number | { value?: number } } | undefined>;
+    resources?: {
+      hea?: { value: number };
+      inv?: { value?: number; max?: number | { value?: number } };
+    };
     movement?: Partial<Record<MovementMode, { rate: Rate }>>;
   };
   sheet?: { rendered?: boolean } | null;

@@ -88,7 +88,10 @@ export const record = (page: Page) =>
         .join(' '),
     );
     on(`${id}.rule`, (e) => `rule ${e.rule} ${e.phase} ${name(e.request.actor)}`);
-    on(`${id}.stateChange`, (c) => `state ${c.status} ${c.change} ${c.reason.rule} ${name(c.actor)}`);
+    on(
+      `${id}.stateChange`,
+      (c) => `state ${c.status} ${c.change} ${c.reason.rule} ${name(c.actor)}`,
+    );
   }, MODULE_ID);
 
 export const stopRecording = (page: Page) =>

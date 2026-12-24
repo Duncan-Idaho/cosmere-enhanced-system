@@ -18,7 +18,7 @@ import { buildValue, isValued, type ValueData } from '../states/values';
 import { collectChanges } from './announce';
 import { describeDuration } from './describe';
 import { actorOf, config, generation, logError, translate, vocabulary } from './environment';
-import { readInstance, summarize } from './read';
+import { NO_START, readInstance, summarize } from './read';
 import type { ActorDocument, EffectDocument } from './types';
 
 export type WriteRequest =
@@ -137,6 +137,10 @@ async function effectData(
   data.flags = { ...data.flags, [MODULE_ID]: flags };
   return data;
 }
+
+/** L'effet d'un état sans valeur ni fin, à ranger dans un objet qui le portera (blessure). */
+export const stateEffect = (status: StatusId, options: ApplyStateOptions) =>
+  effectData(status, options, null, null, NO_START);
 
 const own = (actor: ActorDocument, status: StatusId) =>
   [...actor.effects].filter((effect) => effect.statuses.has(status));
