@@ -29,6 +29,8 @@ export interface AppliedEffect {
   /** Porte le numéro de définition : ses changements font foi. Sinon, la définition courante s'y ajoute. */
   defined: boolean;
   own: Contributions;
+  /** Identifiant de ce qui n'est pas un état : `stance:<system.id>`. */
+  key?: string;
 }
 
 /** Traduit une clé, avec ses variables ; rend tel quel un texte qui n'est pas une clé. */
@@ -91,10 +93,11 @@ const explain = (source: Source, text: string, t: Translate) =>
 function identifiers() {
   const counts = new Map<string, number>();
   return ({ status, effect }: Entry<ContributionName>) => {
-    const base = status ? `state:${status}` : `effect:${effect.uuid}`;
+    const named = status ? `state:${status}` : effect.key;
+    const base = named ?? `effect:${effect.uuid}`;
     const count = counts.get(base) ?? 0;
     counts.set(base, count + 1);
-    return status && !count ? base : `${base}:${count}`;
+    return named && !count ? base : `${base}:${count}`;
   };
 }
 

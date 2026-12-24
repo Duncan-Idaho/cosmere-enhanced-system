@@ -6,6 +6,7 @@ import { ruleMode } from '../rules/automation';
 import { automation } from '../settings/settings';
 import { config, logError, translate } from './environment';
 import { appliedEffects } from './read';
+import { stanceEffect } from './stance';
 import type { ActorDocument, Rate } from './types';
 
 /** Ce que `speed.net` a écrit dans une vitesse : une préparation sans relecture des données repart de l'original. */
@@ -33,12 +34,23 @@ export function publish(actor: ActorDocument): ActorData {
   const speeds = Object.fromEntries(
     rates.map(([mode, rate]) => [mode, rate?.value ?? 0]),
   ) as Record<MovementMode, number>;
-  const data = computeActorData(appliedEffects(actor), speeds, translate);
+  const effects = appliedEffects(actor);
+  const stance = stanceEffect(actor, effects);
+  const data = computeActorData(stance ? [...effects, stance] : effects, speeds, translate);
   actor.flags[MODULE_ID] = { ...actor.flags[MODULE_ID], ...data };
   if (ruleMode(automation(), 'speed.net') === 'auto') {
     for (const [mode, rate] of rates) if (rate) writeRate(rate, data.speed[mode]);
   }
   return data;
+}
+
+/** La donnée publiée, refaite si elle manque. */
+export function actorData(actor: ActorDocument): ActorData {
+  const { rolls, grants, costs, speed, actions } = (actor.flags[MODULE_ID] ??
+    {}) as unknown as Partial<ActorData>;
+  return rolls && grants && costs && speed && actions
+    ? { rolls, grants, costs, speed, actions }
+    : publish(actor);
 }
 
 /** Enveloppe la préparation de l'acteur : après le système, et en V14 après la dernière phase des effets. */

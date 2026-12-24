@@ -1,11 +1,13 @@
-// L'API publique (docs/api.md). Les parties des sous-issues suivantes s'y ajoutent : `rolls`, `turns`, `catalog`,
-// `positions`, `stance`.
+// L'API publique (docs/api.md). Les parties des sous-issues suivantes s'y ajoutent : `turns`, `catalog`.
 import { fingerprint } from '../catalog/fingerprint';
 import { MODULE_ID } from '../constants';
 import { computeUsable } from '../data/compute';
 import { actorOf, resolve, translate } from '../foundry/environment';
-import { publish } from '../foundry/prepare';
+import { positions } from '../foundry/positions';
+import { actorData } from '../foundry/prepare';
 import { appliedEffects, listStates, summarize } from '../foundry/read';
+import { rolls } from '../foundry/rolls';
+import { stanceOf } from '../foundry/stance';
 import { rulesApi } from '../foundry/rules';
 import { write } from '../foundry/write';
 import { DEFINITIONS, isStatusId } from '../states/definitions';
@@ -13,7 +15,7 @@ import type { ActorData, CosmereEnhancedSystemApi, Ref, StatesApi, StatusId } fr
 
 export type AvailableApi = Pick<
   CosmereEnhancedSystemApi,
-  'version' | 'states' | 'rules' | 'data' | 'usable'
+  'version' | 'states' | 'rules' | 'data' | 'usable' | 'rolls' | 'positions' | 'stance'
 >;
 
 function known(status: StatusId): StatusId {
@@ -41,14 +43,10 @@ export function createApi(version: string): AvailableApi {
     version,
     states: Object.freeze(states),
     rules: rulesApi,
-    data(ref: Ref): ActorData {
-      const actor = actorOf(ref);
-      const { rolls, grants, costs, speed, actions } = (actor.flags[MODULE_ID] ??
-        {}) as unknown as Partial<ActorData>;
-      return rolls && grants && costs && speed && actions
-        ? { rolls, grants, costs, speed, actions }
-        : publish(actor);
-    },
+    rolls: Object.freeze(rolls),
+    positions: Object.freeze(positions),
+    stance: (ref: Ref) => stanceOf(actorOf(ref)),
+    data: (ref: Ref): ActorData => actorData(actorOf(ref)),
     usable(ref: Ref, item: Ref) {
       const id = (resolve(item) as { system?: { id?: string } } | null)?.system?.id;
       return computeUsable(appliedEffects(actorOf(ref)), id ? fingerprint(id) : null, translate);
