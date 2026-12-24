@@ -100,14 +100,22 @@ Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, ta
   `prepareDerivedData` de `src/system/documents/actor.ts`). Un effet peut donc ajouter ou retirer des pieds (−5 après
   s'être relevé), mais ni diviser par deux ni forcer 0 : le bonus s'ajoute aussi à un `override`.
 - **Créer un effet à un seul état** : donner un `_id`, sinon la création échoue (`src/system/documents/active-effect.ts`).
+- **Changement d'effet vers un drapeau** (essayé, V13 et V14) : il s'applique en mémoire (ajouter des nombres ou des
+  listes JSON, remplacer par un texte ou du JSON), chez le MJ comme chez le joueur, aussi depuis l'effet d'un objet, et
+  rien n'est enregistré. En V14 un changement est `{ key, value, type, phase }` ; la forme `mode` est convertie à la
+  création.
 - **Règles d'objet** : le système a un moteur événement → action (`src/system/hooks/item-event-system/`), sans événement
-  de tour. Un module peut en ajouter (`src/system/api/item.ts`), mais le type est une liste de choix : une règle écrite
-  dans un objet avec un type de module pourrait devenir invalide sans lui (à essayer). D'où un catalogue dans le module.
+  de tour. Un module peut en ajouter (`src/system/api/item.ts`), mais le type est une liste de choix : une fois ce
+  module coupé, l'objet qui porte une règle à son type (action ou événement) est invalide et disparaît de la fiche,
+  données gardées (essayé, V13 et V14). D'où un catalogue dans le module, jamais de règle à notre type dans un objet.
 - **Repos** : hook `cosmere-rpg.rest` (acteur, `short` ou `long`), chez le seul client qui repose l'acteur, jamais si le
   dialogue est annulé. Le repos long laisse Exhausted inchangé (« TODO » du système).
 - **Tours** : sans Advanced Encounters, qui a joué est dans les drapeaux du combattant et Foundry n'a pas de tour courant.
   Avec lui, `turn` vaut `null` entre deux tours, `combatTurnChange` annonce chaque changement et les hooks de round du
-  système ne partent plus. Un boss y a deux combattants liés.
+  système ne partent plus. Un boss y a deux combattants liés. Séquences relevées, identiques en V13 et V14 :
+  `docs/api.md`, § 1. Système seul : prendre son tour n'écrit que `flags.cosmere-rpg.activated`, rien ne dit la fin d'un
+  tour, et les deux tours d'un boss ne se distinguent pas. Chez le MJ actif `combatTurnChange` suit `updateCombat` ;
+  chez les autres il le précède. Une rencontre supprimée pendant un tour n'annonce aucune fin de tour.
 - **`combatStart`** ne part que chez le client qui lance la rencontre, et Advanced Encounters calcule les actions avant de
   l'émettre : un état posé à ce moment arrive trop tard pour lui.
 - **V14, durées** (essayé) : `turnEnd` et `turnStart` n'atteignent pas les effets avec Advanced Encounters tant qu'il ne
@@ -160,4 +168,9 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
   se passe » : `settled` (`foundry.ts`), jamais d'attente fixe.
 - L'étiquette `@encounters` joue un essai avec la dernière release du fork d'Advanced Encounters, téléchargée dans `.cache/`
   et vérifiée (`E2E_ENCOUNTERS_MODULE=<dossier>` ou `upstream` pour une autre) ; sans étiquette, le module est seul.
-- Deux générations à la fois : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`.
+- L'étiquette `@rule` active `rule-module/` (`ces-banc-regle`), qui enregistre un type d'action et un type d'événement de
+  règle d'objet.
+- `dependencies.spec.ts` ne touche pas au module : il vérifie ce que Foundry, le système et Advanced Encounters font et
+  sur quoi l'API est bâtie. Un échec y annonce un changement d'une dépendance.
+- Deux générations : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`, **l'une après
+  l'autre** tant que `.cache/` n'a pas la release d'Advanced Encounters (les deux téléchargements se gênent).

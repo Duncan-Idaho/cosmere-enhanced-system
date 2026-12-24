@@ -13,6 +13,7 @@ export const ALWAYS = [BENCH];
 /** Les modules en plus de chaque projet Playwright (playwright.config.ts), par l'étiquette de ses essais. */
 export const GROUPS = {
   '@encounters': ['socketlib', LIB_WRAPPER, ENCOUNTERS],
+  '@rule': ['ces-banc-regle'],
 } as const satisfies Record<string, readonly string[]>;
 
 const active = (page: Page) =>

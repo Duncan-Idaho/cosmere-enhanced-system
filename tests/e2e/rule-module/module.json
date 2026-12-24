@@ -1,0 +1,8 @@
+{
+  "id": "ces-banc-regle",
+  "title": "Cosmere Enhanced System: types de règle d'objet (banc)",
+  "description": "Enregistre un type d'événement et un type d'action de règle d'objet, pour voir ce que deviennent les objets qui s'en servent une fois ce module coupé. Banc e2e seulement.",
+  "version": "1.0.0",
+  "compatibility": { "minimum": "13" },
+  "esmodules": ["rule.js"]
+}
