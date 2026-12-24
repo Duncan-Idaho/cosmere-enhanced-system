@@ -11,7 +11,7 @@ import type { ItemDocument, TokenDocument } from './types';
 const UNARMED = ['unarmed-attack', 'strike-unarmed'];
 
 /** Une arme, ou une action qui inflige des dégâts : un soin n'est pas une attaque. */
-function isAttack({ type, system }: ItemDocument): boolean {
+export function isAttack({ type, system }: ItemDocument): boolean {
   if (system.damage?.type === 'heal') return false;
   return type === 'weapon' || !!system.damage?.formula;
 }
