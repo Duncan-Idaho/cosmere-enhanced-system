@@ -137,6 +137,8 @@ npm run build      # le module, dans dist/
 npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
+npm run test:e2e                      # banc dans Foundry 13, sur le poste seulement
+E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
 ```
 
 - Vite, une entrée (`src/main.ts`) ; `dist/` est le dossier du module.
@@ -145,3 +147,17 @@ npm test
 - Les règles sont des données et des fonctions pures, testées sans Foundry ; la lecture et l'écriture des documents sont à
   part.
 - Un essai en jeu fait le geste réel (souris, dialogues), en MJ **et** en joueur.
+
+## Bancs
+
+- `tests/e2e/kit/` est une copie du kit de banc (version dans `VERSION`, guide dans `BANCS.md`), comme
+  `tests/e2e/bench-module/repos.mjs` : ne pas les modifier, un écart se signale dans « Pour le pilote ».
+- Le service de bancs du poste lance Foundry ; seul `FOUNDRY_BANCS_JETON` est requis, jamais dans le dépôt. Sans lui :
+  « banc en jeu non disponible », sans repli. Le banc n'est pas dans la CI.
+- `bench-module/` (`ces-banc`, toujours actif) attend le repos de la page et, après chaque essai, rend au monde l'état
+  préparé par `seed.ts` : un essai ne restaure rien lui-même.
+- Un essai utilise `gm` et `player` (`fixtures.ts`), qui échouent sur une erreur de console venue du module. Pour « rien ne
+  se passe » : `settled` (`foundry.ts`), jamais d'attente fixe.
+- L'étiquette `@encounters` joue un essai avec la dernière release du fork d'Advanced Encounters, téléchargée dans `.cache/`
+  et vérifiée (`E2E_ENCOUNTERS_MODULE=<dossier>` ou `upstream` pour une autre) ; sans étiquette, le module est seul.
+- Deux générations à la fois : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`.
