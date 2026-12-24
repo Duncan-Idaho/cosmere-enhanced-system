@@ -488,3 +488,73 @@ test(
     }
   },
 );
+
+test('en manuel, une règle annoncée se joue par `rules.run`, depuis le joueur aussi ; `turns.signal` ne compte qu’une fois', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page);
+  const combat = await seat(gm.page, player.page);
+  await gm.page.evaluate((id) => {
+    const g = globalThis as any;
+    g.__cesDue = [];
+    g.__cesDueHook = Hooks.on(`${id}.rule`, (event: any) => {
+      if (event.phase === 'due') g.__cesDue.push(event.request);
+    });
+  }, MODULE_ID);
+  try {
+    await combat.start();
+    await combat.activate(player.page, HERO);
+    await combat.activate(gm.page, FOE);
+    const due = await gm.page.evaluate(() => (globalThis as any).__cesDue as any[]);
+    const request = due.find(({ rule }) => rule === 'surprised.turnEnd');
+    expect(request).toBeTruthy();
+    expect((await read(gm.page)).surprised).toBe(true);
+
+    // Le clic d'une carte, plus tard : le joueur demande, le MJ actif écrit et annonce.
+    await record(gm.page);
+    const run = (page: Page) =>
+      page.evaluate(
+        async ([id, request]) => {
+          const event = await game.modules.get(id).api.rules.run(request);
+          return event && [event.phase, event.mode, event.changes.length, event.undo.length];
+        },
+        [MODULE_ID, request] as const,
+      );
+    expect(await run(player.page)).toEqual(['done', 'manual', 1, 1]);
+    expect((await read(player.page)).surprised).toBe(false);
+    expect(await taken(gm.page)).toEqual([
+      `state surprised removed surprised.turnEnd ${HERO}`,
+      `rule surprised.turnEnd done ${HERO}`,
+    ]);
+    // Déjà fait : plus rien à jouer, aucune annonce.
+    expect(await run(player.page)).toBeNull();
+    expect(await taken(gm.page)).toEqual([]);
+
+    // Un module qui mène les tours à sa façon signale une étape ; la même, signalée deux fois, ne compte qu'une fois.
+    const signal = () =>
+      player.page.evaluate(
+        async ([id, combatant]) => {
+          const { turns } = game.modules.get(id).api;
+          const event = {
+            step: 'turnEnd',
+            combat: game.combat.id,
+            round: 7,
+            combatant,
+            speed: null,
+          };
+          await turns.signal(event);
+          await turns.settled();
+        },
+        [MODULE_ID, combat.ids[2]] as const,
+      );
+    await signal();
+    await signal();
+    expect(await taken(gm.page)).toEqual([`turn turnEnd 7 ${ALLY}`]);
+  } finally {
+    await gm.page.evaluate(
+      (id) => Hooks.off(`${id}.rule`, (globalThis as any).__cesDueHook),
+      MODULE_ID,
+    );
+  }
+});
