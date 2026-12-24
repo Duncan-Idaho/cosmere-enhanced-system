@@ -145,11 +145,9 @@ test('un état se lit de la même façon par la palette, la fiche, une macro, l�
   const call = (method: string) =>
     player.page.evaluate(
       ({ id, character, method }) =>
-        game.modules
-          .get(id)
-          .api.states[method](game.actors.getName(character), 'prone', {
-            reason: { rule: 'banc' },
-          }),
+        game.modules.get(id).api.states[method](game.actors.getName(character), 'prone', {
+          reason: { rule: 'banc' },
+        }),
       { ...names, method },
     );
   await compare(
@@ -371,8 +369,6 @@ test('règle `speed.net` en auto : la vitesse nette est dans la vitesse du syst�
     page.evaluate(({ character }) => {
       const actor = game.actors.getName(character);
       const { walk, fly } = actor.system.movement;
-      // Une préparation de plus ne divise pas deux fois.
-      actor.prepareData();
       return [walk.rate.value, fly.rate.value, actor._source.system.movement.fly.rate.override];
     }, WORLD);
   await gm.page.evaluate(async ({ character }) => {
@@ -389,6 +385,10 @@ test('règle `speed.net` en auto : la vitesse nette est dans la vitesse du syst�
     MODULE_ID,
   );
   for (const page of pages) await expect.poll(() => rate(page)).toEqual([13, 20, 40]);
+
+  // Une préparation de plus, sans relecture des données, ne divise pas deux fois.
+  await gm.page.evaluate(({ character }) => game.actors.getName(character).prepareData(), WORLD);
+  expect(await rate(gm.page)).toEqual([13, 20, 40]);
 
   // Un bonus compte avant la moitié ; Restrained annule tout.
   await gm.page.evaluate(async ({ character }) => {

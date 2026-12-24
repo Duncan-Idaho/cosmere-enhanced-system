@@ -140,6 +140,11 @@ Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, ta
   listes JSON, remplacer par un texte ou du JSON), chez le MJ comme chez le joueur, aussi depuis l'effet d'un objet, et
   rien n'est enregistré. En V14 un changement est `{ key, value, type, phase }` ; la forme `mode` est convertie à la
   création.
+- **Effet à niveaux** : le système multiplie chaque changement d'un effet cumulable comme une formule (`( valeur ) * niveaux`,
+  `apply` de `src/system/documents/active-effect.ts`), ce qui casse du JSON : le socle retire ses clés de l'application de
+  Foundry (`skipContributions`) et lit les effets lui-même.
+- **Hooks d'un effet** : `createActiveEffect`, `update…` et `delete…` partent quand l'acteur est déjà préparé, mais avant que
+  les jetons non liés aient hérité du changement.
 - **Règles d'objet** : le système a un moteur événement → action (`src/system/hooks/item-event-system/`), sans événement
   de tour. Un module peut en ajouter (`src/system/api/item.ts`), mais le type est une liste de choix : une fois ce
   module coupé, l'objet qui porte une règle à son type (action ou événement) est invalide et disparaît de la fiche,
