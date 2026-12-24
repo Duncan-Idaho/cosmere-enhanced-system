@@ -3,6 +3,7 @@ import type { RuleId, RuleMode } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { ruleMode, setting } from '../rules/automation';
 import { RULE_IDS } from '../rules/ids';
+import { type ChoiceKey, CHOICES, choice, setChoice } from './choices';
 import { automation, setAutomation } from './settings';
 
 const MODES: readonly RuleMode[] = ['manual', 'auto'];
@@ -10,7 +11,16 @@ const GENERAL = 'general';
 
 const localize = (key: string) => game.i18n!.localize(`CES.${key}`);
 
-function row(name: string, label: string, hint: string, value: RuleMode): HTMLElement {
+/** Une ligne : un libellé, une liste de choix (valeur et texte), une aide. */
+function row(
+  name: string,
+  label: string,
+  hint: string,
+  value: string,
+  options: readonly (readonly [string, string])[] = MODES.map(
+    (mode) => [mode, localize(`Automation.${mode}`)] as const,
+  ),
+): HTMLElement {
   const group = document.createElement('div');
   group.className = 'form-group';
   const title = document.createElement('label');
@@ -19,8 +29,8 @@ function row(name: string, label: string, hint: string, value: RuleMode): HTMLEl
   fields.className = 'form-fields';
   const select = document.createElement('select');
   select.name = name;
-  for (const mode of MODES) {
-    select.add(new Option(localize(`Automation.${mode}`), mode, false, mode === value));
+  for (const [option, text] of options) {
+    select.add(new Option(text, option, false, option === value));
   }
   fields.append(select);
   const help = document.createElement('p');
@@ -38,9 +48,18 @@ function content(): HTMLElement {
   body.append(
     row(GENERAL, localize('Automation.General'), localize('Automation.GeneralHint'), value.default),
     document.createElement('hr'),
-    ...RULE_IDS.map((id) =>
+    ...RULE_IDS.flatMap((id) => [
       row(id, localize(`Rules.${id}.Name`), localize(`Rules.${id}.Hint`), ruleMode(value, id)),
-    ),
+      ...CHOICES.filter(({ rule }) => rule === id).map(({ key, options }) =>
+        row(
+          key,
+          localize(`Choices.${key}.Name`),
+          localize(`Choices.${key}.Hint`),
+          choice(key),
+          options.map((option) => [option, localize(`Choices.${key}.Options.${option}`)] as const),
+        ),
+      ),
+    ]),
   );
   const footer = document.createElement('footer');
   footer.className = 'form-footer';
@@ -61,6 +80,10 @@ async function save(_event: Event, form: HTMLFormElement): Promise<void> {
   const modes: Partial<Record<RuleId, RuleMode>> = {};
   for (const id of RULE_IDS) modes[id] = select(form, id).value as RuleMode;
   await setAutomation(setting(select(form, GENERAL).value as RuleMode, modes));
+  for (const { key } of CHOICES) {
+    const value = select(form, key).value as ReturnType<typeof choice<ChoiceKey>>;
+    if (value !== choice(key)) await setChoice(key, value);
+  }
 }
 
 /** La classe n'est faite qu'à l'`init` : `foundry` n'existe pas avant. */

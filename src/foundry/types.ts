@@ -15,6 +15,8 @@ export interface EffectDocument {
   changes: EffectChange[];
   /** `changes` : V14. */
   system: { stacks?: number | null; changes?: EffectChange[] };
+  /** V14 : la durée préparée par Foundry. */
+  duration?: { remaining?: number; expired?: boolean };
   parent: ActorDocument | ItemDocument | null;
   _source: { duration?: Partial<StateDuration>; start?: Partial<StateStart> | null };
   toObject(): Record<string, unknown>;
