@@ -23,6 +23,13 @@ du travail est dans les issues GitHub.
   retirer un état, signaler un tour, les gestes du MJ. Ces actions vivent ici, dans des packs d'actions :
   ceux du socle, ou ceux du système étendus.
 - Lire le texte d'un pouvoir pour y trouver un état est un **repli** du catalogue, derrière un réglage.
+- **Durées des états en Foundry 14** : dans ce module, en deuxième jalon, après la 1.0.0 ; pas de module séparé. Le format
+  des données leur laisse la place dès le premier jalon.
+- **Ajout des actions du pack** aux personnages et adversaires du monde : proposé au MJ, qui le lance lui-même ; rien n'est
+  ajouté sans son accord.
+- **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
+  d'un personnage inconscient est seulement annoncée.
+- **Fin de scène** : un bouton du MJ lève les états de scène (Empowered, Determined, Focused), dès le premier jalon.
 
 ## Principe
 
@@ -107,6 +114,11 @@ du travail est dans les issues GitHub.
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
 versions sont tenues à jour par des issues de ce dépôt quand elles changent.
+
+**Système 3.2** : le développement, les bancs complets et le contenu Handbook restent sur le 3.1.2 (le Handbook ne marche pas
+sur le 3.2.0). Le code se conçoit en lisant aussi le système à son tag 3.2.0, pour y être compatible. Un essai sur le 3.2 ne
+joue que ce qui se passe du Handbook et s'annonce comme non exhaustif ; ne jamais installer ni mettre à jour le Handbook
+sur une instance 3.2. Les deux versions seront visées quand un 3.2 corrigé existera.
 
 ## Ce qu'il faut savoir
 
