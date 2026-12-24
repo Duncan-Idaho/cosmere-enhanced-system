@@ -3,6 +3,7 @@
 import type { AutomationSetting, RuleId } from './api/types';
 import { MODULE_ID } from './constants';
 import { generation } from './foundry/environment';
+import { VISION_FLAG } from './foundry/vision';
 import type { StanceOnUse } from './rules/stance-use';
 import type { ActorDocument, EffectDocument, TokenDocument } from './foundry/types';
 import { type ChoiceValue, isChoice, setChoice } from './settings/choices';
@@ -162,6 +163,37 @@ async function convertWorld(): Promise<void> {
   }
 }
 
+/** Le drapeau d'un jeton dont Advanced Encounters a réduit la vision (Disoriented) : il passe au socle, qui la remettra. */
+export function tokenFlags(
+  token: { flags: Record<string, Record<string, unknown> | undefined> },
+  removal: () => { key(name: string): string; value: unknown },
+): Record<string, object> | null {
+  const old = token.flags[ENCOUNTERS]?.[VISION_FLAG];
+  if (old === undefined) return null;
+  const { key, value } = removal();
+  const kept = token.flags[MODULE_ID]?.[VISION_FLAG] !== undefined;
+  return {
+    [ENCOUNTERS]: { [key(VISION_FLAG)]: value },
+    ...(kept ? {} : { [MODULE_ID]: { [VISION_FLAG]: old } }),
+  };
+}
+
+async function convertTokens(): Promise<void> {
+  const { scenes } = game as unknown as {
+    scenes: Iterable<{
+      tokens: Iterable<{ id: string; flags: Record<string, Record<string, unknown> | undefined> }>;
+      updateEmbeddedDocuments(type: string, data: object[]): Promise<unknown>;
+    }>;
+  };
+  for (const scene of scenes) {
+    const updates = [...scene.tokens].flatMap((token) => {
+      const flags = tokenFlags(token, removal);
+      return flags ? [{ _id: token.id, flags }] : [];
+    });
+    if (updates.length) await scene.updateEmbeddedDocuments('Token', updates);
+  }
+}
+
 const oldWorld = (): OldWorld => ({
   active: (id) => game.modules!.get(id)?.active === true,
   stored: storedSetting,
@@ -205,6 +237,8 @@ const STEPS: Record<number, () => Promise<void>> = {
     const stance = stanceTakeover(world, takeover(world));
     if (stance) await setChoice('stanceOnUse', stance);
   },
+  // La vision réduite d'un Disoriented, gardée dans un drapeau du jeton (#6).
+  5: convertTokens,
 };
 
 /** Le format des données que ce socle écrit. */

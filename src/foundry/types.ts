@@ -64,8 +64,11 @@ export interface ActorDocument {
   effects: Iterable<EffectDocument> & { get(id: string): EffectDocument | undefined };
   flags: Record<string, Record<string, unknown> | undefined>;
   system: {
-    resources?: { hea?: { value: number } };
     immunities?: { condition?: Record<string, boolean | undefined> };
+    resources?: {
+      hea?: { value: number };
+      inv?: { value?: number; max?: number | { value?: number } };
+    };
     movement?: Partial<Record<MovementMode, { rate: Rate }>>;
   };
   sheet?: { rendered?: boolean } | null;
@@ -75,6 +78,10 @@ export interface ActorDocument {
   setMode?(modality: string, mode: string): Promise<unknown>;
   getActiveTokens(linked?: boolean, document?: boolean): TokenDocument[];
   allApplicableEffects(): Iterable<EffectDocument>;
+  update(data: object, operation?: object): Promise<unknown>;
+  getRollData(): object;
+  /** Du système : les dégâts subis, avec sa carte et son annulation. */
+  applyDamage(instances: { amount: number; type: string }[]): Promise<unknown>;
   prepareData(): void;
   reset(): void;
   render(force?: boolean): unknown;
@@ -115,4 +122,27 @@ export interface StatusEffect {
   changes?: EffectChange[];
   system?: { changes?: EffectChange[] } & Record<string, unknown>;
   flags?: Record<string, Record<string, unknown> | undefined>;
+}
+
+export interface CombatantDocument {
+  id: string;
+  name: string;
+  actor: ActorDocument | null;
+  token: TokenDocument | null;
+  hidden: boolean;
+  /** Du système : un adversaire au rôle de boss a deux tours par round. */
+  isBoss?: boolean;
+  turnSpeed?: string;
+  bossFastActivated?: boolean;
+  flags: Record<string, Record<string, unknown> | undefined>;
+  update(data: object, operation?: object): Promise<unknown>;
+}
+
+export interface CombatDocument {
+  id: string;
+  started: boolean;
+  round: number;
+  turn: number | null;
+  combatant?: CombatantDocument | null;
+  combatants: Iterable<CombatantDocument> & { get(id: string): CombatantDocument | undefined };
 }

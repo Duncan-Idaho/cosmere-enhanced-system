@@ -1,4 +1,4 @@
-// L'API publique (docs/api.md). Les parties des sous-issues suivantes s'y ajoutent : `turns`, `catalog`.
+// L'API publique (docs/api.md). Les parties des sous-issues suivantes s'y ajoutent : `catalog`.
 import { fingerprint } from '../catalog/fingerprint';
 import { MODULE_ID } from '../constants';
 import { computeUsable } from '../data/compute';
@@ -8,6 +8,7 @@ import { actorData } from '../foundry/prepare';
 import { appliedEffects, listStates, summarize } from '../foundry/read';
 import { rolls } from '../foundry/rolls';
 import { stanceOf } from '../foundry/stance';
+import { turnsApi } from '../foundry/turns';
 import { rulesApi } from '../foundry/rules';
 import { write } from '../foundry/write';
 import { DEFINITIONS, isStatusId } from '../states/definitions';
@@ -15,7 +16,7 @@ import type { ActorData, CosmereEnhancedSystemApi, Ref, StatesApi, StatusId } fr
 
 export type AvailableApi = Pick<
   CosmereEnhancedSystemApi,
-  'version' | 'states' | 'rules' | 'data' | 'usable' | 'rolls' | 'positions' | 'stance'
+  'version' | 'states' | 'rules' | 'turns' | 'data' | 'usable' | 'rolls' | 'positions' | 'stance'
 >;
 
 function known(status: StatusId): StatusId {
@@ -43,6 +44,7 @@ export function createApi(version: string): AvailableApi {
     version,
     states: Object.freeze(states),
     rules: rulesApi,
+    turns: turnsApi,
     rolls: Object.freeze(rolls),
     positions: Object.freeze(positions),
     stance: (ref: Ref) => stanceOf(actorOf(ref)),

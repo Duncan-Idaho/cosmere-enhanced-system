@@ -2,7 +2,7 @@
 
 **Statut : validé par l'humain le 2026-12-24 (issue #3) ; c'est le contrat que suivent les sous-issues du jalon. En place :
 `version`, `states`, `data`, `usable` (états seulement), `rolls`, `positions`, `stance`, `stateChange`, le réglage
-`automation`, et `rules` avec l'annonce `rule` (le moteur ; chaque règle s'y inscrit avec sa sous-issue).** Changer cette API
+`automation`, `rules` avec l'annonce `rule`, et `turns` avec l'annonce `turn`.** Changer cette API
 ou ce format est une décision de l'humain. Les types sont dans
 `src/api/types.ts` ; les exemples de ce document sont compilés par `tests/api-examples.test.ts`.
 
@@ -439,6 +439,33 @@ D'où viennent les étapes :
 - Sans MJ actif, aucune étape n'est traitée.
 - `turns.signal` sert à un module qui mène les tours à sa façon.
 
+Précisions de l'implémentation (#6) :
+
+- Les règles du socle, dans l'ordre. Début de rencontre : fin des effets dont la durée nomme `combatStart`, puis
+  investiture d'Empowered. Début de tour : fin des effets à `turnStart` (le malus de vitesse d'après s'être relevé), relevé
+  des Surprised que le personnage porte, investiture d'Empowered. Fin de tour : fin de Surprised, dégâts d'Afflicted,
+  fin des effets à `turnEnd`. Ce qu'une règle déclenche à son tour (des dégâts qui font tomber à 0) est réglé avant
+  l'annonce `turn` : à la fin du tour annoncée, le personnage est déjà Unconscious.
+- La fin de tour d'un personnage inconscient n'a pas de règle : l'annonce `turn` (`turnEnd`, avec `actor`, `token` et
+  `combatant`) suffit au rappel du module de cartes.
+- Un travail inscrit qui ne finit pas est abandonné après 30 s, avec une erreur en console : la file continue.
+- `turns.settled` et `turns.signal` appelés ailleurs que chez le MJ actif lui sont transmis. `turns.current` se lit chez
+  tous.
+- **Système seul, boss** : le système 3.1.2 écrit le même drapeau pour ses deux tours ; un seul tour par round est vu,
+  avec `speed: null`, et Afflicted agit à la fin de ce tour, quel que soit `afflictedBossTurns`. Si le système distingue
+  le tour rapide (`bossFastActivated`), `speed` vaut `fast` puis `slow` et le réglage s'applique.
+- **Système seul, MJ rechargé pendant un tour** : rien ne dit de qui c'était le tour ; la fin de ce tour n'est pas vue.
+- Fin de rencontre : le tour en cours finit d'abord (`turnEnd`), puis `combatEnd`.
+- Retour au round précédent : rien n'est rejoué.
+- Surprised : les effets que le personnage porte au début de son tour sont notés dans un drapeau de son combattant
+  (`surprisedAtTurnStart`, interne : il peut changer sans préavis). Un Surprised reçu pendant le tour reste à la fin de
+  ce tour ; celui d'un objet n'est jamais retiré.
+- Afflicted : une règle par effet (`request.data` : `effect`, `formula`, `damageType`). Le jet est une carte du système,
+  les dégâts passent par `actor.applyDamage`, avec sa carte et son annulation.
+- `disoriented.vision` n'a pas d'annonce `rule` : c'est un état des jetons, tenu à jour tant que la règle est en auto. Le
+  drapeau du jeton `disorientedVision` (`{ original, limit }`) garde sa vision d'origine. Chez le joueur, la vision des
+  jetons est activée en mémoire seulement quand la scène ne l'a pas.
+
 ## 6. Règles : manuel ou auto
 
 Réglage du monde `automation` : `{ default: 'manual' | 'auto', rules: { [règle]: 'manual' | 'auto' } }`. Par défaut tout
@@ -609,6 +636,8 @@ de cartes les calcule avec `positions`.
 | Drapeau d'effet `cosmere-advanced-cards.braced`               | retiré : l'état `braced` de l'effet suffit                 |
 | Drapeau de combattant `cosmere-advanced-encounters.standUpSpeedPenalty` | l'effet de vitesse du socle                      |
 | Réglages des quatre modules                                   | réglage `automation` du socle (#4)                         |
+| Réglage `cosmere-advanced-encounters.afflictedBossTurns`      | réglage `afflictedBossTurns` du socle                      |
+| Drapeau de jeton `cosmere-advanced-encounters.disorientedVision` | `cosmere-enhanced-system.disorientedVision`             |
 
 - La migration est faite une fois, par le MJ actif, au premier lancement, puis à chaque version qui change le format
   (numéro de format dans un réglage du monde). Elle couvre les personnages, les jetons non liés, les objets du monde et
