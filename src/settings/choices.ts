@@ -2,6 +2,7 @@
 // les montre sous leur règle. Une ligne par réglage ; textes sous `CES.Choices.<clé>` (`Name`, `Hint`, `Options`).
 import type { RuleId } from '../api/types';
 import { MODULE_ID } from '../constants';
+import { STANCE_ON_USE } from '../rules/stance-use';
 
 interface Choice {
   key: string;
@@ -32,6 +33,8 @@ export const CHOICES = [
     options: ['injury', 'combat'],
     default: 'injury',
   },
+  /** La prise de posture par l'action d'un talent : suivre la règle, ou un choix contraire repris de l'ancien réglage. */
+  { key: 'stanceOnUse', rule: 'action.use', options: STANCE_ON_USE, default: 'rule' },
 ] as const satisfies readonly Choice[];
 
 export type ChoiceKey = (typeof CHOICES)[number]['key'];

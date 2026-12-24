@@ -75,6 +75,7 @@ export interface ActorDocument {
   statuses: Set<string>;
   items: Iterable<ItemDocument>;
   getMode?(modality: string): unknown;
+  setMode?(modality: string, mode: string): Promise<unknown>;
   getActiveTokens(linked?: boolean, document?: boolean): TokenDocument[];
   allApplicableEffects(): Iterable<EffectDocument>;
   update(data: object, operation?: object): Promise<unknown>;

@@ -29,7 +29,7 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   const { page } = gm;
   expect(await read(page)).toEqual({
     automation: { default: 'manual', rules: {} },
-    format: 4,
+    format: 5,
     bossTurns: 'slow',
     messages: 0,
   });
@@ -39,8 +39,8 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   await configuration.locator(menuButton).click();
 
   const form = page.locator(`#${MODULE_ID}-automation`);
-  // Le choix général, les 14 règles et les 3 réglages à choix, chacun sous sa règle.
-  await expect(form.locator('select')).toHaveCount(18);
+  // Le choix général, les 14 règles et les 4 réglages à choix, chacun sous sa règle.
+  await expect(form.locator('select')).toHaveCount(19);
   const boss = form.locator('select[name="afflictedBossTurns"]');
   await expect(
     form.locator('.form-group:has(select[name="afflicted.turnEnd"]) + .form-group select'),
@@ -112,7 +112,7 @@ test(
           'disoriented.vision': 'auto',
         },
       };
-      await expect.poll(async () => (await read(page)).format).toBe(4);
+      await expect.poll(async () => (await read(page)).format).toBe(5);
       expect((await read(page)).automation).toEqual(expected);
       expect((await read(page)).bossTurns).toBe('both');
       expect((await read(player.page)).bossTurns).toBe('both');

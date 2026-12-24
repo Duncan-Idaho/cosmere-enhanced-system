@@ -173,6 +173,15 @@
           "injury": "As long as the injury lasts",
           "combat": "At the start of each combat"
         }
+      },
+      "stanceOnUse": {
+        "Name": "Stance from a talent's action",
+        "Hint": "Takes the stance of a talent when its action is used and the system does not take it by itself.",
+        "Options": {
+          "rule": "Follow the rule",
+          "always": "Always",
+          "never": "Never"
+        }
       }
     },
     "Done": {
@@ -192,6 +201,14 @@
       "fallen": "{name} is at 0 health",
       "recovered": "{name} is back above 0 and still Unconscious",
       "injury": "{name}: injury effect to roll ({injury})"
+    },
+    "Events": {
+      "BracedDue": "{name}: Braced can end",
+      "BracedDone": "{name}: Braced ended",
+      "StanceDue": "{name}: the stance can end",
+      "StanceDone": "{name}: stance ended",
+      "UseDue": "{name}: an action has effects to apply",
+      "UseDone": "{name}: effects of an action applied"
     }
   }
 }

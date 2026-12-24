@@ -4,6 +4,7 @@ import type { AutomationSetting, RuleId } from './api/types';
 import { MODULE_ID } from './constants';
 import { generation } from './foundry/environment';
 import { VISION_FLAG } from './foundry/vision';
+import type { StanceOnUse } from './rules/stance-use';
 import type { ActorDocument, EffectDocument, TokenDocument } from './foundry/types';
 import { type ChoiceValue, isChoice, setChoice } from './settings/choices';
 import { automation, formatVersion, setAutomation, setFormatVersion } from './settings/settings';
@@ -52,6 +53,20 @@ export function takeover(world: OldWorld): AutomationSetting['rules'] {
   auto(empowered !== undefined && empowered !== 'never' && empowered !== 'long', 'empowered.rest');
 
   return rules;
+}
+
+/**
+ * Le réglage `stances` du module de cartes commandait aussi la prise de posture par l'action d'un talent. `action.use`
+ * a d'autres sources : une table qui avait coupé les postures ne doit pas les voir se prendre seules, ni l'inverse.
+ * `null` : la règle suffit à dire la même chose.
+ */
+export function stanceTakeover(
+  world: OldWorld,
+  rules: AutomationSetting['rules'],
+): StanceOnUse | null {
+  if (!world.active(CARDS)) return null;
+  if (world.stored(`${CARDS}.stances`) === false) return 'never';
+  return rules['action.use'] === 'auto' ? null : 'always';
 }
 
 /**
@@ -216,8 +231,14 @@ const STEPS: Record<number, () => Promise<void>> = {
       await setAutomation({ ...current, rules: { ...rules, 'empowered.rest': 'auto' } });
     }
   },
+  // La prise de posture par l'action d'un talent (#8).
+  4: async () => {
+    const world = oldWorld();
+    const stance = stanceTakeover(world, takeover(world));
+    if (stance) await setChoice('stanceOnUse', stance);
+  },
   // La vision réduite d'un Disoriented, gardée dans un drapeau du jeton (#6).
-  4: convertTokens,
+  5: convertTokens,
 };
 
 /** Le format des données que ce socle écrit. */
