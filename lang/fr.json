@@ -1,5 +1,52 @@
 {
   "CES": {
-    "Title": "Cosmere Enhanced System"
+    "Title": "Cosmere Enhanced System",
+    "Restored": "Remis",
+    "Status": {
+      "Braced": "Braced"
+    },
+    "Rolls": {
+      "Determined": "sur un test raté, une opportunité peut être ajoutée en retirant l'état",
+      "Disoriented": "au MJ de juger si le test dépend des sens (désavantage)",
+      "Restrained": "sauf pour un test visant à s'échapper"
+    },
+    "Speed": {
+      "half": "vitesse divisée par deux",
+      "fixedOnly": "vitesse nulle, une distance fixe reste permise",
+      "none": "aucun déplacement"
+    },
+    "Actions": {
+      "Lost": "actions −{count}",
+      "ReactionsLost": "réactions −{count}",
+      "NoFastTurn": "pas de tour rapide",
+      "Only": "seules quelques actions sont permises"
+    },
+    "Source": {
+      "Item": "{effect} ({item})",
+      "Explained": "{source} : {text}"
+    },
+    "Duration": {
+      "Ends": "Fin : {text}",
+      "none": "une fois retiré",
+      "rounds": "rounds : {value}",
+      "turns": "tours : {value}",
+      "seconds": "secondes : {value}",
+      "minutes": "minutes : {value}",
+      "hours": "heures : {value}",
+      "days": "jours : {value}",
+      "months": "mois : {value}",
+      "years": "années : {value}"
+    },
+    "Expiry": {
+      "CombatStart": "au début de la rencontre",
+      "CombatEnd": "à la fin de la rencontre",
+      "RoundStart": "au début du round",
+      "RoundEnd": "à la fin du round",
+      "TurnStart": "au début du tour",
+      "TurnEnd": "à la fin du tour",
+      "Rest": "au repos",
+      "LongRest": "au repos long",
+      "MoveOrAttack": "au déplacement ou à l'attaque"
+    }
   }
 }

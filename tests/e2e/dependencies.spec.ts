@@ -1,5 +1,5 @@
 // Ce que Foundry, le système et Advanced Encounters font, et sur quoi l'API du socle est bâtie (docs/api.md, § 1).
-// Ces essais ne touchent pas à notre module : ils échouent quand une dépendance change un de ces comportements.
+// Ces essais ne touchent pas à notre module (leurs changements visent un drapeau `essai`, qu'il ne lit pas) : ils échouent quand une dépendance change un de ces comportements.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
@@ -200,7 +200,7 @@ test(
           const actor = game.actors.getName(names.character);
           return {
             statuses: [...actor.statuses],
-            grants: actor.flags[id]?.grants ?? null,
+            essai: actor.flags[id]?.essai ?? null,
             speed: actor.system.movement.walk.rate.value,
           };
         },
@@ -221,7 +221,7 @@ test(
             statuses: ['braced'],
             changes: [
               {
-                key: `flags.${id}.grants`,
+                key: `flags.${id}.essai`,
                 mode: 2,
                 value: '[{"kind":"disadvantage","attack":true}]',
               },
@@ -235,7 +235,7 @@ test(
     );
     await settled(gm.page, player.page);
     for (const { page } of [gm, player]) {
-      expect(await read(page)).toEqual({ statuses: [], grants: null, speed: 25 });
+      expect(await read(page)).toEqual({ statuses: [], essai: null, speed: 25 });
     }
 
     // La fiche de l'objet le montre, chez le joueur, dans son onglet d'effets.
@@ -267,7 +267,7 @@ test(
     for (const { page } of [gm, player]) {
       expect(await read(page)).toEqual({
         statuses: ['braced'],
-        grants: [{ kind: 'disadvantage', attack: true }],
+        essai: [{ kind: 'disadvantage', attack: true }],
         speed: 20,
       });
     }
@@ -288,9 +288,9 @@ test(
     await page.mouse.click(point.x, point.y, { button: 'right' });
     const hud = page.locator('#token-hud');
     await hud.locator('[data-action="togglePalette"][data-palette="effects"]').click();
-    // Prone, condition du système ; Braced, état qu'un module ajoute à la palette.
+    // Prone, condition du système ; un état qu'un module ajoute à la palette.
     await hud.locator('.status-effects [data-status-id="prone"]').click();
-    await hud.locator('.status-effects [data-status-id="braced"]').click();
+    await hud.locator('.status-effects [data-status-id="bancetat"]').click();
 
     const read = (session: Page) =>
       session.evaluate(
@@ -299,16 +299,16 @@ test(
           return {
             statuses: [...actor.statuses].sort(),
             conditions: actor.effects.map((effect: any) => effect.isCondition as boolean),
-            grants: actor.flags[id]?.grants ?? null,
+            essai: actor.flags[id]?.essai ?? null,
             stored: actor._source.flags[id] ?? null,
           };
         },
         { id: MODULE_ID, names: WORLD },
       );
     const expected = {
-      statuses: ['braced', 'prone'],
+      statuses: ['bancetat', 'prone'],
       conditions: [true, true],
-      grants: [
+      essai: [
         { kind: 'advantage', attack: 'melee', reach: true },
         { kind: 'disadvantage', attack: true },
       ],

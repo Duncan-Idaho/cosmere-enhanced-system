@@ -1,5 +1,52 @@
 {
   "CES": {
-    "Title": "Cosmere Enhanced System"
+    "Title": "Cosmere Enhanced System",
+    "Restored": "Restored",
+    "Status": {
+      "Braced": "Braced"
+    },
+    "Rolls": {
+      "Determined": "on a failed test, an opportunity can be added by removing the condition",
+      "Disoriented": "the GM decides whether the test relies on the senses (disadvantage)",
+      "Restrained": "except on a test to escape"
+    },
+    "Speed": {
+      "half": "speed halved",
+      "fixedOnly": "no speed, a fixed distance is still allowed",
+      "none": "no movement"
+    },
+    "Actions": {
+      "Lost": "actions −{count}",
+      "ReactionsLost": "reactions −{count}",
+      "NoFastTurn": "no fast turn",
+      "Only": "only a few actions are allowed"
+    },
+    "Source": {
+      "Item": "{effect} ({item})",
+      "Explained": "{source}: {text}"
+    },
+    "Duration": {
+      "Ends": "Ends: {text}",
+      "none": "when removed",
+      "rounds": "rounds: {value}",
+      "turns": "turns: {value}",
+      "seconds": "seconds: {value}",
+      "minutes": "minutes: {value}",
+      "hours": "hours: {value}",
+      "days": "days: {value}",
+      "months": "months: {value}",
+      "years": "years: {value}"
+    },
+    "Expiry": {
+      "CombatStart": "at the start of combat",
+      "CombatEnd": "at the end of combat",
+      "RoundStart": "at the start of the round",
+      "RoundEnd": "at the end of the round",
+      "TurnStart": "at the start of the turn",
+      "TurnEnd": "at the end of the turn",
+      "Rest": "on a rest",
+      "LongRest": "on a long rest",
+      "MoveOrAttack": "on a move or an attack"
+    }
   }
 }
