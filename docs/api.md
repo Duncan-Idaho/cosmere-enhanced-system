@@ -476,6 +476,27 @@ Précisions de l'implémentation (#6) :
   l'expiration (`CONFIG.ActiveEffect.expiryAction` : gardé et marqué, par défaut). L'effet d'un objet n'est jamais touché.
   En V13, seule une durée sans compte (`value: null`) finit ainsi ; une durée comptée est un travail à part.
 
+Repos, santé à 0, blessures et retour à la vie (#7) :
+
+| Règle                | Se déclenche                                      | Fait                                                                                   | `request.data`                     |
+| -------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------- |
+| `exhausted.longRest` | repos long                                        | un niveau en moins sur le plus haut Exhausted posé sur le personnage                   | `{ rest }`                         |
+| `empowered.rest`     | repos d'un personnage joueur                      | retire l'Empowered posé sur le personnage                                              | `{ rest }`                         |
+| `health.zero`        | la santé passe de plus de 0 à 0                   | pose Unconscious et Prone, sauf immunité                                               | `{}`                               |
+| `health.recover`     | la santé repasse au-dessus de 0, Unconscious posé | retire Unconscious ; Prone reste                                                       | `{}`                               |
+| `injury.state`       | la carte de blessure du système ajoute sa blessure | complète la blessure (type, durée, icône), tire son effet et range l'état dedans       | `{ injury, message, type, img }`   |
+| `life.return`        | jamais d'elle-même : par `rules.run`              | retire Dead, désactive celui de la blessure mortelle, le combattant n'est plus vaincu | `{}`                               |
+
+- `health.zero` et `health.recover` valent pour les personnages et les adversaires, quelle que soit la voie (dégâts, soin,
+  fiche, barre du jeton). Des dégâts reçus à 0 ne déclenchent rien : le système les annonce (`cosmere-rpg.applyDamage`).
+- `injury.state` : le tirage est celui de la table du système, et son message celui de Foundry pour une table, visible par
+  les mêmes personnes que la carte de blessure ; il est dans `messages` de l'annonce.
+- `empoweredRest` (`rest` par défaut, `long`) : le repos qui finit Empowered.
+- `injurySurprised` (`injury` par défaut, `combat`) : Surprised tant que dure la blessure, ou du début de chaque rencontre
+  à la fin du premier tour. Hors de ces moments, l'effet de la blessure est désactivé ; chaque changement est annoncé par
+  `stateChange` (`resumed`, `suspended`), avec la raison `injury.state`.
+- Après ces règles, un repos fait finir les états dont la durée nomme `cosmere-enhanced-system.rest` ou `.longRest`.
+
 ## 7. Ce que fait une action
 
 **Révisé après relecture.** Tout ce qui se décrit est une donnée visible ; le code ne garde que la logique.

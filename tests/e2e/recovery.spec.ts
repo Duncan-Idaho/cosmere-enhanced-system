@@ -272,7 +272,11 @@ test('santé à 0 : un jeton non lié tombe seul ; en manuel, la chute est seule
     const [token] = await game.scenes.active.createEmbeddedDocuments('Token', [
       { name: 'Jeton non lié', actorId: base.id, actorLink: false, x: 300, y: 300 },
     ]);
-    await token.actor.update({ 'system.resources.hea.value': 5 });
+    // Un adversaire neuf n'a pas de santé : le maximum est saisi.
+    await token.actor.update({
+      'system.resources.hea.max': { override: 5, useOverride: true },
+      'system.resources.hea.value': 5,
+    });
     await token.actor.applyDamage([{ amount: 50, type: 'vital' }], { chatMessage: false });
     const { states } = game.modules.get(id).api;
     for (let i = 0; i < 100 && !states.has(token.actor, 'prone'); i++) {
