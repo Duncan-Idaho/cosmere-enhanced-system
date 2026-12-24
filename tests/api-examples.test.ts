@@ -47,7 +47,7 @@ export const examples = {
     const data = ces.data(actor);
     return [
       data.speed.walk.value,
-      data.speed.walk.explanations,
+      data.speed.walk.modifiers,
       data.actions.actionsLost,
       ces.usable(actor, item).allowed,
       ces.stance(actor),

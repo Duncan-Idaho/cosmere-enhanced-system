@@ -59,6 +59,7 @@ Ce que les champs du système savent porter (essayé) :
 | −5 après s'être relevé                             | un effet sur `rate.bonus` : 25 → 20                                  |
 | La moitié (Slowed, Prone)                          | un effet ne peut pas : multiplier `derived` est écrasé par le système, `value` n'a pas de mutateur |
 | Zéro (Restrained, Immobilized, Unconscious)        | un effet ne peut pas tout à fait : `override` à 0 passe, mais un bonus s'y ajoute encore (0 + 10 = 10) |
+| « Au plus bas » (mode d'effet)                     | il borne un seul champ enregistré, avant l'addition finale du système : sur `bonus`, +10 puis « au plus bas 0 » donne un bonus de 0 et une vitesse de 25 ; sur `derived` ou `value`, rien. « Le plus bas de 0 et de 3 + 2 » ne se dit donc pas. La vitesse n'est pas bornée à 0 : un bonus de −1000 donne −975 |
 
 **Révisé après relecture.** Un effet ne suffit pas pour la moitié et le zéro, mais le socle peut écrire la vitesse nette
 **en mémoire**, après le calcul du système, puisqu'il enveloppe déjà la préparation de l'acteur (§ 4). C'est ce qui est
@@ -175,7 +176,7 @@ effects[0].getFlag('cosmere-enhanced-system', 'value');    // { formula: '1d4', 
 effects[0].duration;                                       // V14 : { value, units, expiry }
 effects[0].getFlag('cosmere-enhanced-system', 'duration'); // V13 : la même forme
 actor.system.movement.walk.rate.value;                     // la vitesse, nette quand la règle est en auto
-actor.flags['cosmere-enhanced-system'].speed.walk;         // { value, system, movement, explanations }
+actor.flags['cosmere-enhanced-system'].speed.walk;         // { value, system, movement, modifiers }
 actor.flags['cosmere-enhanced-system'].rolls;              // ce qui joue sur ses jets (§ 4)
 ```
 
@@ -262,9 +263,9 @@ chose : une action précise, des cibles, des positions.
 ```ts
 actor.flags['cosmere-enhanced-system'] = {
   speed:   { walk: { value: 0, system: 25, movement: 'fixedOnly',
-                     explanations: [{ source: {…}, label: 'Restrained : vitesse nulle' }] }, swim: {…}, fly: {…} },
+                     modifiers: [{ source: {…}, label: 'Restrained : vitesse nulle' }] }, swim: {…}, fly: {…} },
   actions: { actionsLost: 2, reactionsLost: 1, fastTurn: true,
-             explanations: [{ source: {…}, label: 'Stunned : 2 actions et 1 réaction en moins' }] },
+             modifiers: [{ source: {…}, label: 'Stunned : 2 actions et 1 réaction en moins' }] },
   rolls:   [{ id: 'state:restrained', kind: 'disadvantage', source: {…}, label: 'Restrained' },
             { id: 'state:exhausted',  kind: 'penalty', value: 2, source: {…}, label: 'Exhausted [2]' },
             { id: 'stance:flamestance', kind: 'advantage', skills: ['inm'], source: {…}, label: '…' }],
@@ -277,10 +278,11 @@ ces.usable(actor, item);    // dépend de l'action : { allowed: false, by: { sou
 ces.stance(actor);          // la posture en cours, lue dans le système
 ```
 
-**`explanations`** (appelé `parts` dans la première version) : la liste des raisons d'une valeur calculée. Chaque ligne
-dit sa source (l'effet, l'objet ou la règle, avec son UUID) et un texte déjà traduit, affichable tel quel. C'est ce qui
-permet à une carte, à une infobulle ou à la fiche de dire **pourquoi** la vitesse est 0 ou pourquoi le jet a un
-avantage, sans refaire le raisonnement.
+**`modifiers`** (validé par l'humain ; `parts` puis `explanations` dans les versions précédentes) : un seul mot partout.
+Un modificateur est ce qui change une valeur calculée : sa source (l'effet, l'objet ou la règle, avec son UUID) et un
+texte déjà traduit, affichable tel quel. La vitesse, les actions, les jets et les coûts ont chacun leur liste
+`modifiers` ; ceux des jets et des coûts ont des champs en plus. C'est ce qui permet à une carte, à une infobulle ou à
+la fiche de dire **pourquoi** la vitesse est 0 ou pourquoi le jet a un avantage, sans refaire le raisonnement.
 
 ### Vitesse
 

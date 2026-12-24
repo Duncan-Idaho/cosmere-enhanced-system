@@ -259,8 +259,11 @@ export interface StatesApi {
 // Questions : valeurs calculées, jamais enregistrées
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Une ligne d'explication d'une valeur calculée : ce qui joue, et d'où ça vient. */
-export interface Explanation {
+/**
+ * Un modificateur : ce qui change une valeur calculée, d'où ça vient, et un texte pour le dire. Le même mot partout :
+ * vitesse, actions, jets et coûts ont chacun leur liste `modifiers`.
+ */
+export interface Modifier {
   source: Source;
   /** Ce que cette source change, en clair et déjà traduit (« vitesse divisée par deux »). */
   label: string;
@@ -278,7 +281,7 @@ export interface SpeedAnswer {
    * (Immobilized, Unconscious).
    */
   movement: 'normal' | 'fixedOnly' | 'none';
-  explanations: Explanation[];
+  modifiers: Modifier[];
 }
 
 export interface ActionsAnswer {
@@ -288,13 +291,13 @@ export interface ActionsAnswer {
   reactionsLost: number;
   /** Faux : le tour rapide est interdit (Surprised, Unconscious). */
   fastTurn: boolean;
-  explanations: Explanation[];
+  modifiers: Modifier[];
 }
 
 export interface UsableAnswer {
   allowed: boolean;
   /** Ce qui l'interdit. */
-  by: Explanation | null;
+  by: Modifier | null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
