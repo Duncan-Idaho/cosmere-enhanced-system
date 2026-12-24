@@ -15,7 +15,12 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // `E2E_GENERATION=14` : la même suite sur Foundry 14, avec le système Cosmere porté que sert le service.
     generation: process.env.E2E_GENERATION ?? '13',
     // dist/ : le module construit (`npm run build`, fait par `npm run test:e2e`).
-    liens: ['dist', 'tests/e2e/bench-module', ...(encounters ? [encounters.folder] : [])],
+    liens: [
+      'dist',
+      'tests/e2e/bench-module',
+      'tests/e2e/rule-module',
+      ...(encounters ? [encounters.folder] : []),
+    ],
     modules: ALWAYS,
     mj: WORLD.gm,
     joueurs: [WORLD.player],

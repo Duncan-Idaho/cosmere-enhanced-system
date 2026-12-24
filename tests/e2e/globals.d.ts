@@ -11,3 +11,6 @@ declare const foundry: any;
 declare const ui: any;
 declare const Combat: any;
 declare const CONFIG: any;
+declare const Item: any;
+declare const Hooks: any;
+declare const document: any;
