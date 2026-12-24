@@ -139,6 +139,24 @@
       "Rest": "on a rest",
       "LongRest": "on a long rest",
       "MoveOrAttack": "on a move or an attack"
+    },
+    "Done": {
+      "exhausted": {
+        "lowered": "{name}: long rest, Exhausted drops to {level}",
+        "removed": "{name}: long rest, Exhausted is removed"
+      },
+      "empowered": "{name}: rest, Empowered is removed",
+      "fallen": "{name} drops to 0: Unconscious and Prone",
+      "recovered": "{name} regains consciousness",
+      "revived": "{name} returns to life",
+      "injury": "{name}: injury added ({injury})"
+    },
+    "Due": {
+      "exhausted": "{name}: long rest, one level of Exhausted to remove",
+      "empowered": "{name}: rest, Empowered to remove",
+      "fallen": "{name} is at 0 health",
+      "recovered": "{name} is back above 0 and still Unconscious",
+      "injury": "{name}: injury effect to roll ({injury})"
     }
   }
 }

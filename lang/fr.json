@@ -139,6 +139,24 @@
       "Rest": "au repos",
       "LongRest": "au repos long",
       "MoveOrAttack": "au déplacement ou à l'attaque"
+    },
+    "Done": {
+      "exhausted": {
+        "lowered": "{name} : repos long, Exhausted baisse à {level}",
+        "removed": "{name} : repos long, Exhausted est retiré"
+      },
+      "empowered": "{name} : repos, Empowered est retiré",
+      "fallen": "{name} tombe à 0 : Unconscious et Prone",
+      "recovered": "{name} reprend conscience",
+      "revived": "{name} revient à la vie",
+      "injury": "{name} : blessure ajoutée ({injury})"
+    },
+    "Due": {
+      "exhausted": "{name} : repos long, un niveau d'Exhausted à retirer",
+      "empowered": "{name} : repos, Empowered à retirer",
+      "fallen": "{name} est à 0 de santé",
+      "recovered": "{name} est revenu au-dessus de 0 et reste Unconscious",
+      "injury": "{name} : effet de la blessure à tirer ({injury})"
     }
   }
 }
