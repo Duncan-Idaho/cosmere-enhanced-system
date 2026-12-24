@@ -1,8 +1,8 @@
 # API et format des données : proposition
 
-**Statut : proposition soumise à l'humain (issue #3), révisée après sa première relecture. Rien n'est implémenté, rien
-n'est fusionné comme API avant sa validation.** Les types sont dans `src/api/types.ts` ; les exemples de ce document
-sont compilés par `tests/api-examples.test.ts`.
+**Statut : validé par l'humain le 2026-12-24 (issue #3). Rien n'est encore implémenté : c'est le contrat que suivent
+les sous-issues du jalon.** Changer cette API ou ce format est une décision de l'humain. Les types sont dans
+`src/api/types.ts` ; les exemples de ce document sont compilés par `tests/api-examples.test.ts`.
 
 Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.1.2, Foundry 14.371 avec le système porté que sert le banc
 (3.2.0.1), fork d'Advanced Encounters 1.3.1.20.
@@ -513,7 +513,7 @@ retour à la vie, les dégâts d'Afflicted.
 
 ### Braced
 
-Proposé : Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
+Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
 n'est pas déclaré comme condition complète du système (l'immunité n'y servirait à rien). Son effet porte lui-même
 « désavantage à qui l'attaque ». Ses fins restent celles d'aujourd'hui : déplacement, attaque, fin de la rencontre.
 
@@ -570,9 +570,8 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
    (« Oui, c'est globalement la bonne direction. »). Détail aux § 3 et § 7.
 10. Pour le contenu qui existe déjà, le socle cherche la règle à l'usage, sans rien écrire sur les objets.
 
-Ouvert :
+11. Braced : identifiant `braced`, dans la palette du jeton, sans être une condition complète du système ; il finit au
+    déplacement, à l'attaque et à la fin de la rencontre (§ 7).
+12. Le détail des § 3 et § 7, et l'ensemble : « 1. Oui 2. Ok 3. Go ».
 
-- Braced : la forme proposée au § 7.
-- Les annonces de règle chez le MJ actif seulement (§ 6) : pas une règle ferme, à voir au cas par cas.
-- Le détail du modèle (§ 3, § 7) : clés des changements, effet sans numéro de définition, drapeaux `action` et `apply`.
-- La validation d'ensemble.
+À voir au cas par cas, avec la liste précise des règles : les annonces de règle chez le MJ actif seulement (§ 6).

@@ -37,27 +37,47 @@ du travail est dans les issues GitHub.
   ce qu'il a fait, avec de quoi l'annuler ; un module de cartes en fait une carte. Sans ce module, une automatisation ne
   se voit que par Foundry et le système : texte flottant d'un état sur le jeton, carte de dégâts du système, jets.
 - Il ne dépend que du système. Les autres modules l'appellent ; lui ne lit ni leurs drapeaux ni leur API. Seule
-  exception, isolée dans un fichier : reprendre une fois leurs anciens réglages, au premier lancement.
+  exception, isolée dans un fichier : la **migration**, faite une fois par le MJ actif, qui reprend leurs anciens
+  réglages et convertit leurs données (drapeaux d'effet, identifiants d'action). Un seul monde est en service : on ne
+  garde pas un ancien identifiant pour éviter une migration.
 - **Sans repli** : les versions des autres modules qui exigent le socle n'ont plus les règles déplacées, et le socle ne
   cohabite pas avec leurs versions d'avant (les mêmes règles s'appliqueraient deux fois).
 - **Les données du système d'abord** : quand le système a un champ qui dit exactement la chose, le socle le lit et
   l'écrit, de préférence par un effet (son changement part avec lui), plutôt que d'exposer une valeur à lui. Une API ne
   sert que pour ce que le système ne sait pas porter. Jamais d'approximation écrite dans un champ du système.
-- **Où ranger une donnée** (proposé, à valider avec l'API) : un **état** qui doit durer et se voir chez tous les joueurs
-  est une donnée du document le plus précis (effet, puis objet, combattant, acteur) : champ du système s'il existe,
-  sinon drapeau du module, documenté et public au même titre que l'API. Jamais sous `system.` : ce schéma est au système.
-  Une valeur **calculée** (vitesse nette, actions perdues, ce qui joue sur un jet) n'est jamais stockée : elle se demande.
-  Un **événement** est une annonce ; une **écriture soumise à des droits** est une fonction.
-- **Visible sans autre module** (proposé, à valider avec l'API) : ce qu'un effet doit porter va d'abord dans ses champs
-  natifs, que la fenêtre d'effet de Foundry montre et laisse modifier : origine (la source), durée, nom (la valeur entre
-  crochets), description (la fin en clair), changements. Un drapeau ne sert qu'à ce qu'aucun champ ne sait dire. Chaque
-  drapeau calculé porte sa source et un libellé, pour qu'une interface puisse l'afficher tel quel.
-- **Jets et coûts en focus** (proposé, à valider avec l'API) : toute la règle est ici, publiée comme une **donnée du
-  personnage**, recalculée en mémoire à chaque préparation et jamais enregistrée : ce qui joue sur ses jets par défaut
-  (avantage, désavantage, pénalité, seuil, par compétence ou pour tous), ce qu'il donne à qui l'attaque (cible Prone,
-  Braced), ce qui change ses coûts, chaque entrée avec sa source. Un effet d'objet peut y contribuer par un simple
-  changement d'effet, sans code. Le socle ne touche pas à la fenêtre de jet : un module d'interface lit cette donnée et
-  fait tout le reste (appliquer, expliquer, suivre les clics).
+- **Corriger une valeur du système en mémoire** : quand un effet ne sait pas dire la règle (vitesse divisée par deux ou
+  nulle), le socle écrit la valeur nette dans le champ du système après son calcul, en mémoire, pour que tout lecteur
+  l'ait sans connaître le socle ; la valeur d'avant reste publiée. Chaque correction de ce genre est une règle en manuel
+  ou en auto (`speed.net`) : en manuel, le champ du système n'est pas touché. À décider avec l'humain pour chaque valeur.
+- **Où ranger une donnée** : un **état** qui doit durer et se voir chez tous les joueurs est une donnée du document le
+  plus précis (effet, puis objet, combattant, acteur) : champ du système s'il existe, sinon drapeau du module, documenté
+  et public au même titre que l'API. Jamais sous `system.` : ce schéma est au système. Une valeur **calculée** qui ne
+  dépend que du personnage (vitesse nette, actions perdues, ce qui joue sur ses jets et ses coûts) est publiée dans ses
+  données préparées, à `actor.flags['cosmere-enhanced-system']`, en mémoire, refaite à chaque préparation et jamais
+  enregistrée ; le socle enveloppe pour cela la préparation de l'acteur du système. Une fonction ne sert que quand la
+  réponse dépend d'autre chose (une action, des cibles, des positions). Un **événement** est une annonce ; une
+  **écriture soumise à des droits** est une fonction.
+- **Visible sans autre module** : ce qu'un effet doit porter va d'abord dans ses champs natifs, que la fenêtre d'effet
+  de Foundry montre et laisse modifier : origine (la source), durée, nom, description (la fin en clair), changements. Un
+  drapeau ne sert qu'à ce qu'aucun champ ne sait dire, et il fait foi : le nom n'en est que l'affichage.
+- **Tout ce qui se décrit est une donnée visible ; le code ne garde que la logique.** Ce qu'une condition fait est une
+  liste de **changements de son effet** (clés `flags.cosmere-enhanced-system.rolls`, `.grants`, `.costs`, `.speed`,
+  `.actions`, valeur en JSON), que le socle écrit en complétant les définitions des conditions du système ; n'importe
+  quel effet peut porter les mêmes, avec ou sans condition. Une action se décrit par des **effets rangés dedans** (non
+  transférés, posés à l'usage), des conditions retirées et des conditions exigées. Reste du code : un jet avec sa
+  difficulté, une blessure, le retour à la vie, les dégâts d'Afflicted.
+- **Le contenu qu'on ne peut pas modifier** (système, livres) se décrit de la même façon dans la liste intégrée du socle
+  et le catalogue des modules. Le socle cherche ce que fait un objet **à son usage**, sans rien écrire dessus : ce qui est
+  écrit sur l'objet d'abord, puis le catalogue, la liste intégrée, le texte. Jamais de règle d'objet à notre type.
+- **Modificateur** (`modifiers`) : le même mot partout pour ce qui change une valeur calculée, avec sa source et un
+  libellé affichable tel quel ; il se comprend seul. `rolls.resolve` rend le résultat net d'un jet et, par modificateur,
+  ce qu'il est devenu. Le socle ne touche pas à la fenêtre de jet : un module d'interface applique et affiche.
+- **Durée d'un état** : le format des effets de Foundry 14 (`duration`, `start`) dans les deux générations. En V13, les
+  mêmes données sont dans des drapeaux de l'effet et le socle fait expirer l'effet à la place de Foundry.
+- **Braced** : identifiant `braced`, dans la palette du jeton, sans être une condition complète du système ; il finit
+  au déplacement, à l'attaque et à la fin de la rencontre.
+- **Tours sans Advanced Encounters** : un tour finit quand le suivant commence, quand le round change ou quand la
+  rencontre finit.
 - La **position des jetons** (portée, ennemis à côté) se lit ici.
 - En **manuel**, une règle ne s'applique que si quelqu'un la déclenche : par une carte, pour celles qui en ont une dans
   le module de cartes (santé à 0, blessure, reprendre conscience), sinon à la main. L'**annulation** n'est offerte que
@@ -65,11 +85,15 @@ du travail est dans les issues GitHub.
 - Si appliquer une règle aux jets devient nécessaire sans module de cartes, cette application viendra ici : la donnée
   y est déjà.
 - Chaque règle est en manuel ou en auto ; un choix général les règle toutes, puis chacune se change. Par règle, parce
-  que les modules d'origine en automatisent déjà certaines et pas d'autres. Proposé, à valider avec l'API.
-- **V13** : seules les fins d'état déjà automatisées par ces modules y sont reprises, sans changer le jeu. **V14** : les
-  durées passent par les champs natifs de l'effet (`duration`, `start`) ; leur ajout à la table est un travail à part.
+  que les modules d'origine en automatisent déjà certaines et pas d'autres. Réglage du monde `automation`.
+- **V13** : seules les fins d'état déjà automatisées par ces modules y sont reprises. Ce que l'humain a accepté de voir
+  changer en V13 : la vitesse affichée par la fiche (−5 après s'être relevé ; vitesse nette quand `speed.net` est en auto),
+  Braced dans la palette du jeton, les règles de tour sans Advanced Encounters. **V14** : les durées sont les champs
+  natifs de l'effet ; étendre les fins à d'autres états est un travail à part.
 - Un effet se lit par ses données ; le montant écrit dans son nom (`Afflicted [1d4 vital]`) n'est qu'un repli, pour les
   effets écrits à la main.
+- L'API et le format des données : `docs/api.md` et `src/api/types.ts`, validés par l'humain le 2026-12-24 (issue #3).
+  Les changer est sa décision.
 - Même traitement quelle que soit la source : un état agit pareil, posé sur le personnage ou venu d'un objet. Seule sa
   fin dépend de la source, et le socle ne supprime jamais l'effet d'un objet.
 - Les écritures automatiques sont faites par un seul client, le MJ actif.

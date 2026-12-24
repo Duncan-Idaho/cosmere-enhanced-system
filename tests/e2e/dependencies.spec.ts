@@ -190,6 +190,136 @@ test(
   },
 );
 
+test(
+  'un effet rangé dans une action n’agit pas sur son porteur ; copié sur lui, il agit',
+  { tag: '@rule' },
+  async ({ gm, player }) => {
+    const read = (page: Page) =>
+      page.evaluate(
+        ({ id, names }) => {
+          const actor = game.actors.getName(names.character);
+          return {
+            statuses: [...actor.statuses],
+            grants: actor.flags[id]?.grants ?? null,
+            speed: actor.system.movement.walk.rate.value,
+          };
+        },
+        { id: MODULE_ID, names: WORLD },
+      );
+    const itemId = await gm.page.evaluate(
+      async ({ id, names }) => {
+        const actor = game.actors.getName(names.character);
+        const [item] = await actor.createEmbeddedDocuments('Item', [
+          { name: 'Action à effet', type: 'action' },
+        ]);
+        await item.createEmbeddedDocuments('ActiveEffect', [
+          {
+            // Un effet à un seul état sans identifiant fait échouer la création (système 3.1.2).
+            _id: foundry.utils.randomID(),
+            name: 'Effet modèle',
+            transfer: false,
+            statuses: ['braced'],
+            changes: [
+              {
+                key: `flags.${id}.grants`,
+                mode: 2,
+                value: '[{"kind":"disadvantage","attack":true}]',
+              },
+              { key: 'system.movement.walk.rate.bonus', mode: 2, value: '-5' },
+            ],
+          },
+        ]);
+        return item.id as string;
+      },
+      { id: MODULE_ID, names: WORLD },
+    );
+    await settled(gm.page, player.page);
+    for (const { page } of [gm, player]) {
+      expect(await read(page)).toEqual({ statuses: [], grants: null, speed: 25 });
+    }
+
+    // La fiche de l'objet le montre, chez le joueur, dans son onglet d'effets.
+    const sheetId = await player.page.evaluate(
+      async ({ names, itemId }) => {
+        const item = game.actors.getName(names.character).items.get(itemId);
+        await item.sheet.render(true);
+        return item.sheet.id as string;
+      },
+      { names: WORLD, itemId },
+    );
+    const sheet = player.page.locator(`[id="${sheetId}"]`);
+    await sheet.locator('nav [data-tab="effects"]').first().click();
+    await expect(sheet.getByText('Effet modèle')).toBeVisible();
+
+    // À l'usage : la copie sur le personnage, l'action pour origine.
+    await gm.page.evaluate(
+      async ({ names, itemId }) => {
+        const actor = game.actors.getName(names.character);
+        const item = actor.items.get(itemId);
+        const data = item.effects.contents[0].toObject();
+        await actor.createEmbeddedDocuments('ActiveEffect', [
+          { ...data, _id: foundry.utils.randomID(), origin: item.uuid },
+        ]);
+      },
+      { names: WORLD, itemId },
+    );
+    await settled(gm.page, player.page);
+    for (const { page } of [gm, player]) {
+      expect(await read(page)).toEqual({
+        statuses: ['braced'],
+        grants: [{ kind: 'disadvantage', attack: true }],
+        speed: 20,
+      });
+    }
+  },
+);
+
+test(
+  'une condition complétée par un module, posée à la souris, porte son changement',
+  { tag: '@rule' },
+  async ({ gm, player }) => {
+    const page = player.page;
+    const point = await page.evaluate((name) => {
+      const token = canvas.tokens.placeables.find((token: any) => token.name === name);
+      const { x, y } = canvas.clientCoordinatesFromCanvas(token.center);
+      return { x, y };
+    }, WORLD.character);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    const hud = page.locator('#token-hud');
+    await hud.locator('[data-action="togglePalette"][data-palette="effects"]').click();
+    // Prone, condition du système ; Braced, état qu'un module ajoute à la palette.
+    await hud.locator('.status-effects [data-status-id="prone"]').click();
+    await hud.locator('.status-effects [data-status-id="braced"]').click();
+
+    const read = (session: Page) =>
+      session.evaluate(
+        ({ id, names }) => {
+          const actor = game.actors.getName(names.character);
+          return {
+            statuses: [...actor.statuses].sort(),
+            conditions: actor.effects.map((effect: any) => effect.isCondition as boolean),
+            grants: actor.flags[id]?.grants ?? null,
+            stored: actor._source.flags[id] ?? null,
+          };
+        },
+        { id: MODULE_ID, names: WORLD },
+      );
+    const expected = {
+      statuses: ['braced', 'prone'],
+      conditions: [true, true],
+      grants: [
+        { kind: 'advantage', attack: 'melee', reach: true },
+        { kind: 'disadvantage', attack: true },
+      ],
+      stored: null,
+    };
+    await expect.poll(() => read(gm.page)).toEqual(expected);
+    await settled(page, gm.page);
+    expect(await read(page)).toEqual(expected);
+  },
+);
+
 /** Relève, dans une page, les événements de rencontre dans l'ordre, par étape. */
 const record = (page: Page) =>
   page.evaluate(() => {
