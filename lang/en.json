@@ -139,6 +139,13 @@
       "Rest": "on a rest",
       "LongRest": "on a long rest",
       "MoveOrAttack": "on a move or an attack"
+    },
+    "StanceOnUse": {
+      "Name": "Stance from a talent's action",
+      "Hint": "Takes the stance of a talent when its action is used and the system does not take it by itself.",
+      "rule": "Follow the Action use rule",
+      "always": "Always",
+      "never": "Never"
     }
   }
 }

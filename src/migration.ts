@@ -3,8 +3,15 @@
 import type { AutomationSetting, RuleId } from './api/types';
 import { MODULE_ID } from './constants';
 import { generation } from './foundry/environment';
+import type { StanceOnUse } from './rules/stance-use';
 import type { ActorDocument, EffectDocument, TokenDocument } from './foundry/types';
-import { automation, formatVersion, setAutomation, setFormatVersion } from './settings/settings';
+import {
+  automation,
+  formatVersion,
+  setAutomation,
+  setFormatVersion,
+  setStanceOnUse,
+} from './settings/settings';
 
 /** Le format des données que ce socle écrit : une version qui le change ajoute une étape à `migrate`. */
 export const FORMAT = 1;
@@ -53,6 +60,20 @@ export function takeover(world: OldWorld): AutomationSetting['rules'] {
   auto(empowered !== undefined && empowered !== 'never' && empowered !== 'long', 'empowered.rest');
 
   return rules;
+}
+
+/**
+ * Le réglage `stances` du module de cartes commandait aussi la prise de posture par l'action d'un talent. `action.use`
+ * a d'autres sources : une table qui avait coupé les postures ne doit pas les voir se prendre seules, ni l'inverse.
+ * `null` : la règle suffit à dire la même chose.
+ */
+export function stanceTakeover(
+  world: OldWorld,
+  rules: AutomationSetting['rules'],
+): StanceOnUse | null {
+  if (!world.active(CARDS)) return null;
+  if (world.stored(`${CARDS}.stances`) === false) return 'never';
+  return rules['action.use'] === 'auto' ? null : 'always';
 }
 
 /** Les réglages d'un module qui ne les déclare plus ne se lisent que dans le stockage du monde. */
@@ -127,10 +148,13 @@ async function convertWorld(): Promise<void> {
 export async function migrate(): Promise<void> {
   if (!game.users!.activeGM?.isSelf || formatVersion() >= FORMAT) return;
   try {
-    const rules = takeover({
+    const world: OldWorld = {
       active: (id) => game.modules!.get(id)?.active === true,
       stored: storedSetting,
-    });
+    };
+    const rules = takeover(world);
+    const stance = stanceTakeover(world, rules);
+    if (stance) await setStanceOnUse(stance);
     if (Object.keys(rules).length) {
       const current = automation();
       await setAutomation({ default: current.default, rules: { ...current.rules, ...rules } });

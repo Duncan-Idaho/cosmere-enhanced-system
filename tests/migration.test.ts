@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effectFlags, takeover } from '../src/migration';
+import { effectFlags, stanceTakeover, takeover } from '../src/migration';
 
 const CARDS = 'cosmere-advanced-cards';
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -84,5 +84,29 @@ describe('drapeaux d’effet de cosmere-advanced-cards', () => {
     expect(
       convert('afflicted', { [CARDS]: { value }, 'cosmere-enhanced-system': { value: ours } }),
     ).toEqual({ [CARDS]: { '-=value': null } });
+  });
+});
+
+describe('reprise du réglage des postures', () => {
+  const take = (active: string[], stored: Record<string, unknown> = {}) => {
+    const old = {
+      active: (id: string) => active.includes(id),
+      stored: (key: string) => stored[key],
+    };
+    return stanceTakeover(old, takeover(old));
+  };
+
+  it('ne fait rien sans le module de cartes, ni quand la règle dit déjà la même chose', () => {
+    expect(take([ENCOUNTERS])).toBeNull();
+    expect(take([CARDS])).toBeNull();
+  });
+
+  it('coupe la prise de posture d’une table qui avait coupé les postures', () => {
+    expect(take([CARDS], { [`${CARDS}.stances`]: false })).toBe('never');
+  });
+
+  it('la garde quand la règle reste en manuel', () => {
+    const off = { [`${CARDS}.conditions`]: false, [`${CARDS}.standUp`]: false };
+    expect(take([CARDS], off)).toBe('always');
   });
 });

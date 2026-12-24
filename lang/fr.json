@@ -139,6 +139,13 @@
       "Rest": "au repos",
       "LongRest": "au repos long",
       "MoveOrAttack": "au déplacement ou à l'attaque"
+    },
+    "StanceOnUse": {
+      "Name": "Posture par l’action d’un talent",
+      "Hint": "Fait prendre la posture d’un talent quand son action est utilisée et que le système ne la prend pas lui-même.",
+      "rule": "Suivre la règle d’usage des actions",
+      "always": "Toujours",
+      "never": "Jamais"
     }
   }
 }
