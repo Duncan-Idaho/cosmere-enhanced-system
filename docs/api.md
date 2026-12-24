@@ -471,11 +471,17 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
 1. Malus de vitesse après s'être relevé : effet sur le bonus de vitesse.
 2. Sans Advanced Encounters : un tour finit quand le suivant commence, quand le round change ou quand la rencontre finit.
 3. Donnée de jets et de coûts publiée sur le personnage, en mémoire.
-
-Repris de sa relecture, à confirmer :
-
-4. La vitesse nette écrite dans la vitesse du système, en mémoire, par la règle `speed.net` (§ 4).
+4. La vitesse nette écrite dans la vitesse du système, en mémoire, par une règle en manuel ou en auto (§ 4). La même
+   question se posera pour chaque valeur du système que le socle modifie.
 5. La durée au format de Foundry 14 dans les deux générations (§ 3).
-6. Le résultat d'un jet rendu avec son explication (§ 4).
+6. Le résultat d'un jet rendu avec ses modificateurs ; un modificateur se comprend seul (§ 4).
 7. Nouveaux identifiants `ces-…` et migration des données des modules d'origine (§ 8).
-8. Pas de règle au type du socle dans un objet : catalogue (§ 1 et § 7).
+8. Le mot `modifiers` partout.
+
+Ouvert :
+
+- Où ranger ce que fait une action, et comment le socle trouve la règle d'un objet (§ 1, § 7) : en discussion.
+- Braced : dans la liste des états du système ou non (§ 7).
+- Les annonces de règle chez le MJ actif seulement (§ 6) : pas une règle ferme, à voir au cas par cas.
+- Les formes à code du catalogue (§ 7).
+- La validation d'ensemble.
