@@ -1,0 +1,42 @@
+{
+  "id": "cosmere-enhanced-system",
+  "title": "Cosmere Enhanced System",
+  "description": "<p>Shared rules for Cosmere RPG modules: what each condition changes, how it starts and when it ends, at the level of automation you choose.</p><p><strong>AI notice:</strong> this module is written by an AI (Claude), under human direction.</p>",
+  "version": "0.0.0",
+  "authors": [
+    {
+      "name": "Edouard Paumier"
+    }
+  ],
+  "compatibility": {
+    "minimum": "13",
+    "verified": "13.351"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "cosmere-rpg",
+        "type": "system",
+        "compatibility": {
+          "minimum": "3.0.0"
+        }
+      }
+    ]
+  },
+  "esmodules": ["cosmere-enhanced-system.js"],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "fr",
+      "name": "Français",
+      "path": "lang/fr.json"
+    }
+  ],
+  "url": "https://github.com/Duncan-Idaho/cosmere-enhanced-system",
+  "license": "LICENSE",
+  "readme": "README.md"
+}

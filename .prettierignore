@@ -1,0 +1,8 @@
+dist
+tests/e2e/lanceur
+.cache
+test-results
+playwright-report
+package-lock.json
+*.md
+templates
