@@ -21,19 +21,26 @@
       "surprised": {
         "turnEnd": {
           "Name": "End of Surprised",
-          "Hint": "Surprised ends at the end of the character's turn."
+          "Hint": "Surprised ends at the end of the character's turn.",
+          "Due": "End of {actor}'s turn: Surprised ends.",
+          "Done": "{actor} is no longer Surprised: end of their turn."
         }
       },
       "afflicted": {
         "turnEnd": {
           "Name": "Afflicted damage",
-          "Hint": "Afflicted damage at the end of the turn."
+          "Hint": "Afflicted damage at the end of the turn.",
+          "Due": "End of {actor}'s turn: damage from {effect}.",
+          "Done": "{actor} takes the damage from {effect}.",
+          "Unknown": "{actor}: the damage from {effect} cannot be read, apply it by hand."
         }
       },
       "empowered": {
         "refill": {
           "Name": "Empowered investiture",
-          "Hint": "An Empowered character's investiture is restored when the combat starts and on each of their turns."
+          "Hint": "An Empowered character's investiture is restored when the combat starts and on each of their turns.",
+          "Due": "{actor} is Empowered: their Investiture returns to its maximum.",
+          "Done": "Investiture of {actor} at its maximum (Empowered)."
         },
         "rest": {
           "Name": "End of Empowered",

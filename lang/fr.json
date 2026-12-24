@@ -21,19 +21,26 @@
       "surprised": {
         "turnEnd": {
           "Name": "Fin de Surprised",
-          "Hint": "Surprised finit à la fin du tour du personnage."
+          "Hint": "Surprised finit à la fin du tour du personnage.",
+          "Due": "Fin du tour de {actor} : Surprised finit.",
+          "Done": "{actor} n'est plus Surprised : fin de son tour."
         }
       },
       "afflicted": {
         "turnEnd": {
           "Name": "Dégâts d'Afflicted",
-          "Hint": "Dégâts d'Afflicted à la fin du tour."
+          "Hint": "Dégâts d'Afflicted à la fin du tour.",
+          "Due": "Fin du tour de {actor} : dégâts de {effect}.",
+          "Done": "{actor} subit les dégâts de {effect}.",
+          "Unknown": "{actor} : les dégâts de {effect} ne se lisent pas, à appliquer à la main."
         }
       },
       "empowered": {
         "refill": {
           "Name": "Investiture d'Empowered",
-          "Hint": "L'investiture d'un personnage Empowered revient au maximum au début de la rencontre et à chacun de ses tours."
+          "Hint": "L'investiture d'un personnage Empowered revient au maximum au début de la rencontre et à chacun de ses tours.",
+          "Due": "{actor} est Empowered : son investiture revient au maximum.",
+          "Done": "Investiture de {actor} au maximum (Empowered)."
         },
         "rest": {
           "Name": "Fin d'Empowered",

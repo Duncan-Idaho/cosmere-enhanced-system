@@ -5,6 +5,8 @@ import { registerConditions, registerExpiryEvents, skipContributions } from './f
 import { hooks } from './foundry/environment';
 import { refreshActors, wrapPreparation } from './foundry/prepare';
 import { registerRulesQuery } from './foundry/rules';
+import { registerTurnRules } from './foundry/rules/turn';
+import { registerTurnsQuery, watchTurns } from './foundry/turns';
 import { registerQuery, renameWithValue } from './foundry/write';
 import { migrate } from './migration';
 import { registerChoices } from './settings/choices';
@@ -22,6 +24,9 @@ Hooks.once('init', () => {
   wrapPreparation(startWatching);
   registerQuery();
   registerRulesQuery();
+  registerTurnsQuery();
+  registerTurnRules();
+  watchTurns();
   watchStates();
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {
