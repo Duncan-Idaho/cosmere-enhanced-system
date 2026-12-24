@@ -65,13 +65,13 @@
       "injury": {
         "state": {
           "Name": "État d'une blessure",
-          "Hint": "Pose l'état que porte une blessure."
+          "Hint": "Une blessure ajoutée par la carte du système reçoit son type et sa durée, et l'état que tire la table d'effets."
         }
       },
       "life": {
         "return": {
           "Name": "Retour à la vie",
-          "Hint": "Applique le retour à la vie."
+          "Hint": "Un mort ramené à la vie perd Dead et n'est plus vaincu ; la blessure mortelle reste."
         }
       },
       "action": {
@@ -151,6 +151,22 @@
           "both": "Les deux"
         }
       },
+      "empoweredRest": {
+        "Name": "Empowered : quel repos",
+        "Hint": "Le repos qui finit Empowered.",
+        "Options": {
+          "rest": "Tout repos",
+          "long": "Repos long seulement"
+        }
+      },
+      "injurySurprised": {
+        "Name": "Surprised d'une blessure",
+        "Hint": "Tant que dure la blessure, ou au début de chaque rencontre, jusqu'à la fin du premier tour du personnage (du premier round sans suivi des tours).",
+        "Options": {
+          "injury": "Tant que dure la blessure",
+          "combat": "Au début de chaque rencontre"
+        }
+      },
       "stanceOnUse": {
         "Name": "Posture par l’action d’un talent",
         "Hint": "Fait prendre la posture d’un talent quand son action est utilisée et que le système ne la prend pas lui-même.",
@@ -160,6 +176,24 @@
           "never": "Jamais"
         }
       }
+    },
+    "Done": {
+      "exhausted": {
+        "lowered": "{name} : repos long, Exhausted baisse à {level}",
+        "removed": "{name} : repos long, Exhausted est retiré"
+      },
+      "empowered": "{name} : repos, Empowered est retiré",
+      "fallen": "{name} tombe à 0 : Unconscious et Prone",
+      "recovered": "{name} reprend conscience",
+      "revived": "{name} revient à la vie",
+      "injury": "{name} : blessure ajoutée ({injury})"
+    },
+    "Due": {
+      "exhausted": "{name} : repos long, un niveau d'Exhausted à retirer",
+      "empowered": "{name} : repos, Empowered à retirer",
+      "fallen": "{name} est à 0 de santé",
+      "recovered": "{name} est revenu au-dessus de 0 et reste Unconscious",
+      "injury": "{name} : effet de la blessure à tirer ({injury})"
     },
     "Events": {
       "BracedDue": "{name} : Braced peut finir",

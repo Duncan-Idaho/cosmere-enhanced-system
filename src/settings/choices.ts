@@ -19,6 +19,20 @@ export const CHOICES = [
     options: ['fast', 'slow', 'both'],
     default: 'slow',
   },
+  /** Quel repos finit Empowered. */
+  {
+    key: 'empoweredRest',
+    rule: 'empowered.rest',
+    options: ['rest', 'long'],
+    default: 'rest',
+  },
+  /** Surprised d'une blessure : tant qu'elle dure, ou au début de chaque rencontre. */
+  {
+    key: 'injurySurprised',
+    rule: 'injury.state',
+    options: ['injury', 'combat'],
+    default: 'injury',
+  },
   /** La prise de posture par l'action d'un talent : suivre la règle, ou un choix contraire repris de l'ancien réglage. */
   { key: 'stanceOnUse', rule: 'action.use', options: STANCE_ON_USE, default: 'rule' },
 ] as const satisfies readonly Choice[];
