@@ -33,6 +33,6 @@ describe('module construit', () => {
       once: (name: string, callback: () => void) => hooks.set(name, callback),
     });
     await import(pathToFileURL(join(outDir, 'cosmere-enhanced-system.js')).href);
-    expect(hooks.has('init')).toBe(true);
+    expect([...hooks.keys()]).toEqual(['init', 'ready']);
   }, 60_000);
 });
