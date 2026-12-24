@@ -1,7 +1,11 @@
 // Les exemples de docs/api.md, compilés contre les types de la proposition (`npm run typecheck`).
 import { describe, expect, it } from 'vitest';
 import type {
+  ActionRule,
   ActorData,
+  Contributions,
+  EffectFlags,
+  ItemFlags,
   Announcements,
   AutomationSetting,
   CosmereEnhancedSystemApi,
@@ -78,7 +82,7 @@ export const examples = {
         api.catalog.register('mon-module', {
           'mon-action': {
             movement: { distance: { rate: 0.5 } },
-            states: [
+            applies: [
               {
                 status: 'slowed',
                 target: 'targets',
@@ -137,11 +141,45 @@ const published: Pick<ActorData, 'rolls' | 'grants' | 'costs'> = {
   ],
 };
 
+/** « Se relever », sans code : exige Prone, retire Prone, pose l'effet rangé dans l'action. */
+const standUp: ItemFlags = {
+  action: {
+    requires: { has: ['prone'], lacks: ['restrained', 'immobilized', 'unconscious'] },
+    removes: [{ status: 'prone', from: 'self' }],
+  },
+};
+/** Le drapeau de l'effet « vitesse −5 » rangé dans l'action. */
+const standUpEffect: EffectFlags = { apply: { target: 'self', on: 'use' } };
+
+/** Brace, action du système : décrite dans la liste intégrée. */
+const brace: ActionRule = {
+  applies: [{ status: 'braced', target: 'self', on: 'use' }],
+};
+
+/** Ce que les définitions d'état écrivent dans les effets. */
+const definitions: Record<string, Contributions> = {
+  prone: {
+    grants: [{ kind: 'advantage', attack: 'melee', reach: true }],
+    speed: [{ kind: 'half' }],
+  },
+  stunned: { actions: [{ actionsLost: 2, reactionsLost: 1 }] },
+  exhausted: { rolls: [{ kind: 'penalty', value: 1, perLevel: true }] },
+  braced: { grants: [{ kind: 'disadvantage', attack: true }] },
+};
+
 const setting: AutomationSetting = { default: 'manual', rules: { 'afflicted.turnEnd': 'auto' } };
 
 describe('exemples de la proposition d’API', () => {
   it('sont sérialisables : rien que des données', () => {
-    for (const value of [contributions, published, setting]) {
+    for (const value of [
+      contributions,
+      published,
+      setting,
+      standUp,
+      standUpEffect,
+      brace,
+      definitions,
+    ]) {
       expect(JSON.parse(JSON.stringify(value))).toEqual(value);
     }
     expect(Object.keys(examples)).toHaveLength(5);

@@ -117,13 +117,33 @@ Identique en Foundry 13 et 14 :
 - un objet dont la règle n'utilise que des types du système n'est pas touché.
 
 Qu'un effet du socle cesse d'agir quand le socle est coupé est normal. Qu'une arme disparaisse de la fiche ne l'est
-pas. D'où la proposition :
+pas : le socle n'écrit pas de règle à son type dans un objet. Ce que fait une action se décrit autrement (§ 7).
 
-- ce que fait une action est décrit dans le **catalogue** du socle (§ 7), par l'identifiant de l'action, et le socle agit
-  à son usage (`cosmere-rpg.useItem`). Socle coupé : l'action reste sur la fiche, elle ne pose simplement plus d'état ;
-- le socle n'écrit pas de règle à son type dans un objet, ni dans son pack ni dans ceux des autres ;
-- qui veut écrire une règle à la main dans un objet peut se servir du type `execute-macro` du système, qui appelle
-  l'API du socle : l'objet reste valide sans le socle.
+Une règle glissée seulement en mémoire dans la liste des règles d'un objet (essayé, V13, côté MJ) n'est pas
+enregistrée, disparaît à la première mise à jour de l'objet, et n'a pas été exécutée à l'usage dans l'essai.
+
+### Un effet rangé dans une action, comme modèle
+
+Identique en Foundry 13 et 14. Un effet créé dans une action, non transféré (`transfer: false`) :
+
+- n'agit pas sur le porteur de l'action : ni état, ni vitesse, ni drapeau ;
+- se voit dans l'onglet d'effets de la fiche d'objet du système, chez le joueur aussi, et s'y modifie avec l'éditeur
+  d'effets de Foundry ;
+- copié sur le personnage avec l'action comme origine, agit : état posé, vitesse 25 → 20, modificateur publié.
+
+Le système se sert lui-même d'effets portés par un objet et activés à l'usage (ses macros d'allomancie).
+
+### Une condition du système qui porte ses changements
+
+Identique en Foundry 13 et 14. Un module ajoute un changement à la définition d'une condition du système (l'entrée
+Prone de `CONFIG.statusEffects`) : Prone posé à la souris par la palette du jeton porte ce changement, visible et
+modifiable dans l'effet, et reste une condition du système.
+
+### Une condition ajoutée par un module
+
+Identique en Foundry 13 et 14. Braced déclaré par un module comme condition du système, à son démarrage : il est dans
+la palette du jeton et la liste de la fiche (18 conditions au lieu de 17), il a son champ d'immunité, que le système
+respecte ; module coupé, un Braced déjà posé reste valide.
 
 ## 2. Les points « proposé » de `CLAUDE.md`
 
@@ -151,6 +171,34 @@ Braced, quelle que soit la voie de la pose (fiche, palette du jeton, macro, API,
   Le nom n'est lu que pour un effet écrit à la main, sans drapeau.
 - Les effets posés par `cosmere-advanced-cards` portent leur montant dans son drapeau à lui. Une **migration**, faite une
   fois par le MJ actif, les convertit au drapeau du socle (§ 8) ; le socle ne lit ensuite que le sien.
+
+### Ce qu'un état fait est écrit dans son effet
+
+**Révisé après relecture.** Pas de table cachée : ce qu'une condition change est une liste de **changements de
+l'effet**, que l'on voit et que l'on modifie dans l'éditeur d'effets de Foundry.
+
+| Clé du changement, mode « Ajouter »        | Valeur (JSON)                                         | Exemple            |
+| ------------------------------------------ | ----------------------------------------------------- | ------------------ |
+| `flags.cosmere-enhanced-system.rolls`      | `{"kind":"disadvantage"}`                             | Restrained         |
+| `flags.cosmere-enhanced-system.rolls`      | `{"kind":"penalty","value":1,"perLevel":true}`        | Exhausted          |
+| `flags.cosmere-enhanced-system.grants`     | `{"kind":"advantage","attack":"melee","reach":true}`  | Prone              |
+| `flags.cosmere-enhanced-system.grants`     | `{"kind":"disadvantage","attack":true}`               | Braced             |
+| `flags.cosmere-enhanced-system.costs`      | `{"resource":"foc","delta":-1,"last":true}`           | Focused            |
+| `flags.cosmere-enhanced-system.speed`      | `{"kind":"half"}`, `{"kind":"fixedOnly"}`, `{"kind":"none"}` | Slowed, Restrained, Immobilized |
+| `flags.cosmere-enhanced-system.actions`    | `{"actionsLost":2,"reactionsLost":1}`, `{"fastTurn":false}` | Stunned, Surprised |
+
+- Le socle complète la définition de chaque condition du système (`ces.states.definitions`). Une condition posée par
+  la fiche, la palette du jeton, une macro ou l'API porte donc les mêmes changements.
+- Un effet qui porte une condition **sans** le numéro de définition du socle (écrit à la main, posé avant le socle, porté
+  par une blessure) prend la définition courante. Un effet qui le porte fait foi tel qu'il est, même modifié : c'est ce
+  qui permet de changer ce que fait Prone pour un seul personnage.
+- Quand une définition est corrigée dans une version suivante, une migration met à jour les effets qui n'ont pas été
+  modifiés.
+- N'importe quel effet peut porter ces changements, avec ou sans condition : c'est ainsi qu'un objet, un talent ou un
+  effet créé par le MJ donne un avantage, change un coût ou réduit la vitesse, sans code.
+
+Une condition sert à être **reconnue** : un nom que l'on interroge (« est-il Prone ? »), une icône, la pose à la main.
+Ses changements disent ce qu'elle **fait**. Un effet peut avoir l'un, l'autre ou les deux.
 
 ### Lire, par l'API ou par le natif
 
@@ -332,19 +380,12 @@ Hooks.on('cosmere-rpg.preAttackRollConfiguration', (options, item) => {
 - Le socle ne touche ni à la fenêtre de jet ni au jet : le module de cartes applique le résultat, l'affiche et suit les
   clics du joueur.
 
-### Contribuer par un effet d'objet, sans code
+### Contribuer par un effet, sans code
 
-Un changement d'effet, mode « Ajouter », dont la clé est `flags.cosmere-enhanced-system.rolls`, `.grants` ou `.costs`,
-et dont la valeur est du JSON :
-
-| Clé                                    | Valeur                                            |
-| -------------------------------------- | ------------------------------------------------- |
-| `flags.cosmere-enhanced-system.rolls`  | `{"kind":"advantage","skills":["ath"]}`           |
-| `flags.cosmere-enhanced-system.grants` | `{"kind":"disadvantage","attack":"ranged"}`       |
-| `flags.cosmere-enhanced-system.costs`  | `{"resource":"foc","delta":-1,"items":["dodge"]}` |
-
-Le socle lit ces changements sur les effets appliqués, les valide et les publie avec leur source (l'effet et l'objet qui
-le porte). Une valeur illisible est ignorée, avec un avertissement en console.
+Ce sont les mêmes changements que ceux des conditions (§ 3) : n'importe quel effet, sur le personnage ou dans un de ses
+objets, peut porter `rolls`, `grants`, `costs`, `speed` ou `actions`. Le socle les lit sur les effets appliqués, les
+valide et les publie avec leur source (l'effet et l'objet qui le porte). Une valeur illisible est ignorée, avec un
+avertissement en console.
 
 ## 5. Tours : la fin d'un tour est réglée avant le début du suivant
 
@@ -405,36 +446,83 @@ Hooks.on('cosmere-enhanced-system.rule', (event) => {
   dégâts, jets).
 - Le socle ne crée aucune carte de chat.
 
-## 7. Catalogue, positions, actions
+## 7. Ce que fait une action
+
+**Révisé après relecture.** Tout ce qui se décrit est une donnée visible ; le code ne garde que la logique.
+
+Une action se décrit avec trois briques :
+
+| Brique                                   | Où, dans un objet que l'on peut modifier                               |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| Les effets posés à l'usage               | des effets rangés dans l'action, non transférés, avec le drapeau `apply` (sur soi ou sur les cibles, à l'usage ou à la touche) |
+| Les conditions retirées à l'usage        | drapeau `action` de l'objet : `removes`                                |
+| Ce qu'il faut pour l'utiliser            | drapeau `action` de l'objet : `requires` (conditions exigées, interdites, rang de compétence) |
+
+« Se relever », action du socle, sans code :
 
 ```ts
+// drapeau de l'action
+{ action: { requires: { has: ['prone'], lacks: ['restrained', 'immobilized', 'unconscious'] },
+            removes: [{ status: 'prone', from: 'self' }] } }
+// et, rangé dans l'action, visible dans son onglet d'effets : l'effet « vitesse −5 jusqu'au prochain tour »
+//   changement : system.movement.walk.rate.bonus, ajouter, -5
+//   durée : { expiry: 'turnStart' }, drapeau apply : { target: 'self', on: 'use' }
+```
+
+**Le contenu que l'on ne peut pas modifier** (système, livres) se décrit de la même façon, mais dans une liste : celle
+du socle, où une action d'un livre est désignée par l'empreinte de son identifiant, ou le catalogue qu'un module
+inscrit, par identifiant en clair.
+
+```ts
+// Brace, action du système, dans la liste intégrée
+{ applies: [{ status: 'braced', target: 'self', on: 'use' }] }
+
 Hooks.once('cosmere-enhanced-system.init', (ces) => {
   ces.catalog.register('mon-module', {
     'mon-action': {
       movement: { distance: { rate: 0.5 } },
-      states: [
-        {
-          status: 'slowed',
-          target: 'targets',
-          on: 'hit',
-          duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
-          turnOf: 'origin',
-        },
-      ],
+      applies: [{ status: 'slowed', target: 'targets', on: 'hit',
+                  duration: { value: 1, units: 'turns', expiry: 'turnEnd' }, turnOf: 'origin' }],
     },
   });
 });
+```
 
+### La chaîne, de l'usage à la fin
+
+1. Le joueur utilise l'action ; le système fait sa carte et annonce l'usage (`cosmere-rpg.useItem`).
+2. Le socle cherche ce que fait cet objet (`ces.catalog.find(item)`), dans cet ordre : ce qui est écrit sur l'objet
+   (drapeau `action`, effets rangés dedans), le catalogue des modules, la liste intégrée, puis le texte de l'action
+   derrière un réglage. Rien n'est parcouru d'avance et aucun objet n'est modifié.
+3. Règle `action.use` : en auto le socle agit ; en manuel il annonce (`due`) et le module de cartes en fait un bouton.
+4. Le socle pose les effets sur le personnage ou sur les cibles, avec l'action comme origine, et retire les conditions
+   dites. Chaque effet porte sa durée et ses changements.
+5. Annonce `stateChange` chez tous.
+6. À la préparation de l'acteur, les changements de l'effet sont publiés dans ses données (§ 4).
+7. À la fin dite par sa durée, le socle (V13) ou Foundry (V14) fait expirer l'effet ; le socle l'annonce.
+
+Ce qui reste du code, retrouvé par l'identifiant de l'action : un jet avec sa difficulté (Soigner), une blessure, le
+retour à la vie, les dégâts d'Afflicted.
+
+- `requires` refuse l'usage avec un avertissement, par `cosmere-rpg.preUseItem` ; `ces.usable(actor, item)` donne la
+  même réponse sans utiliser l'action.
+- Une petite section sur la fiche d'objet, pour voir ce que le socle fera d'un objet du système ou d'un livre et pour
+  écrire `requires` et `removes` sans JSON, est un travail à part, hors du jalon.
+- Les formes à code du fork (`compute`, `regex`) n'entrent pas dans une entrée : ses 46 entrées intégrées ne s'en
+  servent pas.
+
+### Braced
+
+Proposé : Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
+n'est pas déclaré comme condition complète du système (l'immunité n'y servirait à rien). Son effet porte lui-même
+« désavantage à qui l'attaque ». Ses fins restent celles d'aujourd'hui : déplacement, attaque, fin de la rencontre.
+
+### Positions
+
+```ts
 ces.positions.distance(tokenA, tokenB); // pieds, de bord à bord
 ces.positions.enemiesWithin(token, 5); // ennemis à côté
 ```
-
-- Un module inscrit ses entrées par `system.id` en clair. La liste intégrée du socle désigne une action d'un livre par
-  l'empreinte de son identifiant : SHA-256 de `cosmere-enhanced-system/catalog:<system.id>`.
-- Les formes à code du fork (`compute`, `regex`) n'entrent pas dans une entrée : le catalogue est une donnée.
-- Ce qu'un personnage fait est une action du système, dans le pack `cosmere-enhanced-system.actions`.
-- Braced a l'identifiant d'état `braced`. Il n'est pas ajouté à la liste des états du système (ni palette du jeton, ni
-  fiche) : rien ne change en V13.
 
 ## 8. Identifiants et migration
 
@@ -478,10 +566,13 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
 7. Nouveaux identifiants `ces-…` et migration des données des modules d'origine (§ 8).
 8. Le mot `modifiers` partout.
 
+9. Le modèle : conditions et actions décrites en données sur les effets et les objets, le code réservé à la logique
+   (« Oui, c'est globalement la bonne direction. »). Détail aux § 3 et § 7.
+10. Pour le contenu qui existe déjà, le socle cherche la règle à l'usage, sans rien écrire sur les objets.
+
 Ouvert :
 
-- Où ranger ce que fait une action, et comment le socle trouve la règle d'un objet (§ 1, § 7) : en discussion.
-- Braced : dans la liste des états du système ou non (§ 7).
+- Braced : la forme proposée au § 7.
 - Les annonces de règle chez le MJ actif seulement (§ 6) : pas une règle ferme, à voir au cas par cas.
-- Les formes à code du catalogue (§ 7).
+- Le détail du modèle (§ 3, § 7) : clés des changements, effet sans numéro de définition, drapeaux `action` et `apply`.
 - La validation d'ensemble.

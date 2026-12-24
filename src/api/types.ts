@@ -218,27 +218,68 @@ export interface StateChange<S extends StatusId = StatusId> {
   undo: UndoToken | null;
 }
 
-/** Ce qu'un état change et interdit : la table des 23 états, en données. */
+/**
+ * Ce qu'un effet peut dire au socle, par ses changements : la clé est `flags.cosmere-enhanced-system.<nom>`, le mode
+ * « Ajouter », la valeur du JSON. Visible et modifiable dans l'éditeur d'effets de Foundry.
+ */
+export interface EffectContributions {
+  /** Ce qui joue sur les jets du porteur. */
+  rolls: RollModifierData;
+  /** Ce qu'il donne à qui l'attaque. */
+  grants: RollModifierData;
+  /** Ce qui change ses coûts. */
+  costs: CostModifierData;
+  /** Ce qui change sa vitesse. */
+  speed: SpeedModifierData;
+  /** Ce qui change ses actions. */
+  actions: ActionsModifierData;
+}
+
+/** Les changements d'un effet qui parlent au socle, une fois lus. */
+export type Contributions = { [K in keyof EffectContributions]?: EffectContributions[K][] };
+
+export interface SpeedModifierData {
+  /**
+   * `half` : vitesse divisée par deux, une seule fois même à plusieurs. `fixedOnly` : vitesse nulle, une distance fixe
+   * reste permise. `none` : aucun déplacement.
+   */
+  kind: 'half' | 'fixedOnly' | 'none';
+  /** Les modes touchés ; absent : tous. */
+  modes?: MovementMode[];
+}
+
+export interface ActionsModifierData {
+  /** Actions en moins au début du tour. */
+  actionsLost?: number;
+  reactionsLost?: number;
+  /** Faux : pas de tour rapide. */
+  fastTurn?: false;
+  /** Seules ces actions restent permises (empreintes du catalogue). */
+  only?: string[];
+}
+
+/**
+ * La définition d'un état : ce que le socle écrit dans l'effet quand l'état est posé. Le socle complète ainsi les
+ * conditions du système (`CONFIG.statusEffects`) : un état posé par la fiche, la palette du jeton, une macro ou l'API
+ * porte les mêmes changements, que l'on voit et que l'on peut modifier sur cet effet.
+ */
 export interface StateDefinition {
   status: StatusId;
   /** A une valeur (`StateValues`). */
   valued: boolean;
   /** A des niveaux. */
   stackable: boolean;
-  speed?: 'half' | 'none' | 'fixedOnly';
-  actions?: { actions?: number; reactions?: number; fastTurn?: false };
-  /** Seules ces actions restent permises (empreintes du catalogue) ; absent : aucune interdiction. */
-  allowsOnly?: string[];
-  rolls?: RollModifierData[];
-  grants?: RollModifierData[];
-  costs?: CostModifierData[];
+  /** Les changements écrits dans l'effet. */
+  changes: Contributions;
   /** Durée par défaut d'un état posé sans durée. */
   duration?: Partial<StateDuration>;
+  /** Numéro de cette définition : il change quand la règle est corrigée. */
+  version: number;
 }
 
 export interface StatesApi {
-  /** La table : ce que chaque état change et interdit. */
-  readonly table: Readonly<Record<StatusId, StateDefinition>>;
+  /** Les définitions courantes : ce que chaque état écrit dans son effet. */
+  readonly definitions: Readonly<Record<StatusId, StateDefinition>>;
   /** Les états présents sur le personnage. */
   list(actor: Ref): StateSummary[];
   get<S extends StatusId>(actor: Ref, status: S): StateSummary<S>;
@@ -291,6 +332,8 @@ export interface ActionsAnswer {
   reactionsLost: number;
   /** Faux : le tour rapide est interdit (Surprised, Unconscious). */
   fastTurn: boolean;
+  /** Seules ces actions restent permises (empreintes) ; `null` : aucune interdiction. */
+  only: string[] | null;
   modifiers: Modifier[];
 }
 
@@ -338,6 +381,8 @@ export interface RollModifierData extends RollScope {
     | 'note';
   /** Montant d'un bonus ou d'une pénalité, seuil d'une opportunité ou d'une complication. */
   value?: number;
+  /** Le montant est multiplié par le niveau de l'effet (Exhausted). */
+  perLevel?: true;
   /** Le dé visé ; `d20` par défaut. */
   die?: 'd20' | 'plot' | 'damage';
   /** Texte libre, pour `note` ou pour préciser. */
@@ -510,16 +555,12 @@ export type RuleId =
   | 'injury.state'
   /** Retour à la vie. */
   | 'life.return'
-  /** Se relever : fin de Prone, vitesse réduite jusqu'au prochain tour. */
-  | 'prone.standUp'
-  /** Braced posé par l'action. */
-  | 'braced.apply'
+  /** Ce qu'une action dit faire à son usage : effets posés, conditions retirées (Se relever, Brace, catalogue). */
+  | 'action.use'
   /** Fins de Braced : déplacement, attaque, fin de la rencontre. */
   | 'braced.end'
   /** Fin de la posture avec la rencontre. */
-  | 'stance.combatEnd'
-  /** Ce qu'une action ou un talent du catalogue pose à son usage. */
-  | 'catalog.use';
+  | 'stance.combatEnd';
 
 export type RuleMode = 'manual' | 'auto';
 
@@ -569,10 +610,43 @@ export interface RulesApi {
 // Catalogue, postures, positions
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Ce que fait une action ou un talent. */
-export interface CatalogEntry {
+/** Un effet posé à l'usage d'une action : sur qui, et quand. */
+export interface EffectApplication {
+  target: 'self' | 'targets';
+  /** `hit` : seulement les cibles touchées. */
+  on: 'use' | 'hit';
+  /** `origin` : la durée se compte sur les tours de qui utilise l'action. */
+  turnOf?: 'self' | 'origin';
+}
+
+/**
+ * Un effet décrit en données, pour le contenu où le socle ne peut pas le ranger dans l'objet (système, livres). Dans
+ * un objet que l'on peut modifier, c'est un vrai effet rangé dans l'objet, non transféré, avec le drapeau `apply`.
+ */
+export interface EffectTemplate extends EffectApplication {
+  /** L'état posé ; absent : un effet sans état. */
+  status?: StatusId;
+  value?: StateValue;
+  /** Nom de l'effet, s'il n'a pas d'état. */
+  name?: string;
+  duration?: Partial<StateDuration>;
+  /** En plus de ceux de la définition de l'état. */
+  changes?: Contributions;
+}
+
+/**
+ * Ce que fait une action ou un talent, en données. Dans la liste intégrée et le catalogue des modules ; ou sur l'objet
+ * (drapeau `action`, les effets posés étant alors rangés dans l'objet), qui l'emporte.
+ */
+export interface ActionRule {
   /** Empreintes du texte, pour choisir entre des objets de même identifiant ; sans correspondance, la première entrée. */
   texts?: string[];
+  /** Ce qu'il faut pour l'utiliser ; sinon l'usage est refusé, avec un avertissement. */
+  requires?: { has?: StatusId[]; lacks?: StatusId[]; skillRank?: { skill: string; min: number } };
+  /** Les états retirés à l'usage. */
+  removes?: { status: StatusId; from: 'self' | 'targets' }[];
+  /** Les effets posés à l'usage (contenu que l'on ne peut pas modifier). */
+  applies?: EffectTemplate[];
   movement?: {
     distance: { feet: number } | { rate: 1 | 0.5 | 0.25 };
     mode?: MovementMode;
@@ -581,26 +655,16 @@ export interface CatalogEntry {
   };
   /** Le coût réel, quand celui de l'objet ne le dit pas. */
   cost?: { type: 'act' | 'rea' | 'fre' | 'spe'; value?: number };
-  /** Les états posés à l'usage. */
-  states?: {
-    status: StatusId;
-    target: 'self' | 'targets';
-    value?: StateValue;
-    duration?: Partial<StateDuration>;
-    /** `origin` : la durée se compte sur les tours de qui utilise l'action. */
-    turnOf?: 'self' | 'origin';
-    /** `hit` : seulement les cibles touchées. */
-    on?: 'use' | 'hit';
-  }[];
-  /** Reste permise à un Unconscious. */
-  allowedUnconscious?: true;
 }
 
 export interface CatalogApi {
   /** Ajoute ou remplace les entrées d'un module, par `system.id` en clair. */
-  register(module: string, entries: Record<string, CatalogEntry | CatalogEntry[]>): void;
-  /** L'entrée d'un objet : celles des modules d'abord, puis la liste intégrée (par empreinte), puis le repli. */
-  find(item: Ref): CatalogEntry | null;
+  register(module: string, entries: Record<string, ActionRule | ActionRule[]>): void;
+  /**
+   * Ce que fait un objet : ce qui est écrit sur lui d'abord (drapeau `action` et effets rangés dedans), puis le
+   * catalogue des modules, puis la liste intégrée (par empreinte), puis le repli sur le texte.
+   */
+  find(item: Ref): (ActionRule & { from: 'item' | 'module' | 'builtin' | 'text' }) | null;
   /** L'empreinte d'un identifiant : SHA-256 de `cosmere-enhanced-system/catalog:<system.id>`, en hexadécimal. */
   fingerprint(systemId: string): string;
 }
@@ -659,4 +723,17 @@ export interface EffectFlags {
   start?: StateStart;
   /** La règle qui a posé l'effet. */
   rule?: RuleId;
+  /**
+   * Le numéro de la définition d'état écrite dans cet effet. Absent (effet écrit à la main, ou d'avant le socle) : la
+   * définition courante s'applique. Présent : les changements de l'effet font foi, même modifiés.
+   */
+  definition?: number;
+  /** Sur un effet rangé dans un objet, non transféré : à poser à l'usage de l'objet. */
+  apply?: EffectApplication;
+}
+
+/** Les drapeaux du socle sur un objet. */
+export interface ItemFlags {
+  /** Ce que fait l'objet à son usage ; l'emporte sur le catalogue et la liste intégrée. */
+  action?: Omit<ActionRule, 'texts' | 'applies'>;
 }
