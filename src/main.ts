@@ -5,8 +5,14 @@ import { registerConditions, registerExpiryEvents, skipContributions } from './f
 import { hooks } from './foundry/environment';
 import { refreshActors, wrapPreparation } from './foundry/prepare';
 import { registerQuery, renameWithValue } from './foundry/write';
+import { migrate } from './migration';
+import { registerMenu } from './settings/menu';
+import { AUTOMATION_KEY, registerSettings } from './settings/settings';
 
 Hooks.once('init', () => {
+  registerSettings();
+  registerMenu();
+
   registerConditions();
   registerExpiryEvents();
   skipContributions();
@@ -16,7 +22,7 @@ Hooks.once('init', () => {
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {
     hooks().on(hook, ({ key }: { key: string }) => {
-      if (key === `${MODULE_ID}.automation`) refreshActors();
+      if (key === AUTOMATION_KEY) refreshActors();
     });
   }
 
@@ -25,3 +31,5 @@ Hooks.once('init', () => {
   module.api = api;
   hooks().callAll(`${MODULE_ID}.init`, api);
 });
+
+Hooks.once('ready', () => void migrate());

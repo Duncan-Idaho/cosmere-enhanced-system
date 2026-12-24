@@ -1,0 +1,144 @@
+// La migration depuis les modules d'origine : faite une fois par le MJ actif. SEUL fichier du socle qui lit les données
+// d'un autre module : leurs réglages, repris dans `automation`, et leurs drapeaux d'effet.
+import type { AutomationSetting, RuleId } from './api/types';
+import { MODULE_ID } from './constants';
+import { generation } from './foundry/environment';
+import type { ActorDocument, EffectDocument, TokenDocument } from './foundry/types';
+import { automation, formatVersion, setAutomation, setFormatVersion } from './settings/settings';
+
+/** Le format des données que ce socle écrit : une version qui le change ajoute une étape à `migrate`. */
+export const FORMAT = 1;
+
+const CARDS = 'cosmere-advanced-cards';
+const ENCOUNTERS = 'cosmere-advanced-encounters';
+const SPHERES = 'cosmere-stormlight-spheres';
+
+export interface OldWorld {
+  /** Le module d'origine est-il actif dans ce monde ? */
+  active(module: string): boolean;
+  /** La valeur enregistrée d'un réglage de monde (`module.clé`), ou `undefined`. */
+  stored(key: string): unknown;
+}
+
+/**
+ * Les règles qu'un module d'origine appliquait sans clic, en auto. Ce qu'il ne faisait que par un bouton (santé à 0,
+ * retour à la vie) reste en manuel, comme `speed.net` : aucun module ne changeait la vitesse de la fiche.
+ * Un module inactif ne compte pas, même s'il a laissé des réglages : il ne changeait rien au jeu.
+ */
+export function takeover(world: OldWorld): AutomationSetting['rules'] {
+  const rules: AutomationSetting['rules'] = {};
+  /** La valeur d'un réglage d'un module actif, avec son défaut d'origine ; `undefined` sinon. */
+  const read = (module: string, key: string, fallback: unknown): unknown =>
+    world.active(module) ? (world.stored(`${module}.${key}`) ?? fallback) : undefined;
+  const auto = (applied: boolean, ...ids: RuleId[]) => {
+    if (applied) for (const id of ids) rules[id] = 'auto';
+  };
+
+  const conditions = read(CARDS, 'conditions', true) === true;
+  auto(conditions, 'exhausted.longRest', 'braced.end', 'action.use');
+  auto(read(CARDS, 'standUp', true) === true, 'action.use');
+  auto(read(CARDS, 'injuryEffect', true) === true, 'injury.state');
+  auto(
+    read(CARDS, 'stances', true) === true && read(CARDS, 'stancesEndWithCombat', true) === true,
+    'stance.combatEnd',
+  );
+
+  auto(read(ENCOUNTERS, 'conditionsApplyToActions', true) === true, 'surprised.turnEnd');
+  auto(read(ENCOUNTERS, 'afflictedDamage', true) === true, 'afflicted.turnEnd');
+  auto(read(ENCOUNTERS, 'empoweredRefillInvestiture', true) === true, 'empowered.refill');
+  auto(read(ENCOUNTERS, 'disorientedVision', false) === true, 'disoriented.vision');
+
+  // `long` (au repos long seulement) ne se dit pas par un mode : laissé en manuel. `short` et `both` valaient `rest`.
+  const empowered = read(SPHERES, 'restEmpowered', 'rest');
+  auto(empowered !== undefined && empowered !== 'never' && empowered !== 'long', 'empowered.rest');
+
+  return rules;
+}
+
+/** Les réglages d'un module qui ne les déclare plus ne se lisent que dans le stockage du monde. */
+function storedSetting(key: string): unknown {
+  const storage = game.settings!.storage.get('world') as unknown as {
+    getSetting(key: string): { value: unknown } | undefined;
+  };
+  return storage.getSetting(key)?.value;
+}
+
+/**
+ * Le drapeau d'un effet posé par `cosmere-advanced-cards` : son montant passe dans celui du socle, et le reste s'en va.
+ * Enhanced et Diminished se lisent dans leur changement d'attribut, Braced dans l'état : rien à garder. `null` : rien
+ * à convertir.
+ */
+export function effectFlags(
+  effect: Pick<EffectDocument, 'statuses' | 'flags'>,
+  removal: () => { key(name: string): string; value: unknown },
+): Record<string, object> | null {
+  const old = effect.flags[CARDS];
+  const obsolete = ['value', 'braced'].filter((key) => old?.[key] !== undefined);
+  if (!obsolete.length) return null;
+  const { key, value } = removal();
+  const kept = ['afflicted', 'depleted'].some((status) => effect.statuses.has(status));
+  const moved = kept && old!.value && effect.flags[MODULE_ID]?.value === undefined;
+  return {
+    [CARDS]: Object.fromEntries(obsolete.map((name) => [key(name), value])),
+    ...(moved ? { [MODULE_ID]: { value: old!.value } } : {}),
+  };
+}
+
+/** Comment on supprime une clé : l'opérateur de Foundry 14, ou le préfixe d'avant. */
+function removal() {
+  if (generation() < 14) return { key: (name: string) => `-=${name}`, value: null };
+  const { operators } = foundry.data as unknown as {
+    operators: { ForcedDeletion: new () => object };
+  };
+  return { key: (name: string) => name, value: new operators.ForcedDeletion() };
+}
+
+interface EffectParent {
+  effects: Iterable<EffectDocument>;
+  items?: Iterable<EffectParent>;
+  updateEmbeddedDocuments: ActorDocument['updateEmbeddedDocuments'];
+}
+
+async function convertEffects(parent: EffectParent): Promise<void> {
+  const updates = [...parent.effects].flatMap((effect) => {
+    const flags = effectFlags(effect, removal);
+    return flags ? [{ _id: effect.id, flags }] : [];
+  });
+  if (updates.length) await parent.updateEmbeddedDocuments('ActiveEffect', updates);
+  for (const item of parent.items ?? []) await convertEffects(item);
+}
+
+/** Les objets et les personnages du monde, puis les jetons non liés, qui héritent de leur personnage. */
+async function convertWorld(): Promise<void> {
+  const { items, actors, scenes } = game as unknown as {
+    items: Iterable<EffectParent>;
+    actors: Iterable<EffectParent>;
+    scenes: Iterable<{ tokens: Iterable<TokenDocument & { actorLink: boolean }> }>;
+  };
+  for (const parent of [...items, ...actors]) await convertEffects(parent);
+  for (const { tokens } of scenes) {
+    for (const { actorLink, actor } of tokens) {
+      if (!actorLink && actor) await convertEffects(actor as unknown as EffectParent);
+    }
+  }
+}
+
+/** Au `ready` : chez le MJ actif, si le monde n'est pas encore au format courant. */
+export async function migrate(): Promise<void> {
+  if (!game.users!.activeGM?.isSelf || formatVersion() >= FORMAT) return;
+  try {
+    const rules = takeover({
+      active: (id) => game.modules!.get(id)?.active === true,
+      stored: storedSetting,
+    });
+    if (Object.keys(rules).length) {
+      const current = automation();
+      await setAutomation({ default: current.default, rules: { ...current.rules, ...rules } });
+    }
+    await convertWorld();
+    await setFormatVersion(FORMAT);
+  } catch (error) {
+    // Le format reste en arrière : la reprise sera retentée au prochain chargement.
+    console.error(`${MODULE_ID} | migration`, error);
+  }
+}

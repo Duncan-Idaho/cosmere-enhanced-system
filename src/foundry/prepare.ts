@@ -2,7 +2,8 @@
 import type { ActorData, MovementMode, SpeedAnswer } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { computeActorData, MODES } from '../data/compute';
-import { ruleModeOf } from '../rules/mode';
+import { ruleMode } from '../rules/automation';
+import { automation } from '../settings/settings';
 import { config, logError, translate } from './environment';
 import { appliedEffects } from './read';
 import type { ActorDocument, Rate } from './types';
@@ -34,7 +35,7 @@ export function publish(actor: ActorDocument): ActorData {
   ) as Record<MovementMode, number>;
   const data = computeActorData(appliedEffects(actor), speeds, translate);
   actor.flags[MODULE_ID] = { ...actor.flags[MODULE_ID], ...data };
-  if (ruleModeOf('speed.net') === 'auto') {
+  if (ruleMode(automation(), 'speed.net') === 'auto') {
     for (const [mode, rate] of rates) if (rate) writeRate(rate, data.speed[mode]);
   }
   return data;

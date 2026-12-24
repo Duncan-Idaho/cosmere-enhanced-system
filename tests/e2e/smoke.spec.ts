@@ -1,5 +1,5 @@
 // Le module activé ne change rien au jeu : il se charge chez le MJ et le joueur, sans erreur (contrôle de fixtures.ts),
-// et un état posé par le clic réel sur la palette du jeton reste celui du système.
+// et un état posé par le clic réel sur la palette du jeton reste celui du système, complété par ce qu'il change.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
@@ -39,7 +39,11 @@ test('le module se charge et un état posé à la souris reste celui du système
   await hud.locator('[data-action="togglePalette"][data-palette="effects"]').click();
   await hud.locator('.status-effects [data-status-id="prone"]').click();
 
-  const expected = { active: true, messages: 0, effects: [{ statuses: ['prone'], flags: [] }] };
+  const expected = {
+    active: true,
+    messages: 0,
+    effects: [{ statuses: ['prone'], flags: [MODULE_ID] }],
+  };
   await expect.poll(() => read(gm.page)).toEqual(expected);
   await settled(page, gm.page);
   expect(await read(gm.page)).toEqual(expected);

@@ -14,13 +14,20 @@ const BRACED: StatusEffect = {
   _id: 'condbraced000000',
 };
 
+/** Un changement déjà là, écrit par un autre module à la forme de la V13 : les deux formes ne se mélangent pas. */
+const TYPES = ['custom', 'multiply', 'add', 'downgrade', 'upgrade', 'override'];
+const native = ({ mode, ...change }: EffectChange): EffectChange =>
+  mode === undefined ? change : { ...change, type: TYPES[mode] ?? 'custom' };
+
 export function completeStatus(status: StatusEffect, generation: number): void {
   if (!isStatusId(status.id)) return;
   const { changes, version } = DEFINITIONS[status.id];
   const added = contributionChanges(changes, generation);
   if (generation < 14) status.changes = [...(status.changes ?? []), ...added];
   else {
-    status.system = { ...status.system, changes: [...(status.system?.changes ?? []), ...added] };
+    const present = [...(status.changes ?? []).map(native), ...(status.system?.changes ?? [])];
+    delete status.changes;
+    status.system = { ...status.system, changes: [...present, ...added] };
   }
   status.flags = {
     ...status.flags,

@@ -1,6 +1,98 @@
 {
   "CES": {
     "Title": "Cosmere Enhanced System",
+    "Automation": {
+      "Title": "Automation",
+      "Open": "Configure",
+      "Hint": "Each rule is manual or automatic. Manual: the module does nothing on its own.",
+      "General": "All rules",
+      "GeneralHint": "Sets every rule; each one can then be changed.",
+      "manual": "Manual",
+      "auto": "Automatic",
+      "Save": "Save"
+    },
+    "Rules": {
+      "speed": {
+        "net": {
+          "Name": "Net speed",
+          "Hint": "Writes the speed that conditions leave (Slowed, Prone, Restrained, Immobilized…) into the character's speed. Manual: the system's speed is not touched."
+        }
+      },
+      "surprised": {
+        "turnEnd": {
+          "Name": "End of Surprised",
+          "Hint": "Surprised ends at the end of the character's turn."
+        }
+      },
+      "afflicted": {
+        "turnEnd": {
+          "Name": "Afflicted damage",
+          "Hint": "Afflicted damage at the end of the turn."
+        }
+      },
+      "empowered": {
+        "refill": {
+          "Name": "Empowered investiture",
+          "Hint": "An Empowered character's investiture is restored when the combat starts and on each of their turns."
+        },
+        "rest": {
+          "Name": "End of Empowered",
+          "Hint": "Empowered ends on a rest."
+        }
+      },
+      "exhausted": {
+        "longRest": {
+          "Name": "Exhausted on a long rest",
+          "Hint": "A long rest removes one level of Exhausted."
+        }
+      },
+      "disoriented": {
+        "vision": {
+          "Name": "Disoriented vision",
+          "Hint": "Limits the vision of a Disoriented character."
+        }
+      },
+      "health": {
+        "zero": {
+          "Name": "Health at 0",
+          "Hint": "Unconscious and Prone when health drops to 0."
+        },
+        "recover": {
+          "Name": "Regaining consciousness",
+          "Hint": "Back above 0 health, the character regains consciousness."
+        }
+      },
+      "injury": {
+        "state": {
+          "Name": "Condition of an injury",
+          "Hint": "Applies the condition that an injury carries."
+        }
+      },
+      "life": {
+        "return": {
+          "Name": "Return to life",
+          "Hint": "Applies a return to life."
+        }
+      },
+      "action": {
+        "use": {
+          "Name": "Effects of actions",
+          "Hint": "Using an action applies and removes what it says (Stand up, Brace…)."
+        }
+      },
+      "braced": {
+        "end": {
+          "Name": "End of Braced",
+          "Hint": "Braced ends on a move, an attack or the end of the combat."
+        }
+      },
+      "stance": {
+        "combatEnd": {
+          "Name": "Stances end with combat",
+          "Hint": "The stance ends when the combat ends."
+        }
+      }
+    },
     "Restored": "Restored",
     "Status": {
       "Braced": "Braced"
