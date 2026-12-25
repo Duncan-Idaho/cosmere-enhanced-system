@@ -40,8 +40,11 @@ export interface ItemDocument {
     damage?: { formula?: string | null; type?: string | null };
     skillTest?: { resolvedSkill?: string | null; opportunity?: number | null };
     description?: { value?: string | null };
+    activation?: { type?: string | null };
   };
   type: string;
+  flags?: Record<string, Record<string, unknown> | undefined>;
+  effects?: Iterable<EffectDocument>;
   isTraitActive?(trait: string): boolean;
 }
 
@@ -70,6 +73,7 @@ export interface ActorDocument {
       inv?: { value?: number; max?: number | { value?: number } };
     };
     movement?: Partial<Record<MovementMode, { rate: Rate }>>;
+    skills?: Record<string, { rank?: number; mod?: number | { value?: number } } | undefined>;
   };
   sheet?: { rendered?: boolean } | null;
   statuses: Set<string>;

@@ -36,3 +36,28 @@ Hooks.once('init', () => {
     changes: [{ key, mode: 2, value: '[{"kind":"disadvantage","attack":true}]' }],
   });
 });
+
+// Une entrée du catalogue du socle, pour une action fictive : inscrite comme le ferait un autre module.
+Hooks.once('cosmere-enhanced-system.init', (ces) => {
+  ces.catalog.register(ID, {
+    'ces-banc-action': {
+      movement: { distance: { rate: 0.5 } },
+      cost: { type: 'act', value: 2 },
+      applies: [
+        {
+          status: 'slowed',
+          target: 'targets',
+          on: 'hit',
+          duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+          turnOf: 'origin',
+        },
+        {
+          status: 'afflicted',
+          target: 'targets',
+          on: 'hit',
+          value: { formula: '1d4+@skills.ath.rank', damageType: 'vital' },
+        },
+      ],
+    },
+  });
+});
