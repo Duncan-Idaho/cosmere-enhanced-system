@@ -360,6 +360,48 @@ test('sans droit sur le personnage, le MJ actif écrit ; un jeton non lié a ses
   ]);
 });
 
+test('un jeton préparé avant d’être enregistré ne gêne ni les suppressions de jetons ni les annonces', async ({
+  gm,
+}) => {
+  await listen(gm.page);
+  const seen = gm.erreurs.length;
+  const unsaved = await gm.page.evaluate(async ({ adversary }) => {
+    const actor = game.actors.getName(adversary);
+    // Comme à l'aperçu d'un jeton qu'on dépose : son acteur est préparé, mais rien ne l'enregistre.
+    const preview = await actor.getTokenDocument(
+      { actorLink: false, x: 300, y: 300 },
+      { parent: game.scenes.active },
+    );
+    const synthetic = preview.actor;
+    const [token] = await game.scenes.active.createEmbeddedDocuments('Token', [
+      { name: 'Jeton à supprimer', actorId: actor.id, actorLink: false, x: 500, y: 500 },
+    ]);
+    await token.delete();
+    return !!synthetic.id;
+  }, WORLD);
+  expect(unsaved).toBe(true);
+  await settled(gm.page);
+  // Foundry rapporte l'erreur d'une écoute sans nommer le module : toute erreur de console compte ici.
+  expect(gm.erreurs.slice(seen)).toEqual([]);
+
+  // Une fois enregistré, le jeton non lié annonce ses changements.
+  const uuid = await gm.page.evaluate(async ({ adversary }) => {
+    const actor = game.actors.getName(adversary);
+    const [token] = await game.scenes.active.createEmbeddedDocuments('Token', [
+      { name: 'Jeton non lié', actorId: actor.id, actorLink: false, x: 300, y: 300 },
+    ]);
+    await token.actor.toggleStatusEffect('prone');
+    return token.actor.uuid as string;
+  }, WORLD);
+  await settled(gm.page);
+  const heard = await gm.page.evaluate(() =>
+    (globalThis as any).__changes
+      .splice(0)
+      .map((change: any) => [change.actor, change.status, change.change]),
+  );
+  expect(heard).toEqual([[uuid, 'prone', 'applied']]);
+});
+
 test('règle `speed.net` en auto : la vitesse nette est dans la vitesse du système, en mémoire', async ({
   gm,
   player,

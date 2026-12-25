@@ -37,7 +37,8 @@ function watch(actor: ActorDocument): Watched {
 
 /** Le premier relevé, à la préparation du personnage : ce qu'il avait déjà n'est pas annoncé. */
 export function startWatching(actor: ActorDocument): void {
-  if (!actor.id || (game.ready && watched.has(actor.uuid))) return;
+  // L'acteur d'un jeton pas encore enregistré (V14) a un id mais pas d'UUID : rien à relever.
+  if (!actor.uuid || (game.ready && watched.has(actor.uuid))) return;
   watched.set(actor.uuid, watch(actor));
 }
 
@@ -106,7 +107,7 @@ function announce(actor: ActorDocument, options: object, user: string, item?: st
 }
 
 function changed(actor: ActorDocument | null, options: object, user: string, item?: string): void {
-  if (!actor?.id) return;
+  if (!actor?.uuid) return;
   try {
     announce(actor, options, user, item);
     if (actor.isToken) return;
