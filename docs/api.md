@@ -531,8 +531,12 @@ Précisions de l'implémentation (#6) :
 - `injury.state` suit le geste de qui clique (décision de l'humain du 2026-12-25) : en auto, ou par `rules.run`, elle se
   joue chez ce client quand il a des droits sur le personnage, qui écrit et lance le dé, même sans MJ actif. L'annonce
   reste chez le MJ actif. Sans ces droits, elle est transmise comme les autres.
-- `rules.run` joue la règle chez le MJ actif, quel que soit son mode ; appelé ailleurs, il lui est transmis. Sans MJ
-  actif : `null`. Une règle qui n'a plus lieu d'être (l'état est déjà parti) n'annonce rien et rend `null`.
+- `rules.run` joue la règle chez le MJ actif, quel que soit son mode ; appelé ailleurs, il lui est transmis. Une règle qui n'a plus lieu d'être (l'état est déjà parti) n'annonce rien et rend `null`.
+- **Sans MJ actif** (#39), une règle se joue chez qui fait le geste, s'il a des droits sur le personnage : usage d'une action,
+  déplacement du jeton, `rules.run`. Un seul client écrit, même quand plusieurs joueurs possèdent le personnage. Sans ces
+  droits : rien, et `rules.run` rend `null`. Une action n'agit alors que sur les cibles que ce joueur possède ; les autres
+  sont laissées. Restent au MJ actif : les étapes de tour (§ 5), les suites d'un repos, la santé à 0 et la vision de
+  Disoriented. L'annonce `rule` n'est faite chez personne ; `rules.run` rend l'événement à qui l'appelle.
 - Une règle en auto qui ne peut pas agir seule (Afflicted sans montant lisible) est annoncée `due`, avec `mode: 'auto'`.
 - Les règles d'un même personnage passent l'une après l'autre.
 - Un réglage du monde à choix accompagne une règle quand « manuel ou auto » ne suffit pas, sous elle dans la fenêtre
@@ -674,7 +678,7 @@ Précisions de l'implémentation des actions (#10) :
 Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
 n'est pas déclaré comme condition complète du système (l'immunité n'y servirait à rien). Son effet porte lui-même
 « désavantage à qui l'attaque ». Ses fins restent celles d'aujourd'hui : déplacement, attaque, fin de la rencontre (règle `braced.end`). En V13 comme en
-V14, le déplacement d'un jeton est vu par le MJ actif et l'attaque par qui utilise l'action.
+V14, le déplacement d'un jeton est vu par le MJ actif (sans lui, par qui l'a déplacé) et l'attaque par qui utilise l'action.
 
 ### Postures : fin et prise
 

@@ -23,7 +23,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     ],
     modules: ALWAYS,
     mj: WORLD.gm,
-    joueurs: [WORLD.player],
+    joueurs: [WORLD.player, WORLD.second],
     preparer: async (page) => {
       if (encounters) await checkVersion(page, ENCOUNTERS, encounters.version);
       await setModules([page], []);

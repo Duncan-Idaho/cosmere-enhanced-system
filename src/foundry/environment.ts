@@ -95,6 +95,15 @@ export function actorOf(ref: Ref): ActorDocument {
   return actor;
 }
 
+/**
+ * Ce client est-il celui qui écrit la suite d'un changement vu de tous ? Le MJ actif ; sans lui, `user`, qui a fait le
+ * changement : un seul client, même quand plusieurs joueurs possèdent le personnage.
+ */
+export function writesAfter(user: string): boolean {
+  const gm = game.users!.activeGM;
+  return gm ? gm.isSelf : user === game.user!.id;
+}
+
 export function logError(context: string, error: unknown): void {
   console.error(`${MODULE_ID} | ${context}`, error);
 }

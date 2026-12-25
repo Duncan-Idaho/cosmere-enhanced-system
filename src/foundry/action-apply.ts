@@ -1,5 +1,6 @@
 // Le traitement général de `action.use` (docs/api.md, § 7) : les états retirés et les effets posés, d'après ce que rend
-// `catalog.find`. La demande est faite chez qui utilise l'action ; elle est jouée chez le MJ actif.
+// `catalog.find`. La demande est faite chez qui utilise l'action ; elle est jouée chez le MJ actif, ou
+// sans lui chez qui utilise l'action, sur les seuls personnages où il a des droits.
 import type {
   ActionRule,
   EffectTemplate,
@@ -259,7 +260,9 @@ function recipientsOf(where: 'self' | 'targets', actor: ActorDocument, targets: 
   if (where === 'self') return [actor];
   return targets.flatMap((uuid) => {
     try {
-      return [actorOf(uuid)];
+      const target = actorOf(uuid);
+      // Sans MJ actif, un joueur ne peut pas écrire sur la cible d'un autre.
+      return target.isOwner ? [target] : [];
     } catch (error) {
       logError('action use', error);
       return [];
