@@ -450,11 +450,16 @@ D'où viennent les étapes :
 
 Précisions de l'implémentation (#6) :
 
-- Les règles du socle, dans l'ordre. Début de rencontre : fin des effets dont la durée nomme `combatStart`, puis
-  investiture d'Empowered. Début de tour : fin des effets à `turnStart` (le malus de vitesse d'après s'être relevé), relevé
-  des Surprised que le personnage porte, investiture d'Empowered. Fin de tour : fin de Surprised, dégâts d'Afflicted,
-  fin des effets à `turnEnd`. Ce qu'une règle déclenche à son tour (des dégâts qui font tomber à 0) est réglé avant
-  l'annonce `turn` : à la fin du tour annoncée, le personnage est déjà Unconscious.
+- Les règles du socle, dans l'ordre. Début de rencontre : Surprised d'une blessure (au choix « début de combat »), fin
+  des effets dont la durée nomme `combatStart`, investiture d'Empowered. Début de tour : fin des effets à `turnStart`
+  (le malus de vitesse d'après s'être relevé), relevé des Surprised que le personnage porte, investiture d'Empowered.
+  Fin de tour : fin de Surprised (celui d'une blessure compris, avec un suivi des tours), dégâts d'Afflicted, fin des
+  effets à `turnEnd`. Fin de round : Surprised d'une blessure, fin des effets à `roundEnd`. Fin de rencontre :
+  Surprised d'une blessure, fin des effets à `combatEnd`, fin de Braced, fin de la posture (#25). Ce qu'une règle
+  déclenche à son tour (des dégâts qui font tomber à 0) est réglé avant l'annonce `turn` : à la fin du tour annoncée, le
+  personnage est déjà Unconscious ; à l'annonce `combatEnd`, Braced et la posture sont finis.
+- Une rencontre supprimée sans avoir été lancée n'a ni étape ni annonce `turn` ; Braced, la posture et le Surprised
+  d'une blessure y finissent quand même.
 - La fin de tour d'un personnage inconscient n'a pas de règle : l'annonce `turn` (`turnEnd`, avec `actor`, `token` et
   `combatant`) suffit au rappel du module de cartes.
 - Un travail inscrit qui ne finit pas est abandonné après 30 s, avec une erreur en console : la file continue.
