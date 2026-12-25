@@ -21,6 +21,7 @@ import { registerLifeUse } from './foundry/life-use';
 import { registerRequirements } from './foundry/requirements';
 import { registerBracedEnd } from './foundry/braced-end';
 import { registerStanceEnd } from './foundry/stance-end';
+import { registerSheet } from './sheet';
 import { registerMenu } from './settings/menu';
 import { AUTOMATION_KEY, registerSettings } from './settings/settings';
 
@@ -60,6 +61,9 @@ Hooks.once('init', () => {
   const api = createApi(module.version);
   module.api = api;
   hooks().callAll(`${MODULE_ID}.init`, api);
+
+  // En dernier : rien des règles n'en dépend.
+  registerSheet();
 });
 
 Hooks.once('ready', () => {

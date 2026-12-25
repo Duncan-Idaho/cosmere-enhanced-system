@@ -252,6 +252,31 @@
       "Hint": "Adds Stand Up, Regain Consciousness and Treat (Medicine) to every character and adversary that lacks them.",
       "Content": "<p>Add Stand Up, Regain Consciousness and Treat (Medicine) to every character and adversary of this world that lacks them? You can do it later from the module’s settings.</p>",
       "Done": "Actions added to {count} characters and adversaries."
+    },
+    "Sheet": {
+      "Setting": {
+        "Name": "Additions to the system sheet",
+        "Hint": "On the sheet and the token palette: clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, unavailable actions are greyed out, a modified speed is marked and the speed window starts from the speed without conditions. With the Stormlight Handbook, a button makes the Shardblade injury roll."
+      },
+      "PlainSpeed": "Without conditions or effects: {value}",
+      "Value": {
+        "Title": "{condition}: {actor}",
+        "Current": "Current",
+        "Damage": "Damage",
+        "DamageType": "Damage type",
+        "Amount": "Amount",
+        "Attribute": "Attribute",
+        "Power": "Power",
+        "Add": "Add",
+        "Remove": "Remove checked",
+        "Cancel": "Cancel",
+        "Invalid": "Enter a valid value (damage such as 1d4, 2d6+1 or 3)."
+      },
+      "Shardblade": {
+        "Roll": "Injury roll (Shardblade)",
+        "NoTable": "The Shardblade injury table of the Stormlight Handbook was not found.",
+        "Failed": "The Shardblade injury roll failed (see the console)."
+      }
     }
   }
 }

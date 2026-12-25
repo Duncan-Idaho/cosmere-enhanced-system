@@ -131,6 +131,9 @@ Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, ta
   système ne se modifie pas : « étendre » veut dire ajouter nos actions quand son pack est glissé.
 - **Fiche** : elle liste toutes les actions que l'acteur possède, sans condition d'affichage
   (`src/system/applications/actor/components/actions-list.ts`) ; `cosmere-rpg.preUseItem` peut refuser un usage.
+- **Fenêtre « vitesse » de la fiche** : elle travaille sur la donnée préparée de l'acteur et l'enregistre en entier, bonus des
+  effets compris (`src/system/applications/actor/dialogs/configure-movement-rate.ts`).
+- **Clic droit dans une fenêtre de Foundry** (essayé) : reçu par `contextmenu` en V13, par `auxclick` en V14.
 - **Vitesse** : `system.movement.<mode>.rate` a `derived` (tiré de Speed, calculé **après** les effets), `override`,
   `useOverride` et `bonus` ; sa valeur est la base plus le bonus (`src/system/data/fields/derived-value-field.ts`,
   `prepareDerivedData` de `src/system/documents/actor.ts`). Un effet peut donc ajouter ou retirer des pieds (−5 après
@@ -214,7 +217,9 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
   et vérifiée (`E2E_ENCOUNTERS_MODULE=<dossier>` ou `upstream` pour une autre) ; sans étiquette, le module est seul.
 - L'étiquette `@rule` active `rule-module/` (`ces-banc-regle`), qui enregistre un type d'action et un type d'événement de
   règle d'objet.
+- L'étiquette `@handbook` active le Stormlight Handbook que le service fournit (table des blessures de Shardblade) ; rien
+  de son contenu n'est recopié.
 - `dependencies.spec.ts` ne touche pas au module : il vérifie ce que Foundry, le système et Advanced Encounters font et
   sur quoi l'API est bâtie. Un échec y annonce un changement d'une dépendance.
 - Deux générations : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`, **l'une après
-  l'autre** tant que `.cache/` n'a pas la release d'Advanced Encounters (les deux téléchargements se gênent).
+  l'autre** : les deux instances partagent `dist/`, et le compendium ne s'ouvre que dans une à la fois.

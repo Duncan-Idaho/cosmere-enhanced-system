@@ -7,7 +7,7 @@ import { config, hooks, translate } from './environment';
 import { summarize } from './read';
 import type { ActorDocument, ItemDocument } from './types';
 
-const statusName = (id: string) =>
+export const statusName = (id: string) =>
   translate([...config().statusEffects].find((status) => status.id === id)?.name ?? id);
 
 const skillName = (id: string) => {

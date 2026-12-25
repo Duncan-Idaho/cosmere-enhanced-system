@@ -24,6 +24,7 @@
     ]
   },
   "esmodules": ["cosmere-enhanced-system.js"],
+  "styles": ["styles/sheet.css"],
   "packs": [
     {
       "name": "actions",

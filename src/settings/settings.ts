@@ -7,11 +7,13 @@ const AUTOMATION = 'automation';
 /** La clé du document de réglage, telle que les hooks la donnent. */
 export const AUTOMATION_KEY = `${MODULE_ID}.${AUTOMATION}`;
 const FORMAT = 'formatVersion';
+export const SHEET = 'sheet';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-enhanced-system.automation': object;
     'cosmere-enhanced-system.formatVersion': number;
+    'cosmere-enhanced-system.sheet': boolean;
   }
 }
 
@@ -30,6 +32,9 @@ export function registerSettings(): void {
     default: 0,
   });
 }
+
+/** Les greffes sur la fiche du système sont-elles permises ? */
+export const sheetEnabled = (): boolean => game.settings!.get(MODULE_ID, SHEET);
 
 export const automation = (): AutomationSetting =>
   normalize(game.settings!.get(MODULE_ID, AUTOMATION));

@@ -1,0 +1,24 @@
+/* Les greffes sur la fiche du système (src/sheet/). */
+.ces-unusable > .details {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.ces-modified .value {
+  color: var(--cosmere-color-highlight);
+}
+
+.ces-modified .unit {
+  position: relative;
+}
+
+.ces-modified .ces-modified-icon {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 0.2em);
+  font-size: 0.75em;
+}
+
+.ces-shardblade {
+  margin: 0 0.25em;
+}

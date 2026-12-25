@@ -17,7 +17,13 @@ import type {
   TokenDocument,
 } from './foundry/types';
 import { type ChoiceValue, isChoice, setChoice } from './settings/choices';
-import { automation, formatVersion, setAutomation, setFormatVersion } from './settings/settings';
+import {
+  automation,
+  formatVersion,
+  setAutomation,
+  setFormatVersion,
+  SHEET,
+} from './settings/settings';
 
 const CARDS = 'cosmere-advanced-cards';
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -108,6 +114,12 @@ export const surprisedAtCombat = (world: OldWorld): boolean =>
 /** Le module de cartes lisait Afflicted dans le texte d'un pouvoir, pour un bouton (`afflictedButton`, actif d'origine). */
 export const readsText = (world: OldWorld): boolean =>
   world.active(CARDS) && world.stored(`${CARDS}.afflictedButton`) !== false;
+
+/** Le module de cartes avait un réglage par greffe de la fiche ; le socle n'en a qu'un : coupé si les deux l'étaient. */
+export const sheetOff = (world: OldWorld): boolean =>
+  world.active(CARDS) &&
+  world.stored(`${CARDS}.valuedConditions`) === false &&
+  world.stored(`${CARDS}.shardbladeInjury`) === false;
 
 /** Les actions d'un module d'origine, devenues celles du socle (`system.id`). */
 const ACTION_IDS: Record<string, string> = {
@@ -375,6 +387,10 @@ const STEPS: Record<number, () => Promise<void>> = {
     if (takeover(world)['action.use'] === 'auto') await setChoice('catalogApply', 'announce');
     await convertActions();
     await convertPenalties();
+  },
+  // Les greffes sur la fiche (#11).
+  8: async () => {
+    if (sheetOff(oldWorld())) await game.settings!.set(MODULE_ID, SHEET, false);
   },
 };
 

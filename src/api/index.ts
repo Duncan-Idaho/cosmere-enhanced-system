@@ -1,14 +1,12 @@
 // L'API publique (docs/api.md).
-import { usableByRequirements } from '../foundry/requirements';
 import type { ItemDocument } from '../foundry/types';
-import { fingerprint } from '../catalog/fingerprint';
+import { usable } from '../foundry/usable';
 import { MODULE_ID } from '../constants';
-import { computeUsable } from '../data/compute';
 import { catalogApi } from '../foundry/catalog';
-import { actorOf, resolve, translate } from '../foundry/environment';
+import { actorOf, resolve } from '../foundry/environment';
 import { positions } from '../foundry/positions';
 import { actorData } from '../foundry/prepare';
-import { appliedEffects, listStates, summarize } from '../foundry/read';
+import { listStates, summarize } from '../foundry/read';
 import { rolls } from '../foundry/rolls';
 import { stanceOf } from '../foundry/stance';
 import { turnsApi } from '../foundry/turns';
@@ -48,12 +46,6 @@ export function createApi(version: string): CosmereEnhancedSystemApi {
     positions: Object.freeze(positions),
     stance: (ref: Ref) => stanceOf(actorOf(ref)),
     data: (ref: Ref): ActorData => actorData(actorOf(ref)),
-    usable(ref: Ref, item: Ref) {
-      const found = resolve(item) as ItemDocument | null;
-      const id = found?.system?.id;
-      const actor = actorOf(ref);
-      const states = computeUsable(appliedEffects(actor), id ? fingerprint(id) : null, translate);
-      return states.allowed && found ? usableByRequirements(actor, found) : states;
-    },
+    usable: (ref: Ref, item: Ref) => usable(actorOf(ref), resolve(item) as ItemDocument | null),
   });
 }
