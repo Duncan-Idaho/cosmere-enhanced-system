@@ -133,7 +133,7 @@ for (const instance of ces.states.get(actor, 'afflicted').instances) {
 
 const removed = await ces.states.remove(actor, 'afflicted');
 if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.undo);
-return ces.states.has(actor, 'afflicted');
+await ces.states.remove(actor, 'afflicted'); // the condition is back: remove it again
 ```
 
 ### Ask what conditions change
