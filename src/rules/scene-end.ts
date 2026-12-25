@@ -1,8 +1,8 @@
 // Fin de scène : les états qu'elle lève, sans Foundry.
 import type { StatusId } from '../api/types';
 
-/** Les états de scène : ils finissent avec elle, quelle que soit leur durée. */
-export const SCENE_STATES: readonly StatusId[] = ['empowered', 'determined', 'focused'];
+/** Les états que les règles lient à la scène : ils finissent avec elle, quelle que soit leur durée. */
+export const SCENE_STATES: readonly StatusId[] = ['empowered'];
 
 const isScene = (status: string) => (SCENE_STATES as readonly string[]).includes(status);
 

@@ -11,11 +11,12 @@ describe('fin de scène', () => {
     const lifted = liftSceneStates([
       effect('a', 'empowered'),
       effect('b', 'determined', 'focused'),
-      effect('c', 'focused', 'prone'),
+      effect('c', 'empowered', 'prone'),
       effect('d', 'prone'),
       effect('e'),
     ]);
-    expect(lifted).toEqual({ delete: ['a', 'b'], update: [{ _id: 'c', statuses: ['prone'] }] });
+    // Determined et Focused ne sont pas liés à la scène : seule une durée les y fait finir.
+    expect(lifted).toEqual({ delete: ['a'], update: [{ _id: 'c', statuses: ['prone'] }] });
   });
 
   it('est un événement qui finit une durée', () => {

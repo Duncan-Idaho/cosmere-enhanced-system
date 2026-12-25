@@ -1,5 +1,5 @@
-// La fin de scène : un geste du MJ (`scene.end`, et son bouton dans les outils de jeton). Elle lève Empowered,
-// Determined et Focused, et fait finir les effets dont la durée nomme `sceneEnd`. L'effet d'un objet n'est jamais
+// La fin de scène : un geste du MJ (`scene.end`, et son bouton dans les outils de jeton). Elle lève Empowered
+// et fait finir les effets dont la durée nomme `sceneEnd`. L'effet d'un objet n'est jamais
 // touché : seuls les effets posés sur le personnage sont lus.
 import type { Reason, Ref, SceneApi, StateChange } from '../api/types';
 import { MODULE_ID } from '../constants';
@@ -46,9 +46,12 @@ async function end(targets?: Ref[]): Promise<StateChange[] | null> {
   const reason: Reason = { rule: 'scene.end', label: translate('CES.Scene.Ended') };
   const changes: StateChange[] = [];
   // Par UUID : plusieurs jetons liés désignent le même personnage.
-  for (const actor of new Map(actors.map((actor) => [actor.uuid, actor])).values()) {
+  const unique = new Map(actors.map((actor) => [actor.uuid, actor]));
+  for (const actor of unique.values()) {
     changes.push(...(await lift(actor, reason)));
   }
+  // Annoncée même quand rien n'est levé : un module peut avoir ses propres règles de fin de scène.
+  hooks().callAll(`${MODULE_ID}.sceneEnd`, { actors: [...unique.keys()], changes });
   return changes;
 }
 

@@ -46,8 +46,8 @@
       "attendu": "Coché par défaut, même tout en manuel : cela vous convient"
     },
     {
-      "geste": "Avec le bouton « End the scene » des outils de jeton, après avoir posé Focused sur « Héros »",
-      "attendu": "Focused est retiré, sans demande de confirmation"
+      "geste": "Avec le bouton « End the scene » des outils de jeton, après avoir posé Empowered et Focused sur « Héros »",
+      "attendu": "Empowered est retiré, Focused reste, sans demande de confirmation"
     },
     {
       "geste": "Lire : le dé de la table d'effets d'une blessure est lancé par le MJ, et non par qui a cliqué",

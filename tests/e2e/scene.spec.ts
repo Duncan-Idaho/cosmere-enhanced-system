@@ -70,6 +70,14 @@ const listen = (page: Page) =>
     g.__hook = Hooks.on(`${id}.stateChange`, (change: any) => g.__heard.push(change));
   }, MODULE_ID);
 
+/** Les annonces de fin de scène entendues chez ce client. */
+const listenEnd = (page: Page) =>
+  page.evaluate((id) => {
+    const g = globalThis as any;
+    g.__ends = [];
+    Hooks.once(`${id}.sceneEnd`, (event: any) => g.__ends.push(event));
+  }, MODULE_ID);
+
 test.afterEach(async ({ gm, player }) => {
   for (const { page } of [gm, player]) {
     await page.evaluate((id) => {
@@ -81,6 +89,8 @@ test.afterEach(async ({ gm, player }) => {
 });
 
 const UNTOUCHED = ['determined', 'empowered', 'enhanced', 'focused', 'prone'];
+/** Ce qui reste d'eux après la fin de scène. */
+const LEFT = ['determined', 'focused', 'prone'];
 
 test('le MJ voit le bouton, le joueur non, et ne peut pas mettre fin à la scène', async ({
   gm,
@@ -112,14 +122,15 @@ test('sans sélection : la scène active et les personnages des joueurs, chaque 
   await settled(gm.page, player.page);
   const messages = await gm.page.evaluate(() => game.messages.size as number);
   await listen(player.page);
+  await listenEnd(gm.page);
 
   await button(gm.page).click();
-  await expect.poll(() => statuses(gm.page, names.away)).toEqual(['prone']);
+  await expect.poll(() => statuses(gm.page, names.away)).toEqual(LEFT);
   await settled(gm.page, player.page);
 
   // L'objet garde son Focused ; l'adversaire sans jeton n'est pas visé.
-  expect(await statuses(gm.page, WORLD.character)).toEqual(['focused', 'prone']);
-  expect(await statuses(gm.page, WORLD.adversary)).toEqual(['prone']);
+  expect(await statuses(gm.page, WORLD.character)).toEqual([...LEFT, 'focused'].sort());
+  expect(await statuses(gm.page, WORLD.adversary)).toEqual(LEFT);
   expect(await statuses(gm.page, names.other)).toEqual(UNTOUCHED);
   expect(await gm.page.evaluate(() => game.messages.size as number)).toBe(messages);
 
@@ -131,22 +142,34 @@ test('sans sélection : la scène active et les personnages des joueurs, chaque 
         .sort(),
     names.away,
   );
-  expect(heard).toEqual(
-    ['determined', 'empowered', 'enhanced', 'focused'].map((status) => `${status} scene.end`),
+  expect(heard).toEqual(['empowered', 'enhanced'].map((status) => `${status} scene.end`));
+
+  // Annoncée aux modules, avec les personnages visés et ce qui a été levé.
+  const announced = await gm.page.evaluate(() =>
+    (globalThis as any).__ends.map((event: any) => ({
+      actors: event.actors.map((uuid: string) => (fromUuidSync(uuid) as any).name),
+      lifted: event.changes.length > 0,
+    })),
   );
+  expect(announced).toEqual([{ actors: expect.arrayContaining([names.away]), lifted: true }]);
+
+  // Même quand il n'y a plus rien à lever : d'autres règles que les états peuvent en dépendre.
+  await listenEnd(gm.page);
+  await gm.page.evaluate((id) => game.modules.get(id).api.scene.end(), MODULE_ID);
+  expect(await gm.page.evaluate(() => (globalThis as any).__ends[0].changes)).toEqual([]);
 
   // Un état de scène retiré peut être remis.
   await gm.page.evaluate(
     async ({ id, name }) => {
       const actor = game.actors.getName(name);
       const api = game.modules.get(id).api;
-      await api.states.apply(actor, 'determined');
+      await api.states.apply(actor, 'empowered');
       const [change] = await api.scene.end([actor]);
       await api.states.restore(change.undo);
     },
     { id: MODULE_ID, name: names.away },
   );
-  expect(await statuses(gm.page, names.away)).toEqual(['determined', 'prone']);
+  expect(await statuses(gm.page, names.away)).toEqual([...LEFT, 'empowered'].sort());
 });
 
 test('avec une sélection : les jetons choisis seulement', async ({ gm, player }) => {
@@ -161,7 +184,7 @@ test('avec une sélection : les jetons choisis seulement', async ({ gm, player }
     .toEqual([WORLD.adversary]);
 
   await button(gm.page).click();
-  await expect.poll(() => statuses(gm.page, WORLD.adversary)).toEqual(['prone']);
+  await expect.poll(() => statuses(gm.page, WORLD.adversary)).toEqual(LEFT);
   await settled(gm.page, player.page);
   expect(await statuses(gm.page, names.away)).toEqual(UNTOUCHED);
   expect(await statuses(gm.page, WORLD.character)).toEqual([...UNTOUCHED, 'focused'].sort());

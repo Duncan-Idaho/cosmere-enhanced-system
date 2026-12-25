@@ -105,6 +105,8 @@ async function complete(request: RuleRequest) {
 
 export function registerInjury(): void {
   registerRule('injury.state', {
+    // Comme le module d'origine : tout se fait chez qui a cliqué sur la carte, qui lance donc le dé.
+    byClicker: true,
     applies(request) {
       const injury = injuryOf(request);
       return !!injury && ![...injury.effects].some((effect) => statusesOf(effect).length > 0);
