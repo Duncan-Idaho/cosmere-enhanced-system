@@ -2,6 +2,8 @@
 // anglais. Afflicted se lit avec son montant, même quand il est au choix du lanceur ; les autres états seulement dans
 // une phrase sans condition ni choix. Une lecture reste une supposition : à proposer, jamais à appliquer seule.
 import type { EffectTemplate, StateDuration, StatusId } from '../api/types';
+import { MODULE_ID } from '../constants';
+import { sha256 } from './fingerprint';
 
 /** Les valeurs de qui utilise le pouvoir. */
 export interface Resolver {
@@ -36,16 +38,26 @@ const SKILLS: Record<string, string> = {
   perception: 'prc',
   persuasion: 'prs',
   survival: 'sur',
-  adhesion: 'adh',
-  gravitation: 'grv',
-  illumination: 'ill',
-  transformation: 'trs',
-  transportation: 'trp',
-  cohesion: 'chs',
-  division: 'dvs',
-  abrasion: 'abr',
-  tension: 'tsn',
-  progression: 'prg',
+};
+/**
+ * Les compétences qu'un livre ajoute : leur nom ne s'écrit pas ici. Clé : début du SHA-256 de
+ * `cosmere-enhanced-system/skill:<nom en minuscules>`.
+ */
+const BOOK_SKILLS: Record<string, string> = {
+  db2334ac5c5c2c69: 'adh',
+  ee4f77c0ade016e0: 'grv',
+  '1d34f042355ef397': 'ill',
+  '3e47fe196128f349': 'trs',
+  '8a6fefee1ad4f741': 'trp',
+  '5cba64048ed03519': 'chs',
+  '88d91e590320e8d8': 'dvs',
+  '6b99becde415d746': 'abr',
+  '44d0e9fb61895691': 'tsn',
+  '3e9cb470d8f55585': 'prg',
+};
+const skillId = (name = ''): string => {
+  const lower = name.toLowerCase();
+  return SKILLS[lower] ?? BOOK_SKILLS[sha256(`${MODULE_ID}/skill:${lower}`).slice(0, 16)] ?? '';
 };
 const ATTRIBUTES: Record<string, string> = {
   strength: 'str',
@@ -93,7 +105,7 @@ function constant(text: string, resolver: Resolver): number | undefined {
   if (/^\d+$/.test(text)) return Number(text);
   const path = /^@(?:actor\.)?([\w.]+)$/.exec(text)?.[1];
   if (path) return resolver.data(path);
-  const skill = (name?: string) => resolver.skill(SKILLS[name?.toLowerCase() ?? ''] ?? '');
+  const skill = (name?: string) => resolver.skill(skillId(name));
   const rank = RANK.exec(text);
   if (rank) return skill(rank[1] ?? rank[2])?.rank;
   const mod = MOD.exec(text);

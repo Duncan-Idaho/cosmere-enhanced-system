@@ -381,7 +381,11 @@ async function seat(gm: Page, player: Page) {
         actorId: token.actorId,
       })),
     );
-    return combatants.map((combatant: any) => combatant.id as string);
+    // Foundry 14 ne les rend pas toujours dans l'ordre demandé.
+    return tokens.map(
+      (token: any) =>
+        combatants.find((combatant: any) => combatant.tokenId === token.id).id as string,
+    );
   }, WORLD);
   for (const page of [gm, player]) {
     await page.locator('#sidebar [data-tab="combat"]').first().click();
@@ -514,3 +518,28 @@ test(
     expect(await turns(player.page)).toEqual(['deleteCombat']);
   },
 );
+
+test('un réglage qu’aucun module ne déclare se lit typé dans le stockage du monde', async ({
+  gm,
+}) => {
+  // La reprise des anciens réglages lit ceux d'un module dont la nouvelle version ne les déclare plus.
+  const read = await gm.page.evaluate(async () => {
+    const keys = { flag: false, choice: 'combat' };
+    const created = [];
+    for (const [key, value] of Object.entries(keys)) {
+      created.push(
+        await (globalThis as any).Setting.create({
+          key: `module-d-essai.${key}`,
+          value: JSON.stringify(value),
+        }),
+      );
+    }
+    const storage = game.settings.storage.get('world');
+    const values = Object.keys(keys).map(
+      (key) => storage.getSetting(`module-d-essai.${key}`)?.value,
+    );
+    for (const setting of created) await setting.delete();
+    return [...values, storage.getSetting('module-d-essai.absent')?.value ?? null];
+  });
+  expect(read).toEqual([false, 'combat', null]);
+});
