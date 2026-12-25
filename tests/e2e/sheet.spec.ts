@@ -353,6 +353,28 @@ test('réglage coupé : la fiche et la palette du système, tels quels', async (
     await expect(dialog).toHaveCount(0);
     await page.evaluate(() => canvas.tokens.hud.close());
   }
+
+  // Greffes coupées, mais vitesse nette en auto : la fenêtre « vitesse » du système n'enregistre pas la vitesse réduite.
+  await gm.page.evaluate(async (name) => {
+    const rate = 'system.movement.walk.rate';
+    await game.actors
+      .getName(name)
+      .update({ [`${rate}.override`]: 30, [`${rate}.useOverride`]: true });
+  }, WORLD.character);
+  await speedRule(gm.page, 'auto');
+  await toggle(gm.page, 'slowed');
+  const sheet = await openSheet(gm.page);
+  const speed = sheet.locator('.derived-stat.movement .container');
+  await expect(speed.locator('.value')).toHaveText('15');
+  await expect(speed).not.toHaveClass(/ces-modified/);
+  await sheet.locator('[data-action="configure-movement-rate"]').click();
+  const rates = gm.page.locator('.configure-movement-rate');
+  await expect(rates.locator('input[name="walk.value"]')).toHaveValue('30');
+  await rates.locator('[data-action="update-movement"]').click();
+  await expect(rates).toHaveCount(0);
+  await settled(gm.page, player.page);
+  expect(await storedSpeed(gm.page)).toEqual({ override: 30, bonus: 0, value: 15 });
+  await closeSheet(gm.page);
 });
 
 test.describe('une greffe en erreur', () => {
