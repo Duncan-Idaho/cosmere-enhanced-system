@@ -4,6 +4,7 @@ export { MODULE_ID } from '../../src/constants';
 export const WORLD = {
   gm: 'Gamemaster',
   player: 'Joueur',
+  second: 'Second joueur',
   character: 'Personnage d’essai',
   adversary: 'Adversaire d’essai',
   ally: 'Allié d’essai',

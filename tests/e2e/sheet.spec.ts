@@ -383,11 +383,11 @@ test('en propriété limitée, la fiche ne dit ni ce qui change la vitesse ni po
 }) => {
   await speedRule(gm.page, 'auto');
   await toggle(gm.page, 'slowed');
-  await gm.page.evaluate(async (name) => {
-    const actor = game.actors.getName(name);
-    const user = game.users.find((user: any) => !user.isGM);
+  await gm.page.evaluate(async ({ character, player }) => {
+    const actor = game.actors.getName(character);
+    const user = game.users.getName(player);
     await actor.update({ [`ownership.${user.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED });
-  }, WORLD.character);
+  }, WORLD);
   await settled(gm.page, player.page);
   const sheet = await openSheet(player.page);
   await expect(sheet).toBeVisible();

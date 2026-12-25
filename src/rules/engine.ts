@@ -61,8 +61,9 @@ export interface RuleEngine {
   has(id: RuleId): boolean;
   /**
    * Une règle se déclenche : annoncée `due` en manuel (avec `label`, ce qui attend), jouée et annoncée `done` en auto.
-   * Chez un autre client que le MJ actif, la demande lui est transmise ; sans MJ actif, rien. Résolue une fois la règle
-   * réglée ; une erreur est écrite en console et rend `null`.
+   * Chez un autre client que le MJ actif, la demande lui est transmise ; sans MJ actif, elle est jouée ici si ce client a
+   * des droits sur le personnage, sinon rien. Un déclencheur vu de tous les clients ne doit donc appeler que chez un
+   * seul (`writesAfter`). Résolue une fois la règle réglée ; une erreur est écrite en console et rend `null`.
    */
   trigger(request: RuleRequest, label: string): Promise<RuleEvent | null>;
   /** Annonce `due` quel que soit le mode : ce que le socle ne peut ou ne doit pas faire seul. */
@@ -146,7 +147,9 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
   function dispatch(call: RuleCall): Promise<RuleEvent | null> {
     if (here(call)) return local(call);
     const gm = environment.activeGM();
-    if (gm === 'none') return Promise.resolve(null);
+    // Sans MJ actif, qui a des droits sur le personnage joue la règle lui-même.
+    if (gm === 'none')
+      return environment.owns(call.request.actor) ? local(call) : Promise.resolve(null);
     return gm === 'self' ? local(call) : environment.forward(call);
   }
 

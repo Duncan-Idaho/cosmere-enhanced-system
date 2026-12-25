@@ -77,8 +77,13 @@ turns all of them off.
 An action a condition forbids (an Unconscious character) is greyed out but can still be used. The world setting "Refuse
 actions forbidden by a condition" (**off by default**) refuses it with a warning.
 
-An active GM must be connected: automatic writes are made by the GM's client only. The exception is an injury, completed
-by whoever clicks its card, as they have rights on the character.
+Automatic writes are made by the active GM's client. The exception is an injury, completed by whoever clicks its card, as
+they have rights on the character.
+
+With no GM connected, players can still play the rules their own characters trigger: what an action does when used
+(Brace, a stance…), the end of Braced on an attack or a movement, and a return to life. An action then only affects the
+targets that player owns. Everything else waits for a GM: turns and durations, rests, falling to 0 health and coming back,
+and the vision of a Disoriented character.
 
 ## Automation levels
 

@@ -107,7 +107,7 @@ describe('moteur de règles', () => {
     expect(await engine.trigger(request(), 'x')).toMatchObject({ phase: 'due', mode: 'auto' });
   });
 
-  it('transmet au MJ actif, et ne fait rien sans lui', async () => {
+  it('transmet au MJ actif, et ne fait rien sans lui ni droits sur le personnage', async () => {
     const other = setup('auto', 'other');
     other.engine.register('surprised.turnEnd', { play: async () => ({ label: 'fait' }) });
     await other.engine.trigger(request(), 'à faire');
@@ -116,9 +116,24 @@ describe('moteur de règles', () => {
     expect(other.announced).toEqual([]);
     expect(await other.engine.receive({ type: 'run', request: request() })).toBeNull();
 
-    const none = setup('auto', 'none');
+    const none = setup('auto', 'none', false);
     expect(await none.engine.trigger(request(), 'à faire')).toBeNull();
+    expect(await none.engine.run(request())).toBeNull();
     expect(none.forwarded).toEqual([]);
+  });
+
+  it('sans MJ actif, joue la règle chez qui a des droits sur le personnage', async () => {
+    const auto = setup('auto', 'none');
+    auto.engine.register('surprised.turnEnd', { play: async () => ({ label: 'fait' }) });
+    expect(await auto.engine.trigger(request(), 'x')).toMatchObject({ phase: 'done' });
+    expect(auto.forwarded).toEqual([]);
+
+    const play = vi.fn(async () => ({ label: 'fait' }));
+    const manual = setup('manual', 'none');
+    manual.engine.register('surprised.turnEnd', { play });
+    expect(await manual.engine.trigger(request(), 'x')).toMatchObject({ phase: 'due' });
+    expect(play).not.toHaveBeenCalled();
+    expect(await manual.engine.run(request())).toMatchObject({ phase: 'done' });
   });
 
   it('fait passer les règles d’un même personnage l’une après l’autre, et attend la fin de toutes', async () => {

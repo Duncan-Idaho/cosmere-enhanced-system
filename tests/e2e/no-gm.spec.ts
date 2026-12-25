@@ -1,0 +1,284 @@
+// Sans MJ connecté : le MJ quitte vraiment le monde, et le joueur joue les règles d'état de son personnage. Un second
+// joueur, qui possède aussi le personnage, regarde : il ne doit rien écrire. Les objets sont fictifs ; seuls leurs
+// identifiants sont ceux du système.
+import type { Browser, Page } from '@playwright/test';
+import { expect, moduleErrors, test } from './fixtures';
+import { settled } from './foundry';
+import { attendrePret, connecter, quitter, type SessionBanc } from './kit/foundry.mjs';
+import { MODULE_ID, WORLD } from './world';
+
+const names = { id: MODULE_ID, ...WORLD };
+
+const activeGM = (page: Page) => page.evaluate(() => (game.users.activeGM?.name as string) ?? null);
+
+/** Le MJ part, le second joueur arrive ; à la fin, le MJ revient, pour la remise à zéro. */
+async function withoutGM(
+  { browser, gm, player }: { browser: Browser; gm: SessionBanc; player: SessionBanc },
+  play: (second: Page) => Promise<void>,
+): Promise<void> {
+  await gm.page.evaluate(async ({ character, second }) => {
+    const user = game.users.getName(second);
+    await game.actors
+      .getName(character)
+      .update({ [`ownership.${user.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+  }, names);
+  await settled(gm.page, player.page);
+  let second: SessionBanc | undefined;
+  try {
+    second = await connecter(browser, process.env.FOUNDRY_BANCS_INSTANCE!, WORLD.second, {
+      canvas: true,
+    });
+    await second.page.waitForFunction(() => canvas.ready === true);
+    await gm.page.goto('about:blank');
+    for (const page of [player.page, second.page]) {
+      await expect.poll(() => activeGM(page)).toBeNull();
+      await listen(page);
+    }
+    await play(second.page);
+    expect(moduleErrors(second.erreurs)).toEqual([]);
+  } finally {
+    await quitter(second);
+    await gm.page.goto(new URL('/game', process.env.FOUNDRY_BANCS_INSTANCE!).href);
+    await attendrePret(gm.page);
+    await gm.page.waitForFunction(() => canvas.ready === true);
+    await expect.poll(() => activeGM(player.page)).toBe(WORLD.gm);
+    await player.page.evaluate((id) => {
+      const g = globalThis as any;
+      Hooks.off(`${id}.stateChange`, g.__noGM);
+      delete g.__noGM;
+    }, MODULE_ID);
+  }
+}
+
+/** Relève les changements d'état vus dans cette page : une seconde écriture y serait. */
+const listen = (page: Page) =>
+  page.evaluate((id) => {
+    const g = globalThis as any;
+    g.__changes = [];
+    g.__noGM = Hooks.on(`${id}.stateChange`, (change: any) =>
+      g.__changes.push(
+        `${change.change} ${change.status} ${change.reason.rule} ${game.users.get(change.user).name}`,
+      ),
+    );
+  }, MODULE_ID);
+
+const changes = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (globalThis as any).__changes.splice(0));
+
+const read = (page: Page, name: string = WORLD.character) =>
+  page.evaluate(
+    ({ id, name }) => {
+      const { api } = game.modules.get(id);
+      const actor = game.actors.getName(name);
+      const states = api.states.list(actor).filter((state: any) => state.active);
+      return {
+        states: states.map((state: any) => state.status as string).sort(),
+        stance: api.stance(actor) as string | null,
+      };
+    },
+    { id: MODULE_ID, name },
+  );
+
+const automate = (gm: Page) =>
+  gm.evaluate(
+    (id) => game.settings.set(id, 'automation', { default: 'auto', rules: {} }),
+    MODULE_ID,
+  );
+
+/** Le joueur utilise une action depuis sa fiche, à la souris, puis la ferme. */
+async function use(page: Page, uuid: string) {
+  const sheetId = await page.evaluate(async (name) => {
+    const { sheet } = game.actors.getName(name);
+    await sheet.render(true);
+    return sheet.id as string;
+  }, WORLD.character);
+  const sheet = page.locator(`[id="${sheetId}"]`);
+  await sheet.locator('nav [data-tab="actions"]').first().click();
+  await sheet.locator(`[data-item-uuid="${uuid}"] [data-action="use-item"]`).first().click();
+  await settled(page);
+  await page.evaluate((name) => game.actors.getName(name).sheet.close(), WORLD.character);
+}
+
+/** Le joueur fait glisser son jeton d'une case. */
+async function step(page: Page) {
+  const position = () =>
+    page.evaluate((name) => canvas.scene.tokens.getName(name).y as number, WORLD.character);
+  const before = await position();
+  const { x, y, cell } = await page.evaluate((name) => {
+    const token = canvas.tokens.placeables.find((token: any) => token.name === name);
+    const point = canvas.clientCoordinatesFromCanvas(token.center);
+    return { x: point.x, y: point.y, cell: canvas.grid.size * canvas.stage.scale.y };
+  }, WORLD.character);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + cell, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(position).not.toBe(before);
+}
+
+test('sans MJ, le joueur pose Braced, le perd à l’attaque et au déplacement, et prend une posture', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await automate(gm.page);
+  const items = await gm.page.evaluate(async (name) => {
+    // Un joueur ne déplace pas son jeton dans un jeu en pause.
+    game.togglePause(false, { broadcast: true });
+    const actor = game.actors.getName(name);
+    const [brace] = await actor.createEmbeddedDocuments('Item', [
+      { name: 'Brace', type: 'action', system: { id: 'brace' } },
+    ]);
+    const [strike] = await actor.createEmbeddedDocuments('Item', [
+      {
+        name: 'Frappe d’essai',
+        type: 'action',
+        system: { id: 'frappe-essai', damage: { formula: '1d6', type: 'keen' } },
+      },
+    ]);
+    const [talent] = await actor.createEmbeddedDocuments('Item', [
+      {
+        name: 'Posture d’essai',
+        type: 'talent',
+        system: { id: 'flamestance', modality: 'stance' },
+      },
+    ]);
+    const [stance] = await talent.createEmbeddedDocuments('Item', [
+      { name: 'Prendre la posture d’essai', type: 'action', system: { id: 'flamestance' } },
+    ]);
+    return {
+      brace: brace.uuid as string,
+      strike: strike.uuid as string,
+      stance: stance.uuid as string,
+    };
+  }, WORLD.character);
+
+  await withoutGM({ browser, gm, player }, async (second) => {
+    const pages = [player.page, second];
+    const expectStates = async (states: string[], seen: string) => {
+      await expect.poll(async () => (await read(second)).states).toEqual(states);
+      await settled(...pages);
+      // Une seule écriture, par qui a fait le geste.
+      for (const page of pages) expect(await changes(page)).toEqual([seen]);
+    };
+    for (const gesture of [() => use(player.page, items.strike), () => step(player.page)]) {
+      await use(player.page, items.brace);
+      await expectStates(['braced'], `applied braced action.use ${WORLD.player}`);
+      await gesture();
+      await expectStates([], `removed braced braced.end ${WORLD.player}`);
+    }
+    await use(player.page, items.stance);
+    await expect.poll(async () => (await read(second)).stance).toBe('flamestance');
+  });
+});
+
+test('sans MJ, le joueur ramène son personnage à la vie, blessure mortelle et rencontre comprises', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await gm.page.evaluate(async ({ id, character }) => {
+    const actor = game.actors.getName(character);
+    const [injury] = await actor.createEmbeddedDocuments('Item', [
+      { type: 'injury', name: 'Blessure mortelle' },
+    ]);
+    await injury.createEmbeddedDocuments(
+      'ActiveEffect',
+      [
+        // Le système exige un identifiant d'un effet à un seul état.
+        { _id: foundry.utils.randomID(), name: 'Mort', statuses: ['dead'], transfer: true },
+      ],
+      { keepId: true },
+    );
+    await game.modules.get(id).api.states.apply(actor, 'dead');
+    const scene = game.scenes.active;
+    const combat = await Combat.create({ scene: scene.id });
+    await combat.createEmbeddedDocuments('Combatant', [
+      {
+        tokenId: scene.tokens.getName(character).id,
+        sceneId: scene.id,
+        actorId: actor.id,
+        defeated: true,
+      },
+    ]);
+  }, names);
+
+  await withoutGM({ browser, gm, player }, async (second) => {
+    expect((await read(second)).states).toEqual(['dead']);
+    // Le clic d'une carte, chez les deux joueurs : la seconde fois, plus rien à faire.
+    const run = (page: Page) =>
+      page.evaluate(
+        async ({ id, character }) =>
+          (
+            await game.modules.get(id).api.rules.run({
+              rule: 'life.return',
+              actor: game.actors.getName(character).uuid,
+              data: {},
+            })
+          )?.phase ?? null,
+        names,
+      );
+    expect(await run(player.page)).toBe('done');
+    await expect.poll(async () => (await read(second)).states).toEqual([]);
+    expect(await run(second)).toBeNull();
+    expect(
+      await second.evaluate(() => game.combats.contents[0].combatants.contents[0].defeated),
+    ).toBe(false);
+  });
+});
+
+test('sans MJ, une action agit sur les personnages du joueur, et laisse les autres cibles', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await automate(gm.page);
+  const uuid = await gm.page.evaluate(async ({ id, character }) => {
+    const [item] = await game.actors
+      .getName(character)
+      .createEmbeddedDocuments('Item', [
+        { name: 'Cri d’essai', type: 'action', system: { id: 'cri-essai' } },
+      ]);
+    await item.createEmbeddedDocuments(
+      'ActiveEffect',
+      [
+        {
+          _id: foundry.utils.randomID(),
+          name: 'Ralenti',
+          statuses: ['slowed'],
+          transfer: false,
+          flags: { [id]: { apply: { target: 'targets', on: 'use' } } },
+        },
+      ],
+      { keepId: true },
+    );
+    return item.uuid as string;
+  }, names);
+
+  await withoutGM({ browser, gm, player }, async (second) => {
+    await player.page.evaluate(({ ally, adversary }) => {
+      for (const name of [adversary, ally]) {
+        canvas.tokens.placeables
+          .find((token: any) => token.name === name)
+          .setTarget(true, { releaseOthers: false });
+      }
+    }, names);
+    await use(player.page, uuid);
+    await expect.poll(async () => (await read(second, WORLD.ally)).states).toEqual(['slowed']);
+    await settled(player.page, second);
+    expect((await read(second, WORLD.adversary)).states).toEqual([]);
+
+    // La règle d'un personnage qui n'est pas au joueur : rien, et pas d'erreur.
+    expect(
+      await player.page.evaluate(
+        ({ id, adversary }) =>
+          game.modules.get(id).api.rules.run({
+            rule: 'life.return',
+            actor: game.actors.getName(adversary).uuid,
+            data: {},
+          }),
+        names,
+      ),
+    ).toBeNull();
+  });
+});
