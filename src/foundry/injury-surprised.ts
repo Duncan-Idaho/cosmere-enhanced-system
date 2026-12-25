@@ -7,6 +7,7 @@ import { choice } from '../settings/choices';
 import { automation, formatVersion } from '../settings/settings';
 import { collectChanges } from './announce';
 import { hooks, logError, translate } from './environment';
+import { onJoin, type StepContext } from './turns';
 import type { ActorDocument, EffectDocument, ItemDocument, TokenDocument } from './types';
 
 type Carrier = Pick<ActorDocument, 'uuid'> & {
@@ -15,14 +16,7 @@ type Carrier = Pick<ActorDocument, 'uuid'> & {
 
 interface Combat {
   started: boolean;
-  combatants: Iterable<{ actor: Carrier | null }> & {
-    get(id: string): { actor: Carrier | null } | undefined;
-  };
-}
-
-interface Turn {
-  round: number | null;
-  combatantId: string | null;
+  combatants: Iterable<{ actor: Carrier | null }>;
 }
 
 interface World {
@@ -66,10 +60,11 @@ async function setSurprised(actors: Iterable<Carrier | null>, active: boolean): 
 
 /** Une écriture à la fois : une fin de tour ne double pas le début de la rencontre. */
 let queue: Promise<void> = Promise.resolve();
-const run = (actors: Iterable<Carrier | null>, active: boolean) => {
+const run = (actors: Iterable<Carrier | null>, active: boolean): Promise<void> => {
   queue = queue
     .then(() => setSurprised(actors, active))
     .catch((error: unknown) => logError('Surprised of an injury', error));
+  return queue;
 };
 
 /** Le choix a changé : les blessures déjà là le suivent. Pas pendant la migration, qui reprend un monde déjà réglé. */
@@ -81,31 +76,41 @@ function followChoice(): void {
       .filter(({ actorLink }) => !actorLink)
       .map(({ actor }) => actor as unknown as Carrier | null),
   );
-  run([...actors, ...unlinked], !atCombat());
+  void run([...actors, ...unlinked], !atCombat());
+}
+
+/** La règle agit-elle sur les rencontres ? */
+const active = () => atCombat() && acts();
+
+type InCombat = Pick<StepContext, 'combat'>;
+const fightersOf = ({ combat }: InCombat) => fighters(combat as unknown as Combat);
+
+/** Début de rencontre : les blessures des combattants s'activent. */
+export async function surpriseInjured(context: InCombat): Promise<void> {
+  if (active()) await run(fightersOf(context), true);
+}
+
+/**
+ * La fin du tour d'un personnage, quand les tours sont suivis. Avec le système seul, un tour ne finit que quand le
+ * suivant commence : la règle attend la fin du round.
+ */
+export async function restInjuredAtTurnEnd({ actor, tracked }: StepContext): Promise<void> {
+  if (active() && tracked) await run([actor as unknown as Carrier | null], false);
+}
+
+/** Fin de round ou de rencontre : tous les combattants. */
+export async function restInjured(context: InCombat): Promise<void> {
+  if (active()) await run(fightersOf(context), false);
 }
 
 export function registerInjurySurprised(): void {
-  const active = () => atCombat() && acts();
   const { on } = hooks();
   for (const hook of ['createSetting', 'updateSetting']) {
     on(hook, ({ key }: { key: string }) => {
       if (key === `${MODULE_ID}.injurySurprised`) followChoice();
     });
   }
-  on('combatStart', (combat: Combat) => {
-    if (active()) run(fighters(combat), true);
-  });
-  on('createCombatant', ({ actor }: { actor: Carrier | null }) => {
-    if (active()) run([actor], true);
-  });
-  // La fin du tour, ou du premier round quand les tours ne sont pas suivis.
-  on('combatTurnChange', (combat: Combat, prior: Turn, current: Turn) => {
-    if (!active() || !prior.round) return;
-    if ((current.round ?? 0) > prior.round) return run(fighters(combat), false);
-    if (!prior.combatantId || prior.combatantId === current.combatantId) return;
-    run([combat.combatants.get(prior.combatantId)?.actor ?? null], false);
-  });
-  on('deleteCombat', (combat: Combat) => {
-    if (active()) run(fighters(combat), false);
+  onJoin(({ actor }) => {
+    if (active()) void run([actor as unknown as Carrier | null], true);
   });
 }

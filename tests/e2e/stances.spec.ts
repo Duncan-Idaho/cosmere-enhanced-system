@@ -210,3 +210,44 @@ test('en auto, Braced finit au déplacement, à l’attaque et avec la rencontre
   // L'attaque produit la carte du système, et rien d'autre.
   await ends(() => useFromSheet(player.page, items.strike));
 });
+
+test('en auto, à la fin d’une rencontre lancée, les travaux et l’annonce voient Braced et la posture finis', async ({
+  gm,
+  player,
+}) => {
+  const pages = [gm.page, player.page];
+  await setRules(gm.page, 'auto');
+  await equip(gm.page);
+  await startCombat(gm.page);
+  await gm.page.evaluate(async () => game.combat.startCombat());
+  await brace(gm.page);
+  await setStance(gm.page);
+  await settled(...pages);
+  await gm.page.evaluate(({ id, character }) => {
+    const g = globalThis as any;
+    const api = game.modules.get(id).api;
+    const look = (from: string) => {
+      const actor = game.actors.getName(character);
+      g.__seen.push(`${from} ${actor.statuses.has('braced')} ${api.stance(actor)}`);
+    };
+    g.__seen = [];
+    g.__seenOff = api.turns.on('combatEnd', 'ces-banc.fin', () => look('travail'));
+    g.__seenHook = Hooks.on(`${id}.turn`, (event: any) => {
+      if (event.step === 'combatEnd') look('annonce');
+    });
+  }, names);
+
+  try {
+    await endCombat(gm.page);
+    await expect
+      .poll(() => gm.page.evaluate(() => (globalThis as any).__seen))
+      .toEqual(['travail false null', 'annonce false null']);
+    await settled(...pages);
+  } finally {
+    await gm.page.evaluate((id) => {
+      const g = globalThis as any;
+      g.__seenOff?.();
+      Hooks.off(`${id}.turn`, g.__seenHook);
+    }, MODULE_ID);
+  }
+});

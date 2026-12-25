@@ -5,6 +5,7 @@ import { expire } from './expiry';
 import { readDuration } from './read';
 import { isAttack } from './rolls';
 import { registerRule, trigger } from './rules';
+import type { StepContext } from './turns';
 import type { ActorDocument, ItemDocument, TokenDocument } from './types';
 import { write } from './write';
 
@@ -20,9 +21,9 @@ const expiring = (actor: ActorDocument) =>
 const due = (actor: ActorDocument, end: End) =>
   braced(actor) || (end !== 'combatEnd' && expiring(actor));
 
-function end(actor: ActorDocument | null | undefined, event: End): void {
+async function end(actor: ActorDocument | null | undefined, event: End): Promise<void> {
   if (!actor || !due(actor, event)) return;
-  void trigger(
+  await trigger(
     { rule: 'braced.end', actor: actor.uuid, data: { event } },
     translate('CES.Events.BracedDue', { name: actor.name }),
   );
@@ -47,6 +48,12 @@ async function play({ actor: uuid, data }: RuleRequest) {
     : null;
 }
 
+/** La fin de la rencontre : une étape de la file (rules/turn.ts). */
+export async function endBracedWithCombat({ combat }: Pick<StepContext, 'combat'>): Promise<void> {
+  const actors = new Set([...combat.combatants].map(({ actor }) => actor));
+  await Promise.all([...actors].map((actor) => end(actor as ActorDocument | null, 'combatEnd')));
+}
+
 export function registerBracedEnd(): void {
   registerRule('braced.end', {
     applies: ({ actor, data }) => due(actorOf(actor), data.event as End),
@@ -56,15 +63,10 @@ export function registerBracedEnd(): void {
   // Le déplacement d'un jeton est vu par le MJ actif, qui écrit.
   on('updateToken', (token: TokenDocument, changes: Record<string, unknown>) => {
     if (!game.users!.activeGM?.isSelf) return;
-    if ('x' in changes || 'y' in changes || 'elevation' in changes) end(token.actor, 'move');
+    if ('x' in changes || 'y' in changes || 'elevation' in changes) void end(token.actor, 'move');
   });
   // L'usage n'est annoncé que chez qui utilise l'action : la demande va au MJ actif.
   on('cosmere-rpg.useItem', (item: ItemDocument & { actor?: ActorDocument | null }) => {
-    if (isAttack(item)) end(item.actor, 'attack');
-  });
-  on('deleteCombat', (combat: { combatants: Iterable<{ actor: ActorDocument | null }> }) => {
-    if (!game.users!.activeGM?.isSelf) return;
-    const actors = new Set([...combat.combatants].map(({ actor }) => actor));
-    for (const actor of actors) end(actor, 'combatEnd');
+    if (isAttack(item)) void end(item.actor, 'attack');
   });
 }

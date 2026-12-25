@@ -18,17 +18,35 @@ export interface StepContext {
   combat: CombatDocument;
   combatant: CombatantDocument | null;
   actor: ActorDocument | null;
+  /** Un suivi tient-il le tour ? Sinon (système seul), un tour ne finit que quand le suivant commence. */
+  tracked: boolean;
 }
 
 export type StepRule = (context: StepContext) => Promise<void>;
 
+/** Ce qu'une règle reçoit d'une rencontre supprimée sans avoir été lancée : elle n'a pas d'étape. */
+export type DiscardRule = (context: Pick<StepContext, 'combat'>) => Promise<void>;
+export type JoinRule = (combatant: CombatantDocument) => void;
+
 const stepRules = new Map<TurnStep, StepRule[]>();
+const discardRules: DiscardRule[] = [];
+const joinRules: JoinRule[] = [];
 const contexts = new WeakMap<TurnEvent, StepContext>();
 const trackers = new Map<string, Tracker>();
 
 /** Inscrit des règles du socle dans une étape : jouées dans l'ordre d'inscription, avant les travaux des modules. */
 export function onStep(step: TurnStep, ...rules: StepRule[]): void {
   stepRules.set(step, [...(stepRules.get(step) ?? []), ...rules]);
+}
+
+/** Inscrit des règles pour une rencontre supprimée sans avoir été lancée : hors file, sans annonce. */
+export function onDiscard(...rules: DiscardRule[]): void {
+  discardRules.push(...rules);
+}
+
+/** Inscrit une règle pour un combattant qui rejoint une rencontre, lancée ou non : ce n'est pas une étape. */
+export function onJoin(rule: JoinRule): void {
+  joinRules.push(rule);
 }
 
 const isActiveGM = () => game.users!.activeGM?.isSelf === true;
@@ -83,7 +101,8 @@ function build(combat: CombatDocument, { step, round, combatant: id, speed }: St
     speed: speed === undefined ? speedOf(combatant?.turnSpeed) : speed,
     boss: combatant?.isBoss === true,
   };
-  contexts.set(event, { event, combat, combatant, actor });
+  const tracked = trackers.get(combat.id)?.tracked() === true;
+  contexts.set(event, { event, combat, combatant, actor, tracked });
   return event;
 }
 
@@ -114,6 +133,9 @@ export function watchTurns(): void {
     for (const combat of game.combats as unknown as Iterable<CombatDocument>) trackerOf(combat);
   });
   on('createCombat', (combat: CombatDocument) => void trackerOf(combat));
+  on('createCombatant', (combatant: CombatantDocument) => {
+    for (const rule of joinRules) rule(combatant);
+  });
   on('updateCombat', (combat: CombatDocument) =>
     emit(combat, trackerOf(combat).combat(seenOf(combat))),
   );
@@ -132,8 +154,15 @@ export function watchTurns(): void {
     },
   );
   on('deleteCombat', (combat: CombatDocument) => {
-    emit(combat, trackerOf(combat).ended(seenOf(combat), combat.combatant?.id ?? null));
+    const steps = trackerOf(combat).ended(seenOf(combat), combat.combatant?.id ?? null);
+    emit(combat, steps);
     trackers.delete(combat.id);
+    if (steps.length || !isActiveGM()) return;
+    for (const rule of discardRules) {
+      void rule({ combat }).catch((error: unknown) =>
+        logError('rule of a discarded combat', error),
+      );
+    }
   });
 }
 
