@@ -528,6 +528,9 @@ Hooks.on('cosmere-enhanced-system.rule', (event) => {
 
 Précisions de l'implémentation (#6) :
 
+- `injury.state` suit le geste de qui clique (décision de l'humain du 2026-12-25) : en auto, ou par `rules.run`, elle se
+  joue chez ce client quand il a des droits sur le personnage, qui écrit et lance le dé, même sans MJ actif. L'annonce
+  reste chez le MJ actif. Sans ces droits, elle est transmise comme les autres.
 - `rules.run` joue la règle chez le MJ actif, quel que soit son mode ; appelé ailleurs, il lui est transmis. Sans MJ
   actif : `null`. Une règle qui n'a plus lieu d'être (l'état est déjà parti) n'annonce rien et rend `null`.
 - Une règle en auto qui ne peut pas agir seule (Afflicted sans montant lisible) est annoncée `due`, avec `mode: 'auto'`.

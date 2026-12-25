@@ -28,6 +28,11 @@ export interface Rule {
    * déclenchement et son tour dans la file, le personnage a pu changer. Absent : toujours.
    */
   applies?(request: RuleRequest): boolean;
+  /**
+   * La règle suit le geste de qui clique : jouée chez ce client quand il a des droits sur le personnage, avec ou sans
+   * MJ actif, et non transmise.
+   */
+  byClicker?: boolean;
   /** Joue la règle ; `null` : plus rien à faire, aucune annonce. */
   play(request: RuleRequest): Promise<RuleOutcome | null>;
 }
@@ -35,6 +40,8 @@ export interface Rule {
 export interface RuleEnvironment {
   /** Ce client est-il le MJ actif (`self`), y en a-t-il un autre (`other`), ou aucun (`none`) ? */
   activeGM(): 'self' | 'other' | 'none';
+  /** Ce client a-t-il des droits sur ce personnage ? */
+  owns(actor: string): boolean;
   /** Fait jouer la demande chez le MJ actif. */
   forward(call: RuleCall): Promise<RuleEvent | null>;
   mode(rule: RuleId): RuleMode;
@@ -128,7 +135,16 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
     });
   }
 
+  /** Ce qui s'écrit se fait ici ; une règle en attente (`due`) s'annonce toujours chez le MJ actif. */
+  function here({ type, request }: RuleCall): boolean {
+    if (!rules.get(request.rule)?.byClicker) return false;
+    const writes =
+      type === 'run' || (type === 'trigger' && environment.mode(request.rule) === 'auto');
+    return writes && environment.owns(request.actor);
+  }
+
   function dispatch(call: RuleCall): Promise<RuleEvent | null> {
+    if (here(call)) return local(call);
     const gm = environment.activeGM();
     if (gm === 'none') return Promise.resolve(null);
     return gm === 'self' ? local(call) : environment.forward(call);

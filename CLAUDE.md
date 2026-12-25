@@ -104,7 +104,8 @@ du travail est dans les issues GitHub.
   Les changer est sa décision.
 - Même traitement quelle que soit la source : un état agit pareil, posé sur le personnage ou venu d'un objet. Seule sa
   fin dépend de la source, et le socle ne supprime jamais l'effet d'un objet.
-- Les écritures automatiques sont faites par un seul client, le MJ actif.
+- Les écritures automatiques sont faites par un seul client, le MJ actif. Exception (décision de l'humain du
+  2026-12-25) : la blessure est complétée, dé compris, chez qui clique sur sa carte, comme avec le module d'origine.
 
 ## Versions visées
 

@@ -294,8 +294,11 @@ const forceDice = (page: Page, u: number) =>
     CONFIG.Dice.randomUniform = () => u;
   }, u);
 
-/** Un jet de blessure, puis la flèche de sa carte, depuis la page de `page`. */
-async function injure(page: Page, u: number): Promise<void> {
+/**
+ * Un jet de blessure, puis la flèche de sa carte, depuis la page de `page`. `effect` force le dé de la table d'effets,
+ * lancé au clic chez ce même client.
+ */
+async function injure(page: Page, u: number, effect = u): Promise<void> {
   await forceDice(page, u);
   await page.evaluate((name) => game.actors.getName(name).rollInjury(), WORLD.character);
   const id = await page.evaluate(async () => {
@@ -308,6 +311,7 @@ async function injure(page: Page, u: number): Promise<void> {
     ui.sidebar.changeTab('chat', 'primary');
     ui.sidebar.toggleExpanded(true);
   });
+  await forceDice(page, effect);
   await page.locator(`#chat [data-message-id="${id}"] [data-action="apply"]`).click();
 }
 
@@ -330,11 +334,9 @@ test('blessure en auto (joueur) : complétée, avec l’état tiré, qui part av
   player,
 }) => {
   await automate(gm.page, 'auto');
-  // Le MJ actif tire l'effet : 3, Exhausted de deux niveaux.
-  await forceDice(gm.page, 0.65);
-  await settled(gm.page, player.page);
+  // Qui clique tire l'effet : 3, Exhausted de deux niveaux.
   // 20 au jet de blessure : une plaie.
-  await injure(player.page, 0.01);
+  await injure(player.page, 0.01, 0.65);
   await expect.poll(() => states(player.page)).toEqual(['exhausted 2']);
   expect(await injuries(player.page)).toEqual([['flesh_wound', true, 'exhausted']]);
   await settled(player.page, gm.page);
@@ -353,10 +355,14 @@ test('blessure en auto (joueur) : complétée, avec l’état tiré, qui part av
     [0, true, false],
   ]);
 
-  // Le dé est signé par qui a cliqué, même si le MJ actif le lance.
+  // Comme avec le module d'origine, tout se fait chez qui a cliqué : la blessure complétée et le dé.
   expect(
-    await player.page.evaluate(() => (game.messages.contents.at(-1) as any).author.name as string),
-  ).toBe(await player.page.evaluate(() => game.user!.name));
+    await player.page.evaluate((name) => {
+      const injury = game.actors.getName(name).items.find((item: any) => item.type === 'injury');
+      const roll = game.messages.contents.at(-1) as any;
+      return [injury._stats.lastModifiedBy === game.user!.id, roll.author.id === game.user!.id];
+    }, WORLD.character),
+  ).toEqual([true, true]);
 
   // Le repos long ne touche pas l'état d'une blessure ; la retirer l'enlève.
   await longRest(player.page, 'continue');
@@ -385,7 +391,7 @@ test('blessure en manuel : celle du système telle quelle, puis complétée à l
   const request = await gm.page.evaluate(() => (globalThis as any).__heard.rule[0].request);
   expect(await rules(gm.page)).toEqual(['due injury.state ']);
 
-  await forceDice(gm.page, 0.65);
+  await forceDice(player.page, 0.65);
   const again = await player.page.evaluate(
     async ({ id, request }) => {
       const { rules } = game.modules.get(id).api;

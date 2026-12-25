@@ -77,7 +77,8 @@ turns all of them off.
 An action a condition forbids (an Unconscious character) is greyed out but can still be used. The world setting "Refuse
 actions forbidden by a condition" (**off by default**) refuses it with a warning.
 
-An active GM must be connected: automatic writes are made by the GM's client only.
+An active GM must be connected: automatic writes are made by the GM's client only. The exception is an injury, completed
+by whoever clicks its card, as they have rights on the character.
 
 ## Automation levels
 

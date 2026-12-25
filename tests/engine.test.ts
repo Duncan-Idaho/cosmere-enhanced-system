@@ -8,12 +8,13 @@ const request = (actor = 'Actor.a', data: Record<string, unknown> = {}): RuleReq
   data,
 });
 
-function setup(mode: RuleMode, gm: ReturnType<RuleEnvironment['activeGM']> = 'self') {
+function setup(mode: RuleMode, gm: ReturnType<RuleEnvironment['activeGM']> = 'self', owns = true) {
   const announced: RuleEvent[] = [];
   const forwarded: RuleCall[] = [];
   const errors: unknown[] = [];
   const engine = createEngine({
     activeGM: () => gm,
+    owns: () => owns,
     forward: async (call) => {
       forwarded.push(call);
       return null;
@@ -29,6 +30,37 @@ const undo = { type: 'restoreState', actor: 'Actor.a', effect: {} } as const;
 const change = { status: 'surprised', undo } as unknown as StateChange;
 
 describe('moteur de règles', () => {
+  describe('une règle de qui clique', () => {
+    const clicked = { byClicker: true, play: async () => ({ label: 'fait' }) };
+
+    it('se joue chez lui quand il a des droits sur le personnage, avec ou sans MJ', async () => {
+      for (const gm of ['other', 'none'] as const) {
+        const { engine, announced, forwarded } = setup('auto', gm);
+        engine.register('surprised.turnEnd', clicked);
+        expect(await engine.trigger(request(), 'x')).toMatchObject({ phase: 'done' });
+        expect(await engine.run(request())).toMatchObject({ phase: 'done' });
+        expect(announced).toHaveLength(2);
+        expect(forwarded).toEqual([]);
+      }
+    });
+
+    it('passe par le MJ actif sans ces droits', async () => {
+      const { engine, announced, forwarded } = setup('auto', 'other', false);
+      engine.register('surprised.turnEnd', clicked);
+      await engine.trigger(request(), 'x');
+      await engine.run(request());
+      expect(forwarded.map(({ type }) => type)).toEqual(['trigger', 'run']);
+      expect(announced).toEqual([]);
+    });
+
+    it('en manuel, reste annoncée chez le MJ actif', async () => {
+      const { engine, forwarded } = setup('manual', 'other');
+      engine.register('surprised.turnEnd', clicked);
+      await engine.trigger(request(), 'à faire');
+      expect(forwarded.map(({ type }) => type)).toEqual(['trigger']);
+    });
+  });
+
   it('en manuel, annonce la règle sans la jouer', async () => {
     const { engine, announced } = setup('manual');
     const play = vi.fn(async () => ({ label: 'fait' }));

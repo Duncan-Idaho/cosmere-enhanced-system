@@ -40,22 +40,13 @@ interface InjuryData extends Record<string, unknown> {
   message: string;
   type: string;
   img: string | null;
-  /** Qui a cliqué sur la carte : son tirage est signé par lui. */
-  user?: string;
 }
 
 const injuryOf = ({ data }: RuleRequest) =>
   resolve((data as InjuryData).injury) as unknown as Injury | null;
 
-/**
- * Lance la table d'effets ; le résultat est le message de Foundry pour cette table, visible comme la carte. Le MJ actif
- * le crée, au nom de qui a cliqué.
- */
-async function drawEffect(
-  actor: ActorDocument,
-  message: InjuryMessage | undefined,
-  author: string | undefined,
-) {
+/** Lance la table d'effets ; le résultat est le message de Foundry pour cette table, visible comme la carte. */
+async function drawEffect(actor: ActorDocument, message: InjuryMessage | undefined) {
   const table = (await fromUuid(EFFECTS_TABLE_UUID as never)) as unknown as Table | null;
   if (!table) throw new Error(`table not found: ${EFFECTS_TABLE_UUID}`);
   const { roll, results } = await table.draw({ displayChat: false });
@@ -63,7 +54,6 @@ async function drawEffect(
   const card = await table.toMessage(results, {
     roll,
     messageData: {
-      ...(author && game.users!.get(author) && { author }),
       speaker: message?.speaker ?? ChatMessage.getSpeaker({ actor: actor as unknown as Actor }),
       whisper: message ? [...message.whisper] : gms,
       blind: message?.blind ?? false,
@@ -77,9 +67,9 @@ async function drawEffect(
 async function complete(request: RuleRequest) {
   const actor = actorOf(request.actor);
   const injury = injuryOf(request)!;
-  const { type, img, message: id, user } = request.data as InjuryData;
+  const { type, img, message: id } = request.data as InjuryData;
   const message = game.messages!.get(id) as unknown as InjuryMessage | undefined;
-  const drawn = isDeath(type) ? null : await drawEffect(actor, message, user);
+  const drawn = isDeath(type) ? null : await drawEffect(actor, message);
   // Sans la durée de départ, une blessure permanente s'afficherait « 0 jour ».
   await injury.update({
     ...(img && { img }),
@@ -115,6 +105,8 @@ async function complete(request: RuleRequest) {
 
 export function registerInjury(): void {
   registerRule('injury.state', {
+    // Comme le module d'origine : tout se fait chez qui a cliqué sur la carte, qui lance donc le dé.
+    byClicker: true,
     applies(request) {
       const injury = injuryOf(request);
       return !!injury && ![...injury.effects].some((effect) => statusesOf(effect).length > 0);
@@ -135,7 +127,6 @@ export function registerInjury(): void {
         message: message.id,
         type,
         img: details.img ?? null,
-        user: game.user!.id!,
       };
       const label = translate('CES.Due.injury', { name: actor.name, injury: injury.name });
       void trigger({ rule: 'injury.state', actor: actor.uuid, data }, label);
