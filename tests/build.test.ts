@@ -18,10 +18,12 @@ describe('module construit', () => {
 
     const manifest = JSON.parse(readFileSync(join(outDir, 'module.json'), 'utf8')) as {
       esmodules: string[];
+      styles: string[];
       languages: { path: string }[];
     };
     const files = [
       ...manifest.esmodules,
+      ...manifest.styles,
       ...manifest.languages.map(({ path }) => path),
       'README.md',
       'LICENSE',

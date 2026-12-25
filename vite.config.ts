@@ -10,7 +10,7 @@ function moduleFiles() {
     'module.json',
     'README.md',
     'LICENSE',
-    ...['lang', 'assets'].flatMap((folder) =>
+    ...['lang', 'assets', 'styles'].flatMap((folder) =>
       readdirSync(new URL(`./${folder}`, import.meta.url)).map((file) => `${folder}/${file}`),
     ),
   ];

@@ -366,6 +366,15 @@ Ce qui demande du cas par cas, à régler avec les états (#5) et la fiche (#11)
 | Restrained                           | vitesse 0, mais une distance fixe reste permise : `movement: 'fixedOnly'`, à lire par qui compte le déplacement |
 | Encounter HUD, Advanced Encounters   | ils appliquent aujourd'hui les états eux-mêmes : leurs versions qui exigent le socle ne le font plus |
 
+Précisions de l'implémentation de la fiche (#11), réglage du monde `sheet` (actif par défaut, coupe toutes les greffes) :
+
+- La vitesse est marquée quand elle diffère de la vitesse enregistrée, sans état ni effet ; l'infobulle dit ce qui joue.
+  Tous les modes à 0, la fiche du système n'afficherait rien : elle affiche 0.
+- La fenêtre « vitesse » du système enregistre toute la donnée préparée, bonus des effets compris. Quand un état ou un effet
+  joue, elle travaille sur une copie : la base d'avant les états, et le seul bonus enregistré. Un −5 passager ne devient donc
+  pas permanent. Sans état ni effet, elle n'est pas touchée.
+- La fenêtre d'un état à valeur pose et retire par la même écriture que `states.apply` et `states.remove`.
+
 ### Jets : le résultat et son explication
 
 `rolls` dit ce qui joue par défaut sur les jets du personnage, `grants` ce qu'il donne à qui l'attaque. Pour un jet
@@ -619,6 +628,8 @@ Précisions de l'implémentation des actions (#10) :
   illisible, texte, et, sous le réglage `catalogApply` (`rule` par défaut, `announce`), les entrées du catalogue et de la
   liste intégrée, sauf *Brace*. En manuel, une seule annonce. `request.data` : `{ item, targets, only? }`.
 - Un effet sans état compté en tours (le −5 de « Se relever ») n'est posé qu'en rencontre, et finit aussi avec elle.
+- La fiche grise ce que `usable` refuse. Un `requires` non rempli refuse aussi l'usage ; une action qu'un état interdit
+  (Unconscious) est grisée, mais le clic garde le comportement du système.
 - « Soigner » : le rang de Médecine est exigé (`requires`) et le jet est celui du système ; la difficulté, le soin et le
   désavantage sur soi restent au module de cartes.
 - `life.return` est proposée (`due`, même en auto) à l'usage de *Resuscitation*, ou de *Field Medicine* avec ce talent,

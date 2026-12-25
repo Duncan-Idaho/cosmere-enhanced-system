@@ -252,6 +252,31 @@
       "Hint": "Ajoute Se relever, Reprendre conscience et Soigner (Médecine) à chaque personnage et adversaire qui ne les a pas.",
       "Content": "<p>Ajouter Se relever, Reprendre conscience et Soigner (Médecine) à chaque personnage et adversaire de ce monde qui ne les a pas ? Vous pourrez le faire plus tard dans les réglages du module.</p>",
       "Done": "Actions ajoutées à {count} personnages et adversaires."
+    },
+    "Sheet": {
+      "Setting": {
+        "Name": "Ajouts à la fiche du système",
+        "Hint": "Sur la fiche et la palette du jeton : la valeur d'Afflicted, Enhanced, Diminished et Depleted est demandée au clic, les actions impossibles sont grisées, une vitesse modifiée est signalée et la fenêtre de vitesse part de la vitesse sans les états. Avec le Stormlight Handbook, un bouton lance le jet de blessure d'une Shardblade."
+      },
+      "PlainSpeed": "Sans état ni effet : {value}",
+      "Value": {
+        "Title": "{condition} : {actor}",
+        "Current": "En cours",
+        "Damage": "Dégâts",
+        "DamageType": "Type de dégâts",
+        "Amount": "Montant",
+        "Attribute": "Attribut",
+        "Power": "Pouvoir",
+        "Add": "Ajouter",
+        "Remove": "Retirer les cochés",
+        "Cancel": "Annuler",
+        "Invalid": "Saisissez une valeur valide (des dégâts comme 1d4, 2d6+1 ou 3)."
+      },
+      "Shardblade": {
+        "Roll": "Jet de blessure (Shardblade)",
+        "NoTable": "La table des blessures de Shardblade du Stormlight Handbook est introuvable.",
+        "Failed": "Le jet de blessure de Shardblade a échoué (voir la console)."
+      }
     }
   }
 }

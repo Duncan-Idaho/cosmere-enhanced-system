@@ -19,8 +19,16 @@ Settings → Cosmere Enhanced System → Automation (GM only): a general choice 
 changed. Everything starts manual. On first launch, the settings of the modules that used to apply these rules are taken
 over once; only modules enabled in the world count.
 
-It has no window and no button besides its settings: chat cards, combat tracker and HUD belong to other modules, such as
-Cosmere Advanced Cards, the Cosmere Advanced Encounters fork and Cosmere Encounter HUD.
+On the system's sheet and token palette, it only adds what is needed to see and enter this data:
+
+- clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, and lets you add several or remove them;
+- actions the character cannot take are greyed out, with the reason as a tooltip;
+- a speed changed by a condition or an effect is marked like a modified attribute, and the speed window starts from the
+  speed without them;
+- with the Stormlight Handbook enabled, a button next to the injury roll makes the Shardblade injury roll.
+
+The setting "Additions to the system sheet" turns all of this off. Chat cards, combat tracker and HUD belong to other
+modules, such as Cosmere Advanced Cards, the Cosmere Advanced Encounters fork and Cosmere Encounter HUD.
 
 ## About this module
 
