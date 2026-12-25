@@ -299,7 +299,8 @@ start:    { combat, combatant, round, turn, time }          // d'où la durée s
 - `start.combatant` dit de qui le tour compte : le porteur, ou celui qui a posé l'état (« jusqu'à la fin de son
   prochain tour »).
 - Aux six événements de Foundry (`combatStart`, `combatEnd`, `roundStart`, `roundEnd`, `turnStart`, `turnEnd`) le socle
-  ajoute les siens : `cosmere-enhanced-system.rest`, `.longRest` et `.moveOrAttack`.
+  ajoute les siens : `cosmere-enhanced-system.rest`, `.longRest`, `.moveOrAttack` et `.sceneEnd`
+  (§ 3, « Fin de scène »).
 
 Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà automatisées par les modules d'origine.
 
@@ -314,6 +315,26 @@ Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà a
 
 Faire expirer un état posé avec une durée par l'API ou par le catalogue est le même mécanisme ; l'étendre à d'autres
 états que ceux du tableau est un travail à part (hors jalon).
+
+### Fin de scène
+
+Geste du MJ, ajouté à l'API par la décision de l'humain du 2026-12-24 (issue #16) :
+
+```ts
+await ces.scene.end(); // scène active et personnages des joueurs
+await ces.scene.end([token]); // ces personnages (acteurs ou jetons) seulement
+```
+
+- Retire Empowered, Determined et Focused, et fait finir tout effet du personnage dont la durée nomme
+  `cosmere-enhanced-system.sceneEnd` : n'importe quel effet peut avoir cette fin. L'effet d'un objet n'est jamais
+  touché.
+- Sans cibles : les jetons de la scène Foundry active et les personnages qu'un joueur possède, même sans jeton.
+- Chaque retrait est annoncé par `stateChange`, avec la raison `scene.end`. Un état de scène retiré peut être remis
+  (`undo`). Un autre effet à durée `sceneEnd` finit comme à tout événement (§ 6) : en V14 il reste, marqué expiré.
+- Chez un joueur, rien n'est fait et l'appel rend `null`. Sans appel, rien ne change au jeu : le socle ne devine pas la
+  fin d'une scène.
+- Le bouton « Fin de scène » des outils de jeton, visible du MJ seul, appelle cette fonction avec les jetons
+  sélectionnés, ou sans cibles si rien n'est sélectionné.
 
 ## 4. Données calculées
 
@@ -612,8 +633,8 @@ Précisions de l'implémentation du catalogue (#9) :
 - `movement` avec `distance: { feet: 0 }` et `ask` : le texte ne dit pas de montant, la demande part d'un champ vide.
 - **Liste intégrée** (`src/catalog/builtin.ts`) : les déplacements du fork d'Advanced Encounters, et les états posés **à coup
   sûr**, à l'usage ou à la touche. N'y sont pas : un état au choix, contre une dépense, après un test de la cible ou par
-  l'attaque d'une autre action. Un état qui dure « jusqu'à la fin de la scène » ou jusqu'à un geste n'a pas de `duration` :
-  il se retire à la main.
+  l'attaque d'une autre action. Un état qui dure « jusqu'à la fin de la scène » finit à `sceneEnd`. Celui qui dure jusqu'à un geste n'a pas de
+  `duration` : il se retire à la main.
 - **Repli par le texte** : réglage `catalogText` (`off` par défaut, `on`), sous `action.use`. Il lit les textes anglais des
   actions. Afflicted se lit même quand il est au choix du lanceur, sans `value` si le montant ou le type manque ; les
   autres états seulement dans une phrase sans condition ni choix. C'est une supposition : une règle `from: 'text'` est à

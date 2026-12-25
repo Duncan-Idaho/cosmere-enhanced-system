@@ -21,8 +21,19 @@ export const BUILTIN: Entries = {
     {
       texts: ['c6479f4874c5'],
       applies: [
-        { status: 'determined', target: 'self', on: 'use' },
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'wil', amount: 2 } },
+        {
+          status: 'determined',
+          target: 'self',
+          on: 'use',
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'wil', amount: 2 },
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
       ],
     },
     {
@@ -50,21 +61,56 @@ export const BUILTIN: Entries = {
       },
     ],
   },
-  '0c5d1d86df4eddd83f5f93111ef23309acd6946e5ccdf8147743072967cb7726': {
-    applies: [
-      { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'int', amount: 1 } },
-      { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'awa', amount: 1 } },
-    ],
-  },
+  '0c5d1d86df4eddd83f5f93111ef23309acd6946e5ccdf8147743072967cb7726': [
+    {
+      applies: [
+        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'int', amount: 1 } },
+        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'awa', amount: 1 } },
+      ],
+    },
+    {
+      applies: [
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'int', amount: 1 },
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'awa', amount: 1 },
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
+      ],
+      texts: ['6a0b4056e5d1'],
+    },
+  ],
   '0df9965c9370e39a57ff768ec5018471c556368b26f45896ed4e96081f0c0905': {
     texts: ['ec0f50a7b3f5'],
     movement: { distance: { rate: 1 } },
   },
-  '0e9e8482d91e4c1024b9a5db62cffb7ee3c1ab98c718f3b671b16319ff43be9b': {
-    applies: [
-      { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'awa', amount: 2 } },
-    ],
-  },
+  '0e9e8482d91e4c1024b9a5db62cffb7ee3c1ab98c718f3b671b16319ff43be9b': [
+    {
+      applies: [
+        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'awa', amount: 2 } },
+      ],
+    },
+    {
+      applies: [
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'awa', amount: 2 },
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
+      ],
+      texts: ['3a5f55f3670d'],
+    },
+  ],
   '11f702bc63e1c18745e7192538f06f391ddce333b1ded4bfecde069c0b484c69': {
     texts: ['c1093319d12d'],
     movement: { distance: { feet: 10 } },
@@ -102,11 +148,25 @@ export const BUILTIN: Entries = {
     texts: ['8a2c609eb999'],
     movement: { distance: { rate: 0.25 } },
   },
-  '1f62c561a7651ff8dec91e50f05999c7bbb7c2ed9ad9bbb9269a3030e6a86325': {
-    applies: [
-      { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'spd', amount: 2 } },
-    ],
-  },
+  '1f62c561a7651ff8dec91e50f05999c7bbb7c2ed9ad9bbb9269a3030e6a86325': [
+    {
+      applies: [
+        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'spd', amount: 2 } },
+      ],
+    },
+    {
+      applies: [
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'spd', amount: 2 },
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
+      ],
+      texts: ['a93a903c6454', 'ef8fc68055c9'],
+    },
+  ],
   '231fc92f1ce5671f3b80f9d43368b564085ab9857a83d8387dd05b31b43474ce': {
     applies: [
       {
@@ -132,11 +192,25 @@ export const BUILTIN: Entries = {
       },
     ],
   },
-  '2cd3d994b56e56fce4311a76b7de32b69d8e4ea5c744d8da72033b5ce73e9aa2': {
-    applies: [
-      { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'int', amount: 2 } },
-    ],
-  },
+  '2cd3d994b56e56fce4311a76b7de32b69d8e4ea5c744d8da72033b5ce73e9aa2': [
+    {
+      applies: [
+        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'int', amount: 2 } },
+      ],
+    },
+    {
+      applies: [
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'int', amount: 2 },
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
+      ],
+      texts: ['52bd86ac91c2'],
+    },
+  ],
   '2f27f0f2effac003f3c97dcb9c8bffcd67e53e1f2bb6b05f495f78b354910f49': {
     texts: ['1842e0400db3', '908462195340', 'a00960b4c13d', '4438825cb434'],
     movement: { distance: { rate: 1 }, mode: 'walk' },
@@ -165,13 +239,34 @@ export const BUILTIN: Entries = {
   '403c42e33f19b96bacf625c5b31d8ad1695c86484a8e3539af35e55ad9db3101': {
     applies: [{ status: 'determined', target: 'targets', on: 'use' }],
   },
-  '416dea7d3b4da90d8a0a0cf80784f1b35e453d12512c8ae9945394e5cf42bfb3': {
-    applies: [
-      { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'str', amount: 2 } },
-    ],
-  },
+  '416dea7d3b4da90d8a0a0cf80784f1b35e453d12512c8ae9945394e5cf42bfb3': [
+    {
+      applies: [
+        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'str', amount: 2 } },
+      ],
+    },
+    {
+      applies: [
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'str', amount: 2 },
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
+      ],
+      texts: ['b25c39f4dfb5'],
+    },
+  ],
   '4223951636bd2abf92794230198f983055fb177e50da29f0c068207d18412dea': {
-    applies: [{ status: 'determined', target: 'targets', on: 'use' }],
+    applies: [
+      {
+        status: 'determined',
+        target: 'targets',
+        on: 'use',
+        duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+      },
+    ],
   },
   '439e49ea1ca17569ddccc8434a741341d55a81e5556999bcb99ebf14b33a9dfb': {
     applies: [
@@ -242,7 +337,14 @@ export const BUILTIN: Entries = {
     ],
   },
   '567543aa6739764b2cccc7838c67c864f659ab80198795c6d93e09d1b7025161': {
-    applies: [{ status: 'determined', target: 'targets', on: 'use' }],
+    applies: [
+      {
+        status: 'determined',
+        target: 'targets',
+        on: 'use',
+        duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+      },
+    ],
   },
   '5ad8b04847202dbe298ad789b67922790dfb59d642e742566ade89ef5d891008': {
     applies: [{ status: 'exhausted', target: 'targets', on: 'hit' }],
@@ -335,11 +437,25 @@ export const BUILTIN: Entries = {
     texts: ['ec30cf9084cb', 'b0062cff6954'],
     movement: { distance: { rate: 0.5 } },
   },
-  '8c5d0342b2bd8c07eabf54c7a904a8586d6cf676a70592f92a27b8b4d46933a1': {
-    applies: [
-      { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'pre', amount: 2 } },
-    ],
-  },
+  '8c5d0342b2bd8c07eabf54c7a904a8586d6cf676a70592f92a27b8b4d46933a1': [
+    {
+      applies: [
+        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'pre', amount: 2 } },
+      ],
+    },
+    {
+      applies: [
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'pre', amount: 2 },
+          duration: { value: null, expiry: 'cosmere-enhanced-system.sceneEnd' },
+        },
+      ],
+      texts: ['c68112d10f6a'],
+    },
+  ],
   '8d4f40fe54daad69c1d11c4d8e8528747b1df626722c44f6f307218df05b4a1a': {
     texts: ['278847e272d9', '73ad10100174'],
     movement: { distance: { feet: 10 } },

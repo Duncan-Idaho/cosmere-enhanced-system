@@ -73,7 +73,9 @@ export type ExpiryEvent =
   | 'cosmere-enhanced-system.rest'
   | 'cosmere-enhanced-system.longRest'
   /** Le porteur se déplace ou attaque (Braced). */
-  | 'cosmere-enhanced-system.moveOrAttack';
+  | 'cosmere-enhanced-system.moveOrAttack'
+  /** Le MJ met fin à la scène (`scene.end`). */
+  | 'cosmere-enhanced-system.sceneEnd';
 
 /**
  * La durée d'un état, au format de l'effet de Foundry 14 (`duration`). En V14 ce sont les champs natifs de l'effet ;
@@ -146,8 +148,11 @@ export interface StateSummary<S extends StatusId = StatusId> {
 
 /** Pourquoi un état change. Voyage avec l'écriture et se retrouve dans l'annonce, chez tous les clients. */
 export interface Reason {
-  /** La règle du socle, `manual` (fiche, palette, macro, API sans raison) ou l'identifiant d'un autre module. */
-  rule: RuleId | 'manual' | (string & {});
+  /**
+   * La règle du socle, `manual` (fiche, palette, macro, API sans raison), `scene.end` (le MJ met fin à la scène) ou
+   * l'identifiant d'un autre module.
+   */
+  rule: RuleId | 'manual' | 'scene.end' | (string & {});
   /** Phrase déjà traduite, affichable telle quelle. */
   label?: string;
   /** L'objet (action, talent, blessure) à l'origine. */
@@ -681,6 +686,20 @@ export interface PositionsApi {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Fin de scène
+// ---------------------------------------------------------------------------------------------------------------------
+
+export interface SceneApi {
+  /**
+   * Geste du MJ : lève Empowered, Determined et Focused, et fait finir les effets dont la durée nomme
+   * `cosmere-enhanced-system.sceneEnd`, chez ces personnages (acteurs ou jetons). Sans cibles : les jetons de la scène
+   * active et les personnages des joueurs, même sans jeton. L'effet d'un objet n'est jamais touché. Rend les changements
+   * d'état annoncés ; `null` chez un joueur : rien n'est fait.
+   */
+  end(targets?: Ref[]): Promise<StateChange[] | null>;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // L'API
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -694,6 +713,7 @@ export interface CosmereEnhancedSystemApi {
   readonly rules: RulesApi;
   readonly catalog: CatalogApi;
   readonly positions: PositionsApi;
+  readonly scene: SceneApi;
   /** La donnée calculée d'un personnage : la même que `actor.flags['cosmere-enhanced-system']`. */
   data(actor: Ref): ActorData;
   /** Peut-il utiliser cette action ? */

@@ -146,7 +146,8 @@
       "TurnEnd": "at the end of the turn",
       "Rest": "on a rest",
       "LongRest": "on a long rest",
-      "MoveOrAttack": "on a move or an attack"
+      "MoveOrAttack": "on a move or an attack",
+      "SceneEnd": "at the end of the scene"
     },
     "Choices": {
       "afflictedBossTurns": {
@@ -277,6 +278,11 @@
         "NoTable": "The Shardblade injury table of the Stormlight Handbook was not found.",
         "Failed": "The Shardblade injury roll failed (see the console)."
       }
+    },
+    "Scene": {
+      "End": "End the scene",
+      "Ended": "End of the scene",
+      "Done": "End of the scene: {count} condition(s) lifted."
     }
   }
 }

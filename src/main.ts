@@ -8,6 +8,7 @@ import { registerHealth } from './foundry/health';
 import { registerInjury } from './foundry/injury';
 import { registerInjurySurprised } from './foundry/injury-surprised';
 import { registerRest } from './foundry/rest';
+import { registerSceneEnd } from './foundry/scene-end';
 import { registerRulesQuery } from './foundry/rules';
 import { registerTurnRules } from './foundry/rules/turn';
 import { registerTurnsQuery, watchTurns } from './foundry/turns';
@@ -50,6 +51,7 @@ Hooks.once('init', () => {
   registerLifeUse();
   registerBracedEnd();
   registerStanceEnd();
+  registerSceneEnd();
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {
     hooks().on(hook, ({ key }: { key: string }) => {
