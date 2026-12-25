@@ -1,10 +1,10 @@
 // Les greffes sur la fiche et la palette du jeton du système : voir et saisir ce que le socle définit. Le réglage
 // `sheet` les coupe toutes ; une erreur chez elles est journalisée et n'arrête aucune règle.
 import { MODULE_ID } from '../constants';
-import { hooks, logError } from '../foundry/environment';
+import { generation, hooks, logError } from '../foundry/environment';
 import type { ActorDocument } from '../foundry/types';
 import { ruleMode } from '../rules/automation';
-import { automation, SHEET, sheetEnabled } from '../settings/settings';
+import { ASK_END, automation, SHEET, sheetEnabled } from '../settings/settings';
 import { markActions } from './actions';
 import { addShardbladeButton } from './shardblade';
 import { markSpeed, startFromSystemSpeed } from './speed';
@@ -52,6 +52,14 @@ export function registerSheet(): void {
     type: Boolean,
     default: true,
     onChange: redraw,
+  });
+  game.settings!.register(MODULE_ID, ASK_END, {
+    name: 'CES.Sheet.AskEnd.Name',
+    hint: 'CES.Sheet.AskEnd.Hint',
+    scope: 'world',
+    config: generation() >= 14,
+    type: Boolean,
+    default: true,
   });
   const { on } = hooks();
   on('renderActorSheetV2', (sheet: Application) => {

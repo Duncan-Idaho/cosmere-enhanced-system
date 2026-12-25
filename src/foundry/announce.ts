@@ -3,8 +3,17 @@
 import type { Reason, StateChange, UndoToken } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { diffStates, type Snapshot, snapshotOf, type StateDifference } from '../states/diff';
-import { hooks, logError } from './environment';
-import { affectedActor, holder, readInstance, readOrigin, statusesOf } from './read';
+import { durationNote } from './describe';
+import { generation, hooks, logError } from './environment';
+import {
+  affectedActor,
+  holder,
+  readDuration,
+  readInstance,
+  readOrigin,
+  readStart,
+  statusesOf,
+} from './read';
 import type { ActorDocument, EffectDocument, ItemDocument } from './types';
 
 /** Ce qui voyage avec une écriture du socle, dans les options de l'opération. */
@@ -46,6 +55,7 @@ function undoOf(
   actor: ActorDocument,
   { change, status, before, after }: StateDifference,
   effects: Watched['effects'],
+  over: boolean,
 ): UndoToken | null {
   const effect = before?.removable ? effects.get(before.effect) : undefined;
   if (!before || !effect) return null;
@@ -60,7 +70,18 @@ function undoOf(
   if (change !== 'removed') return null;
   const current = actor.effects.get(effect.id);
   // L'effet est toujours là quand il portait d'autres états : seul celui-ci est à remettre.
-  return current ? token({ _id: effect.id, statuses: [status] }) : token(effect.toObject());
+  if (current) return token({ _id: effect.id, statuses: [status] });
+  // Remis après la fin de sa durée, l'état finirait de nouveau aussitôt : il reste, jusqu'à ce qu'on le retire.
+  return token(over && generation() >= 14 ? withoutEnd(effect) : effect.toObject());
+}
+
+/** Ses données sans durée, ni la phrase du socle qui la disait. */
+function withoutEnd(effect: EffectDocument): Record<string, unknown> {
+  const data = effect.toObject();
+  if (data.description === durationNote(readDuration(effect), readStart(effect))) {
+    data.description = '';
+  }
+  return { ...data, duration: { value: null, units: 'seconds', expiry: null } };
 }
 
 /** Les écritures du socle en cours chez ce client : leurs changements. */
@@ -99,7 +120,7 @@ function announce(actor: ActorDocument, options: object, user: string, item?: st
       actor: actor.uuid,
       reason,
       user,
-      undo: undoOf(actor, difference, old.effects),
+      undo: undoOf(actor, difference, old.effects, reason.rule === 'duration'),
     };
     if (operation) collected.get(operation.id)?.push(change);
     hooks().callAll(`${MODULE_ID}.stateChange`, change);

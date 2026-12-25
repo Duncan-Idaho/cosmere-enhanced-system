@@ -135,7 +135,8 @@
       "days": "days: {value}",
       "months": "months: {value}",
       "years": "years: {value}",
-      "Over": "Duration over"
+      "Over": "Duration over",
+      "InRound": "round {round}"
     },
     "Expiry": {
       "CombatStart": "at the start of combat",
@@ -275,12 +276,28 @@
         "Add": "Add",
         "Remove": "Remove checked",
         "Cancel": "Cancel",
-        "Invalid": "Enter a valid value (damage such as 1d4, 2d6+1 or 3)."
+        "Invalid": "Enter a valid value (damage such as 1d4, 2d6+1 or 3).",
+        "End": "Ends",
+        "TurnOf": "Turn of"
       },
       "Shardblade": {
         "Roll": "Injury roll (Shardblade)",
         "NoTable": "The Shardblade injury table of the Stormlight Handbook was not found.",
         "Failed": "The Shardblade injury roll failed (see the console)."
+      },
+      "End": {
+        "none": "When removed",
+        "thisTurn": "End of the current turn ({name})",
+        "nextTurnStart": "Start of the next turn of…",
+        "nextTurnEnd": "End of the next turn of…",
+        "combat": "End of the combat",
+        "scene": "End of the scene",
+        "rest": "Rest",
+        "longRest": "Long rest"
+      },
+      "AskEnd": {
+        "Name": "Ask when a condition applied by hand ends",
+        "Hint": "Foundry 14. During a combat, applying a condition from the sheet or the token palette asks when it ends; it is then removed by itself at that moment. The window of conditions with a value always asks. Nothing is asked when the additions to the system sheet are off."
       }
     },
     "Scene": {

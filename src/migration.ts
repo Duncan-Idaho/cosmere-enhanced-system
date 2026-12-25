@@ -7,7 +7,7 @@ import { packActions, type PackAction } from './foundry/actions';
 import { usedEffects } from './foundry/catalog';
 import { generation } from './foundry/environment';
 import { VISION_FLAG } from './foundry/vision';
-import { currentStart } from './foundry/write';
+import { currentStart } from './foundry/start';
 import type { StanceOnUse } from './rules/stance-use';
 import type {
   ActorDocument,

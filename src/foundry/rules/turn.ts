@@ -1,11 +1,10 @@
 // Les règles du socle à chaque étape d'un tour ou d'une rencontre, dans leur ordre (docs/api.md, § 5) : tout ce qui
 // suit la rencontre s'inscrit ici, pour que l'ordre se lise en un endroit.
 import { endBracedWithCombat } from '../braced-end';
-import { expire } from '../expiry';
+import { expireInCombat } from '../expiry';
 import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
 import { endStanceWithCombat } from '../stance-end';
 import { onDiscard, onStep, type StepContext } from '../turns';
-import type { ActorDocument } from '../types';
 import { afflictedAtTurnEnd, registerAfflicted } from './afflicted';
 import { refillAtCombatStart, refillAtTurnStart, registerEmpowered } from './empowered';
 import { endSurprised, noteSurprised, registerSurprised } from './surprised';
@@ -15,8 +14,8 @@ import { endSurprised, noteSurprised, registerSurprised } from './surprised';
  * état peut se compter sur le tour de qui l'a posé.
  */
 async function expireStep({ event, combat }: StepContext): Promise<void> {
-  const actors = [...combat.combatants].flatMap(({ actor }) => (actor ? [actor] : []));
-  await expire(actors as ActorDocument[], event.step, { combat, combatant: event.combatant });
+  const { step, combatant, round } = event;
+  await expireInCombat(step, { combat, combatant, round });
 }
 
 export function registerTurnRules(): void {

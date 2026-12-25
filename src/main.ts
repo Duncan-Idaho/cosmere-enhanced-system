@@ -4,6 +4,8 @@ import { startWatching, watchStates } from './foundry/announce';
 import { registerConditions, registerExpiryEvents, skipContributions } from './foundry/conditions';
 import { hooks } from './foundry/environment';
 import { refreshActors, wrapPreparation } from './foundry/prepare';
+import { takeOverExpiry } from './foundry/native-expiry';
+import { registerAnchor } from './foundry/start';
 import { registerHealth } from './foundry/health';
 import { registerInjury } from './foundry/injury';
 import { registerInjurySurprised } from './foundry/injury-surprised';
@@ -34,6 +36,8 @@ Hooks.once('init', () => {
   registerConditions();
   registerExpiryEvents();
   skipContributions();
+  takeOverExpiry();
+  registerAnchor();
   wrapPreparation(startWatching);
   registerQuery();
   registerRulesQuery();

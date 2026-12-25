@@ -246,7 +246,7 @@ test('système seul : une durée finit à son événement, et Afflicted qui fait
   await record(gm.page);
   await combat.activate(player.page, HERO);
   expect(await taken(gm.page)).toEqual([
-    `state slowed ${await gm.page.evaluate(() => (game.release.generation < 14 ? 'removed' : 'suspended'))} duration ${HERO}`,
+    `state slowed removed duration ${HERO}`,
     `turn turnEnd 1 ${FOE}`,
     `turn turnStart 1 ${HERO}`,
   ]);

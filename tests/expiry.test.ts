@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ExpiryEvent, StateStart } from '../src/api/types';
-import { expiresOn } from '../src/states/expiry';
+import type { ExpiryEvent, StateDuration, StateStart } from '../src/api/types';
+import { expiresOn, overdue, reachedAt } from '../src/states/expiry';
 
 const start = (given: Partial<StateStart> = {}): StateStart => ({
   combat: null,
@@ -55,5 +55,66 @@ describe('fin d’une rencontre', () => {
     expect(expiresOn(penalty, 'combatEnd', moment)).toBe(true);
     expect(expiresOn(penalty, 'combatEnd', { combat: 'autre' })).toBe(false);
     expect(expiresOn({ ...penalty, statusless: false }, 'combatEnd', moment)).toBe(false);
+  });
+});
+
+describe('durée comptée (V14)', () => {
+  const rounds = (value: number | null, expiry: ExpiryEvent | null = 'turnEnd'): StateDuration => ({
+    value,
+    units: 'rounds',
+    expiry,
+  });
+  const posed = start({ combat: 'c', combatant: 'a', round: 3 });
+
+  it('compte les rounds jusqu’à celui de l’événement', () => {
+    const at = (value: number | null, round: number) =>
+      reachedAt(rounds(value), posed, { combat: 'c', round }, false);
+    expect(at(0, 3)).toBe(true);
+    expect(at(1, 3)).toBe(false);
+    expect(at(1, 4)).toBe(true);
+    expect(at(null, 3)).toBe(true);
+  });
+
+  it('posée avant la rencontre : compte depuis que le porteur y est entré', () => {
+    const turns = { ...rounds(1), units: 'turns' as const };
+    const before = start({ time: 10 });
+    expect(reachedAt(turns, before, { combat: 'c', round: 2, joined: 2 }, false)).toBe(true);
+    expect(
+      reachedAt({ ...turns, value: 2 }, before, { combat: 'c', round: 2, joined: 2 }, false),
+    ).toBe(false);
+  });
+
+  it('laisse à Foundry le temps du monde', () => {
+    const minutes = { value: 1, units: 'minutes' as const, expiry: null };
+    for (const native of [true, false]) {
+      expect(reachedAt(minutes, posed, { combat: 'c', round: 3 }, native)).toBe(native);
+    }
+  });
+
+  it('finit au round suivant si le combattant attendu ne joue pas', () => {
+    const late = (value: number | null, round: number, event: ExpiryEvent = 'roundEnd') =>
+      overdue({ duration: rounds(value), start: posed }, event, { combat: 'c', round });
+    expect(late(null, 3)).toBe(false);
+    expect(late(0, 3)).toBe(false);
+    expect(late(0, 4)).toBe(true);
+    expect(late(1, 4)).toBe(true);
+    expect(late(2, 4)).toBe(false);
+    expect(late(1, 4, 'turnEnd')).toBe(false);
+    expect(
+      overdue({ duration: rounds(0), start: posed }, 'roundEnd', { combat: 'x', round: 9 }),
+    ).toBe(false);
+  });
+
+  it('finit avec sa rencontre ce qui se compte en tours ou en rounds, et cela seulement', () => {
+    const ended = (duration: StateDuration, combat = 'c') =>
+      overdue({ duration, start: posed }, 'combatEnd', { combat, round: 3 });
+    expect(ended(rounds(1))).toBe(true);
+    expect(ended(rounds(null, 'turnStart'))).toBe(true);
+    expect(ended(rounds(2, null))).toBe(true);
+    expect(ended(rounds(1), 'x')).toBe(false);
+    expect(ended({ value: null, units: 'seconds', expiry: null })).toBe(false);
+    expect(ended({ value: null, units: 'seconds', expiry: 'cosmere-enhanced-system.rest' })).toBe(
+      false,
+    );
   });
 });
