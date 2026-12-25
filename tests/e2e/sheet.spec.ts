@@ -117,8 +117,6 @@ test('fiche : la valeur est demandée, plusieurs se cumulent, chacun se retire',
 
     await expect(dialog).toHaveCount(0);
     await condition(sheet, 'enhanced').click();
-    await page.screenshot({
-      path: `test-results/shot-${process.env.E2E_GENERATION ?? 13}-dialog.png`,
     await dialog.locator('label', { hasText: 'Speed]' }).locator('input').check();
     await dialog.locator('[data-action="remove"]').click();
     await expect.poll(() => effects(gm.page, 'enhanced')).toEqual(['Enhanced [+1 Strength]']);
@@ -234,8 +232,7 @@ test('les actions impossibles sont grisées avec leur raison, et suivent les ét
     ).toBeLessThan(1);
     await standUp.locator('[data-action="use-item"]').hover();
     await expect(sheet.page().locator('#tooltip')).toContainText('Prone');
-    await sheet
-      .page()
+    await sheet.page();
   }
 
   await toggle(gm.page, 'prone');
@@ -290,8 +287,6 @@ test('la vitesse modifiée est signalée ; sa fenêtre part de la vitesse d’av
     await speed.hover();
     await expect(page.locator('#tooltip')).toContainText('Slowed');
     await expect(page.locator('#tooltip')).toContainText('25');
-    await page.screenshot({
-      path: `test-results/shot-${process.env.E2E_GENERATION ?? 13}-speed.png`,
 
     // La fenêtre du système : la vitesse d'avant les états, enregistrée telle quelle.
     await sheet.locator('[data-action="configure-movement-rate"]').click();
@@ -424,8 +419,6 @@ test(
       const sheet = await openSheet(page);
       const button = sheet.locator('.ces-shardblade');
       await expect(button).toHaveCount(1);
-      await page.screenshot({
-        path: `test-results/shot-${process.env.E2E_GENERATION ?? 13}-shard.png`,
       // 20 au dé, sans la déflexion : une plaie.
       await page.evaluate(() => (CONFIG.Dice.randomUniform = () => 0.01));
       await button.click();
