@@ -1,0 +1,77 @@
+{
+  "titre": "Cosmere Enhanced System 1.0.0",
+  "issue": "https://github.com/Duncan-Idaho/cosmere-enhanced-system/issues/12",
+  "version": "98b797b",
+  "changements": "Le module seul, avant la release 1.0.0. Ce qui n'a pas été essayé en jeu : la reprise des données avec les vrais modules d'origine (tests unitaires seulement pour les cartes et les sphères). Sauvegarder le monde avant de l'installer. « Soigner » ne rend pas de santé sans module de cartes : le MJ juge le test.",
+  "enPlace": "Scène « Recette » : « Héros » (joueur) avec les trois actions du module, et « Adversaire » loin de lui. Tout est en auto.",
+  "points": [
+    {
+      "geste": "Chez le joueur, ouvrir la fiche de « Héros », onglet des actions, et survoler « Se relever » (Stand Up)",
+      "attendu": "L'action est grisée, et l'infobulle dit pourquoi (il n'est pas Prone)"
+    },
+    {
+      "geste": "Chez le MJ, poser Prone sur « Héros » par la palette du jeton, puis regarder la fiche chez le joueur",
+      "attendu": "« Se relever » n'est plus grisée ; la vitesse est divisée par deux et signalée comme modifiée, l'infobulle dit ce qui joue"
+    },
+    {
+      "geste": "Ouvrir la fenêtre de vitesse de la fiche",
+      "attendu": "Elle part de la vitesse sans les états"
+    },
+    {
+      "geste": "Chez le joueur, cliquer « Se relever »",
+      "attendu": "La carte d'action du système part au chat, Prone est retiré"
+    },
+    {
+      "geste": "Par la palette du jeton, cliquer Afflicted : ajouter deux montants (par exemple 1d4 vital et 2 energy), puis en retirer un",
+      "attendu": "La fenêtre demande la valeur, les cumule et laisse retirer celui qu'on coche"
+    },
+    {
+      "geste": "Chez le MJ, poser Disoriented sur « Héros » et regarder la scène chez le joueur",
+      "attendu": "Ce qui est hors du rayon des sens est grisé et l'adversaire, au loin, n'est pas visible ; retirer Disoriented rend la vue d'avant"
+    },
+    {
+      "geste": "Chez le MJ, poser Unconscious sur « Héros », puis chez le joueur cliquer « Action d’essai »",
+      "attendu": "Elle est grisée mais le clic marche encore (comportement par défaut)"
+    },
+    {
+      "geste": "Dans les réglages du module, cocher « Refuser les actions interdites par un état », puis refaire le clic",
+      "attendu": "L'usage est refusé avec un avertissement"
+    },
+    {
+      "geste": "Dans les réglages du module, ouvrir « Automatisation »",
+      "attendu": "On comprend quoi met quoi en auto ; le monde de recette est tout en auto, un monde neuf est tout en manuel"
+    },
+    {
+      "geste": "Dans les réglages du module, regarder « Ajouts à la fiche du système »",
+      "attendu": "Coché par défaut, même tout en manuel : cela vous convient"
+    },
+    {
+      "geste": "Avec le bouton « Fin de scène » des outils de jeton, après avoir posé Focused sur « Héros »",
+      "attendu": "Focused est retiré, sans demande de confirmation"
+    },
+    {
+      "geste": "Lire : le dé de la table d'effets d'une blessure est lancé par le MJ, et non par qui a cliqué",
+      "attendu": "Ce changement en Foundry 13 vous convient"
+    },
+    {
+      "geste": "Lire : au retour à la vie, le Dead d'une blessure mortelle est désactivé, et non supprimé",
+      "attendu": "Ce changement vous convient"
+    },
+    {
+      "geste": "Lire : sans Advanced Encounters, un boss n'a qu'un tour par round, où Afflicted agit ; si le MJ recharge pendant un tour, sa fin n'est pas vue",
+      "attendu": "Ces limites vous conviennent"
+    },
+    {
+      "geste": "Lire : quand le MJ revient au round précédent, le Surprised d'une blessure de qui jouait n'est plus levé",
+      "attendu": "Ce changement vous convient"
+    },
+    {
+      "geste": "Lire : un module d'origine activé après coup remet en auto ce qu'il automatisait, même si vous l'aviez mis en manuel ; en Foundry 14, une durée « fin de tour » saisie à la main finit aussi avec le système seul",
+      "attendu": "Cela vous convient"
+    },
+    {
+      "geste": "Lire : Braced donné par une partie seulement des cibles est signalé « partiel » et non compté ; le surcoût de la posture de pierre et les actions gratuites des postures de flammes et de vent sont laissés au module de cartes",
+      "attendu": "Cela vous convient"
+    }
+  ]
+}
