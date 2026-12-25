@@ -655,7 +655,8 @@ Précisions de l'implémentation des actions (#10) :
   liste intégrée, sauf *Brace*. En manuel, une seule annonce. `request.data` : `{ item, targets, only? }`.
 - Un effet sans état compté en tours (le −5 de « Se relever ») n'est posé qu'en rencontre, et finit aussi avec elle.
 - La fiche grise ce que `usable` refuse. Un `requires` non rempli refuse aussi l'usage ; une action qu'un état interdit
-  (Unconscious) est grisée, mais le clic garde le comportement du système.
+  (Unconscious) est grisée, mais le clic garde le comportement du système, sauf au réglage du monde « Refuser les actions
+  interdites par un état » (`refuseForbidden`, coupé par défaut, #12) : l'usage est alors refusé avec un avertissement.
 - « Soigner » : le rang de Médecine est exigé (`requires`) et le jet est celui du système ; la difficulté, le soin et le
   désavantage sur soi restent au module de cartes.
 - `life.return` est proposée (`due`, même en auto) à l'usage de *Resuscitation*, ou de *Field Medicine* avec ce talent,

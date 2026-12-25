@@ -245,7 +245,8 @@
     "Requires": {
       "has": "{name} doit être {status}.",
       "lacks": "{name} ne peut pas le faire en étant {status}.",
-      "skillRank": "{name} doit avoir au moins {min} rang en {skill}."
+      "skillRank": "{name} doit avoir au moins {min} rang en {skill}.",
+      "forbidden": "{name} ne peut pas le faire. {reason}"
     },
     "Migration": {
       "Failed": "La reprise des données des anciens modules s’est arrêtée sur une erreur (voir la console). Elle sera retentée au prochain rechargement."
@@ -286,6 +287,10 @@
       "End": "Fin de scène",
       "Ended": "Fin de scène",
       "Done": "Fin de scène : {count} état(s) levé(s)."
+    },
+    "RefuseForbidden": {
+      "Name": "Refuser les actions interdites par un état",
+      "Hint": "Un personnage Unconscious ne peut alors utiliser que ce que son état permet. Coupé, ces actions sont grisées sur la fiche mais restent utilisables."
     }
   }
 }

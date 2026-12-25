@@ -73,6 +73,9 @@ On the system's sheet and token palette, it only adds what is needed to see and 
 These additions are **on by default**, even with every rule manual: the world setting "Additions to the system sheet"
 turns all of them off.
 
+An action a condition forbids (an Unconscious character) is greyed out but can still be used. The world setting "Refuse
+actions forbidden by a condition" (**off by default**) refuses it with a warning.
+
 An active GM must be connected: automatic writes are made by the GM's client only.
 
 ## Automation levels

@@ -16,7 +16,7 @@ const automate = (gm: Page, mode: 'manual' | 'auto') =>
     mode,
   });
 
-const setChoice = (gm: Page, key: string, value: string) =>
+const setChoice = (gm: Page, key: string, value: string | boolean) =>
   gm.evaluate(({ id, key, value }) => game.settings.set(id, key, value), {
     id: MODULE_ID,
     key,
@@ -417,4 +417,30 @@ test('le MJ ajoute les actions à tous, depuis les réglages, sans doublon', asy
     await settled(page, player.page);
     expect(await all()).toEqual([IDS, IDS, IDS]);
   }
+});
+
+test('une action qu’un état interdit : utilisable par défaut, refusée par le réglage', async ({
+  gm,
+  player,
+}) => {
+  await giveActions(gm.page, [
+    { name: 'Action d’essai', type: 'action', system: { id: 'action-d-essai' } },
+  ]);
+  await state(gm.page, 'unconscious');
+  await settled(gm.page, player.page);
+
+  await use(player.page, 'action-d-essai');
+  await expect.poll(async () => (await read(gm.page)).messages).toBe(1);
+  await settled(gm.page, player.page);
+
+  await setChoice(gm.page, 'refuseForbidden', true);
+  await settled(gm.page, player.page);
+  await use(player.page, 'action-d-essai');
+  await expect(warnings(player.page).filter({ hasText: 'Unconscious' })).toBeVisible();
+  await settled(gm.page, player.page);
+  expect((await read(gm.page)).messages).toBe(1);
+
+  // Ce que l'état laisse permis le reste.
+  await use(player.page, 'ces-regain-consciousness');
+  await expect.poll(async () => (await read(gm.page)).messages).toBe(2);
 });

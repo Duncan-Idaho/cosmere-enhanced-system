@@ -245,7 +245,8 @@
     "Requires": {
       "has": "{name} must be {status}.",
       "lacks": "{name} cannot do this while {status}.",
-      "skillRank": "{name} needs at least {min} rank in {skill}."
+      "skillRank": "{name} needs at least {min} rank in {skill}.",
+      "forbidden": "{name} cannot do that. {reason}"
     },
     "Migration": {
       "Failed": "The takeover of the previous modules' data stopped on an error (see the console). It will be tried again at the next reload."
@@ -286,6 +287,10 @@
       "End": "End the scene",
       "Ended": "End of the scene",
       "Done": "End of the scene: {count} condition(s) lifted."
+    },
+    "RefuseForbidden": {
+      "Name": "Refuse actions forbidden by a condition",
+      "Hint": "An Unconscious character can then only use what their condition allows. Off, those actions are greyed out on the sheet but can still be used."
     }
   }
 }
