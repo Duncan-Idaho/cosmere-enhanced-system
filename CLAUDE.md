@@ -106,7 +106,7 @@ du travail est dans les issues GitHub.
   fin dépend de la source, et le socle ne supprime jamais l'effet d'un objet.
 - Les écritures automatiques sont faites par un seul client, le MJ actif. Exception (décision de l'humain du
   2026-12-25) : la blessure est complétée, dé compris, chez qui clique sur sa carte, comme avec le module d'origine.
-  Sans MJ actif, la règle se joue chez qui fait le geste, s'il a des droits sur le personnage ; un déclencheur vu de tous
+  Sans MJ actif, la règle se joue et s'annonce chez qui fait le geste, s'il a des droits sur le personnage ; un déclencheur vu de tous
   les clients choisit ce client par `writesAfter` (`src/foundry/environment.ts`).
 
 ## Versions visées

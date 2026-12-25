@@ -45,7 +45,7 @@ export interface RuleEnvironment {
   /** Fait jouer la demande chez le MJ actif. */
   forward(call: RuleCall): Promise<RuleEvent | null>;
   mode(rule: RuleId): RuleMode;
-  /** L'annonce `cosmere-enhanced-system.rule`, chez le MJ actif. */
+  /** L'annonce `cosmere-enhanced-system.rule`, chez le MJ actif ; sans lui, chez ce client. */
   announce(event: RuleEvent): void;
   logError(context: string, error: unknown): void;
 }

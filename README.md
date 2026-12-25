@@ -81,9 +81,10 @@ Automatic writes are made by the active GM's client. The exception is an injury,
 they have rights on the character.
 
 With no GM connected, players can still play the rules their own characters trigger: what an action does when used
-(Brace, a stance…), the end of Braced on an attack or a movement, and a return to life. An action then only affects the
-targets that player owns. Everything else waits for a GM: turns and durations, rests, falling to 0 health and coming back,
-and the vision of a Disoriented character.
+(Brace, a stance…), the end of Braced on an attack or a movement, rests, falling to 0 health and coming back, and a
+return to life. An action then only affects the
+targets that player owns. What still needs a GM: everything that follows turns and rounds, the end of combat, and the vision
+of a Disoriented character.
 
 ## Automation levels
 

@@ -33,14 +33,13 @@ const engine = createEngine({
   logError,
 });
 
-/** `cosmere-enhanced-system.rule`, chez le MJ actif ; sans MJ actif, personne ne l'attend. */
+/** `cosmere-enhanced-system.rule`, chez le MJ actif ; sans MJ actif, chez ce client, qui a joué la règle. */
 function announce(event: RuleEvent): void {
   const gm = game.users!.activeGM as unknown as {
     isSelf: boolean;
     query(name: string, data: object, options: object): Promise<unknown>;
   } | null;
-  if (!gm) return;
-  if (gm.isSelf) return void hooks().callAll(`${MODULE_ID}.rule`, event);
+  if (!gm || gm.isSelf) return void hooks().callAll(`${MODULE_ID}.rule`, event);
   gm.query(ANNOUNCE, event, { timeout: 60_000 }).catch((error: unknown) =>
     logError(`rule ${event.rule}`, error),
   );

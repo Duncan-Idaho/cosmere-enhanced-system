@@ -508,7 +508,7 @@ Précisions de l'implémentation (#6) :
 Réglage du monde `automation` : `{ default: 'manual' | 'auto', rules: { [règle]: 'manual' | 'auto' } }`. Par défaut tout
 est en manuel : le module activé seul ne change rien au jeu.
 
-Annonce `cosmere-enhanced-system.rule`, chez le MJ actif :
+Annonce `cosmere-enhanced-system.rule`, chez un seul client : le MJ actif, ou sans lui celui qui joue la règle :
 
 ```ts
 Hooks.on('cosmere-enhanced-system.rule', (event) => {
@@ -530,13 +530,13 @@ Précisions de l'implémentation (#6) :
 
 - `injury.state` suit le geste de qui clique (décision de l'humain du 2026-12-25) : en auto, ou par `rules.run`, elle se
   joue chez ce client quand il a des droits sur le personnage, qui écrit et lance le dé, même sans MJ actif. L'annonce
-  reste chez le MJ actif. Sans ces droits, elle est transmise comme les autres.
+  reste chez le MJ actif, s'il y en a un. Sans ces droits, elle est transmise comme les autres.
 - `rules.run` joue la règle chez le MJ actif, quel que soit son mode ; appelé ailleurs, il lui est transmis. Une règle qui n'a plus lieu d'être (l'état est déjà parti) n'annonce rien et rend `null`.
 - **Sans MJ actif** (#39), une règle se joue chez qui fait le geste, s'il a des droits sur le personnage : usage d'une action,
-  déplacement du jeton, `rules.run`. Un seul client écrit, même quand plusieurs joueurs possèdent le personnage. Sans ces
+  déplacement du jeton, repos, changement de la santé, `rules.run`. Un seul client écrit, même quand plusieurs joueurs possèdent le personnage. Sans ces
   droits : rien, et `rules.run` rend `null`. Une action n'agit alors que sur les cibles que ce joueur possède ; les autres
-  sont laissées. Restent au MJ actif : les étapes de tour (§ 5), les suites d'un repos, la santé à 0 et la vision de
-  Disoriented. L'annonce `rule` n'est faite chez personne ; `rules.run` rend l'événement à qui l'appelle.
+  sont laissées. Restent au MJ actif : les étapes de tour (§ 5) et la vision de Disoriented. L'annonce `rule` est faite
+  chez ce même client (décision de l'humain du 2026-12-25) : une écoute ne doit pas supposer qu'elle est chez un MJ.
 - Une règle en auto qui ne peut pas agir seule (Afflicted sans montant lisible) est annoncée `due`, avec `mode: 'auto'`.
 - Les règles d'un même personnage passent l'une après l'autre.
 - Un réglage du monde à choix accompagne une règle quand « manuel ou auto » ne suffit pas, sous elle dans la fenêtre
@@ -766,4 +766,4 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
     déplacement, à l'attaque et à la fin de la rencontre (§ 7).
 12. Le détail des § 3 et § 7, et l'ensemble : « 1. Oui 2. Ok 3. Go ».
 
-À voir au cas par cas, avec la liste précise des règles : les annonces de règle chez le MJ actif seulement (§ 6).
+13. L'annonce `rule` chez le MJ actif et, sans lui, chez le joueur qui joue la règle (2026-12-25, issue #39, § 6).

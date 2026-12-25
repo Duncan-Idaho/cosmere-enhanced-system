@@ -68,16 +68,17 @@ export function registerRest(): void {
 
   config().queries[QUERY] = ({ actor, rest }: Rest) => afterRest(actorOf(actor), rest);
   // Annoncé par le système chez le seul client qui repose le personnage, une fois le dialogue confirmé : la suite est
-  // au MJ actif. Sans lui, rien.
+  // au MJ actif, ou sans lui à ce client.
   hooks().on('cosmere-rpg.rest', (actor: ActorDocument, rest: RestType) => {
     const gm = game.users!.activeGM as unknown as {
       isSelf: boolean;
       query(name: string, data: Rest, options: object): Promise<unknown>;
     } | null;
-    const done = gm?.isSelf
-      ? afterRest(actor, rest)
-      : gm?.query(QUERY, { actor: actor.uuid, rest }, { timeout: 60_000 });
-    done?.catch((error: unknown) => logError(`rest of ${actor.name}`, error));
+    const done =
+      !gm || gm.isSelf
+        ? afterRest(actor, rest)
+        : gm.query(QUERY, { actor: actor.uuid, rest }, { timeout: 60_000 });
+    done.catch((error: unknown) => logError(`rest of ${actor.name}`, error));
   });
 }
 
