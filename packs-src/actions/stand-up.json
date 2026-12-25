@@ -49,6 +49,8 @@
         }
       ],
       "duration": {
+        "value": null,
+        "units": "seconds",
         "expiry": "turnStart"
       },
       "description": "<p>Speed reduced by 5 feet until the start of your next turn.</p>",

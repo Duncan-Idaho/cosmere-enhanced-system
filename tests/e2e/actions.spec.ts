@@ -364,11 +364,11 @@ test('le MJ ajoute les actions à tous, depuis les réglages, sans doublon', asy
   player,
 }) => {
   const { page } = gm;
+  await page.locator('#sidebar [data-tab="settings"]').first().click();
+  await page.locator('#settings button[data-app="configure"]').click();
+  const configuration = page.locator('#settings-config');
+  await configuration.locator(`[data-tab="${MODULE_ID}"]`).first().click();
   const open = async () => {
-    await page.locator('#sidebar [data-tab="settings"]').first().click();
-    await page.locator('#settings button[data-app="configure"]').click();
-    const configuration = page.locator('#settings-config');
-    await configuration.locator(`[data-tab="${MODULE_ID}"]`).first().click();
     await configuration.locator(`button[data-key="${MODULE_ID}.addActions"]`).click();
     return page.locator('dialog.application').last();
   };

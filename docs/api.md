@@ -610,6 +610,20 @@ Précisions de l'implémentation du catalogue (#9) :
   autres états seulement dans une phrase sans condition ni choix. C'est une supposition : une règle `from: 'text'` est à
   proposer (`due`), jamais à appliquer seule, même en auto.
 
+Précisions de l'implémentation des actions (#10) :
+
+- Actions du socle (compendium `cosmere-enhanced-system.actions`) : `ces-stand-up`, `ces-regain-consciousness`,
+  `ces-treat-medicine`. Données avec « Basic Actions Pack » du système, ou à tous les personnages et adversaires par le MJ
+  (proposé une fois, puis menu des réglages).
+- En auto, ce qui suit la règle est joué (`done`), et le reste annoncé à part (`due`) : effets `on: 'hit'`, montant
+  illisible, texte, et, sous le réglage `catalogApply` (`rule` par défaut, `announce`), les entrées du catalogue et de la
+  liste intégrée, sauf *Brace*. En manuel, une seule annonce. `request.data` : `{ item, targets, only? }`.
+- Un effet sans état compté en tours (le −5 de « Se relever ») n'est posé qu'en rencontre, et finit aussi avec elle.
+- « Soigner » : le rang de Médecine est exigé (`requires`) et le jet est celui du système ; la difficulté, le soin et le
+  désavantage sur soi restent au module de cartes.
+- `life.return` est proposée (`due`, même en auto) à l'usage de *Resuscitation*, ou de *Field Medicine* avec ce talent,
+  sur une cible *Dead* : le test n'est pas jugé ici.
+
 ### Braced
 
 Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il

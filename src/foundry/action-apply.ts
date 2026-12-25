@@ -95,6 +95,16 @@ function timed(data: EffectData, duration: StateDuration, start: StateStart): Ef
   };
 }
 
+/**
+ * La durée d'un effet rangé dans une action. Un objet écrit en Foundry 13 la garde dans le drapeau : la 13 n'a pas le
+ * champ natif, qui reste vide quand le monde passe en 14.
+ */
+function storedDuration(effect: EffectDocument): StateDuration {
+  const read = readDuration(effect);
+  const flag = effect.flags[MODULE_ID]?.duration as Partial<StateDuration> | undefined;
+  return read.value === null && !read.expiry && flag ? wholeDuration(flag) : read;
+}
+
 /** La copie d'un effet rangé dans une action, prête à créer ; `null` s'il n'a pas lieu d'être. */
 export function effectCopy(
   effect: EffectDocument,
@@ -102,7 +112,7 @@ export function effectCopy(
   start: StateStart,
 ): EffectData | null {
   const statuses = statusesOf(effect);
-  const duration = readDuration(effect);
+  const duration = storedDuration(effect);
   if (endless(statuses, duration, start)) return null;
   const data = effect.toObject() as EffectData;
   const own: Record<string, unknown> = { ...data.flags?.[MODULE_ID], applied: effect.id };
