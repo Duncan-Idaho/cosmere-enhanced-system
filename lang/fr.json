@@ -247,6 +247,9 @@
       "lacks": "{name} ne peut pas le faire en étant {status}.",
       "skillRank": "{name} doit avoir au moins {min} rang en {skill}."
     },
+    "Migration": {
+      "Failed": "La reprise des données des anciens modules s’est arrêtée sur une erreur (voir la console). Elle sera retentée au prochain rechargement."
+    },
     "Offer": {
       "Title": "Ajouter les actions du module",
       "Open": "Ajouter les actions",

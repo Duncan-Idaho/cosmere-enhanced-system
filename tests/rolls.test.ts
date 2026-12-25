@@ -85,13 +85,9 @@ describe('jet résolu', () => {
   });
 
   it('abaisse le seuil d’une posture depuis celui de l’action', () => {
-    const blood = entry(
-      { kind: 'opportunity', value: 18, attack: true },
-      undefined,
-      'stance:bloodstance',
-    );
-    expect(resolveRoll([blood], melee).opportunity).toBe(18);
-    expect(resolveRoll([blood], { ...melee, opportunity: 19 }).opportunity).toBe(17);
+    const stance = entry({ kind: 'opportunity', value: 18, attack: true }, undefined, 'stance:a');
+    expect(resolveRoll([stance], melee).opportunity).toBe(18);
+    expect(resolveRoll([stance], { ...melee, opportunity: 19 }).opportunity).toBe(17);
   });
 
   it('ne compte qu’une fois une entrée écrite pour deux portées', () => {

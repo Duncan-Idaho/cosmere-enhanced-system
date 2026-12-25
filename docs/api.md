@@ -688,11 +688,11 @@ les jetons cachés ni les personnages morts ; ennemis et alliés se lisent dans 
 ### Postures
 
 `ces.stance(actor)` rend le `system.id` de la posture que tient le système, ou `null`. Ce qu'elle change est publié
-comme le reste, sous l'identifiant `stance:<system.id>`, avec le talent pour source : avantage (flammes, fer, vent),
-seuil d'opportunité abaissé de 2 (sang), un focus de moins sur l'esquive et la frappe réactive (vigilance). Un effet du
-talent qui porte lui-même ces changements l'emporte sur cette liste. Le surcoût que la posture de pierre fait payer à un
-attaquant et les actions gratuites des postures de flammes et de vent dépendent d'une attaque ou d'un tour : le module
-de cartes les calcule avec `positions`.
+comme le reste, sous l'identifiant `stance:<system.id>`, avec le talent pour source : un avantage sur une
+compétence, un seuil d'opportunité abaissé ou un coût en focus réduit, selon la posture (`src/stances/definitions.ts`,
+par empreinte). Un effet du talent qui porte lui-même ces changements l'emporte sur cette liste. Ce qui dépend d'une
+attaque ou d'un tour (un surcoût pour l'attaquant, une action gratuite) n'y est pas : le module de cartes le calcule
+avec `positions`.
 
 ## 8. Identifiants et migration
 
@@ -715,6 +715,13 @@ de cartes les calcule avec `positions`.
   (numéro de format dans un réglage du monde). Elle couvre les personnages, les jetons non liés, les objets du monde et
   les macros qui citent un ancien identifiant.
 - Elle vit dans un seul fichier, seul endroit qui lit les données d'un autre module, comme la reprise des réglages.
+- Les réglages d'un module d'origine sont repris au premier chargement où ce module est actif, même après le premier
+  lancement du socle (réglage du monde `takenOver`, interne) : ce qu'il automatisait passe alors en auto. Un module
+  jamais actif n'est jamais repris.
+- Une étape qui échoue arrête la migration, avec une notification au MJ ; elle est retentée au chargement suivant, et
+  chaque étape peut être rejouée sans rien doubler.
+- Drapeau interne, qui peut changer sans préavis : `applied` sur un effet posé par une action (l'effet de l'action dont
+  il est la copie), comme `surprisedAtTurnStart` sur un combattant (§ 5).
 - Cela remplace, dans l'issue #10, « identifiants `cac-stand-up` et `cac-treat-medicine` gardés ».
 
 ## 9. Ce qui reste aux autres modules

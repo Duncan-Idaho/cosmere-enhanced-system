@@ -7,6 +7,8 @@ import {
   stanceTakeover,
   takeover,
   longRestOnly,
+  pendingOrigins,
+  settingsTakeover,
   readsText,
   surprisedAtCombat,
   untouched,
@@ -197,5 +199,48 @@ describe('les actions des modules d’origine', () => {
     );
     // L'objet du personnage garde son identifiant de document.
     expect(convertCommand('Actor.a.Item.cacStandUpAction')).toBeNull();
+  });
+});
+
+describe('module d’origine activé après le premier lancement du socle', () => {
+  const only = (module: string, stored: Record<string, unknown> = {}) =>
+    settingsTakeover({ active: (id) => id === module, stored: (key) => stored[key] });
+
+  it('n’attend que les modules actifs qui n’ont pas été repris', () => {
+    const active = (id: string) => id !== SPHERES;
+    expect(pendingOrigins([], active)).toEqual([CARDS, ENCOUNTERS]);
+    expect(pendingOrigins([CARDS], active)).toEqual([ENCOUNTERS]);
+    expect(pendingOrigins([CARDS, ENCOUNTERS], active)).toEqual([]);
+  });
+
+  it('reprend ses règles et ses choix en une fois, sans ceux des autres modules', () => {
+    const stored = {
+      [`${ENCOUNTERS}.afflictedBossTurns`]: 'both',
+      [`${CARDS}.injurySurprised`]: 'combat',
+      [`${SPHERES}.restEmpowered`]: 'long',
+    };
+    expect(only(ENCOUNTERS, stored)).toEqual({
+      rules: auto('surprised.turnEnd', 'afflicted.turnEnd', 'empowered.refill'),
+      choices: { afflictedBossTurns: 'both' },
+      sheetOff: false,
+    });
+    expect(only(SPHERES, stored)).toEqual({
+      rules: auto('empowered.rest'),
+      choices: { empoweredRest: 'long' },
+      sheetOff: false,
+    });
+    const cards = only(CARDS, stored);
+    expect(cards.rules['action.use']).toBe('auto');
+    expect(cards.choices).toEqual({
+      injurySurprised: 'combat',
+      catalogText: 'on',
+      catalogApply: 'announce',
+    });
+  });
+
+  it('coupe les greffes de la fiche quand le module de cartes avait coupé les siennes', () => {
+    const stored = { [`${CARDS}.valuedConditions`]: false, [`${CARDS}.shardbladeInjury`]: false };
+    expect(only(CARDS, stored).sheetOff).toBe(true);
+    expect(only(ENCOUNTERS, stored).sheetOff).toBe(false);
   });
 });

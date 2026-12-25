@@ -356,6 +356,35 @@ test('les actions et le malus d’un module d’origine sont repris', async ({ g
     macro: "fromUuid('Compendium.cosmere-enhanced-system.actions.Item.cesStandUpAction')",
     flag: null,
   });
+
+  // Une migration interrompue au milieu : l'action a déjà ses effets mais encore son ancien identifiant, et le malus
+  // est posé sans que le drapeau du combattant soit retiré. La reprise finit le travail, sans rien doubler.
+  await gm.page.evaluate(async (id) => {
+    const actor = game.actors.getName('Personnage d’essai');
+    await actor.items.get('cacStandUpAction').update({ 'system.id': 'cac-stand-up' });
+    await game.combat.combatants.contents[0].update({
+      'flags.cosmere-advanced-encounters.standUpSpeedPenalty': 5,
+    });
+    await game.settings.set(id, 'formatVersion', 6);
+  }, MODULE_ID);
+  await reload(gm.page);
+  await expect.poll(() => actionIds(gm.page)).toEqual(['ces-stand-up', 'ces-treat-medicine']);
+  await expect
+    .poll(() =>
+      gm.page.evaluate(
+        () =>
+          game.combat.combatants.contents[0].flags['cosmere-advanced-encounters']
+            ?.standUpSpeedPenalty ?? null,
+      ),
+    )
+    .toBeNull();
+  await settled(gm.page, player.page);
+  expect((await read(gm.page)).speed).toBe(full - 5);
+  expect(
+    await gm.page.evaluate(
+      () => game.actors.getName('Personnage d’essai').items.get('cacStandUpAction').effects.size,
+    ),
+  ).toBe(1);
   await gm.page.evaluate(() => game.macros.getName('ancienne').delete());
 });
 

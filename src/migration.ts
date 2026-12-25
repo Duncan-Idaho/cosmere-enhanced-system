@@ -16,13 +16,15 @@ import type {
   ItemDocument,
   TokenDocument,
 } from './foundry/types';
-import { type ChoiceValue, isChoice, setChoice } from './settings/choices';
+import { type ChoiceKey, type ChoiceValue, isChoice, setChoice } from './settings/choices';
 import {
   automation,
   formatVersion,
   setAutomation,
   setFormatVersion,
+  setTakenOver,
   SHEET,
+  takenOver,
 } from './settings/settings';
 
 const CARDS = 'cosmere-advanced-cards';
@@ -121,6 +123,42 @@ export const sheetOff = (world: OldWorld): boolean =>
   world.stored(`${CARDS}.valuedConditions`) === false &&
   world.stored(`${CARDS}.shardbladeInjury`) === false;
 
+/** Les modules dont le socle reprend les réglages. */
+export const ORIGINS: readonly string[] = [CARDS, ENCOUNTERS, SPHERES];
+
+/** Les réglages du socle que donne un monde : les règles en auto, les choix, et les greffes de la fiche coupées. */
+export interface Taken {
+  rules: AutomationSetting['rules'];
+  choices: { [K in ChoiceKey]?: ChoiceValue<K> };
+  sheetOff: boolean;
+}
+
+/**
+ * Tout ce que les étapes de format reprennent des réglages, en une fois : pour un module d'origine activé après le
+ * premier lancement du socle (`world` réduit à ce module). Le repos long seul met `empowered.rest` en auto avec son
+ * choix.
+ */
+export function settingsTakeover(world: OldWorld): Taken {
+  const rules = takeover(world);
+  const choices: Taken['choices'] = {};
+  const turns = bossTurns(world);
+  if (turns) choices.afflictedBossTurns = turns;
+  if (surprisedAtCombat(world)) choices.injurySurprised = 'combat';
+  if (longRestOnly(world)) {
+    choices.empoweredRest = 'long';
+    rules['empowered.rest'] = 'auto';
+  }
+  const stance = stanceTakeover(world, rules);
+  if (stance) choices.stanceOnUse = stance;
+  if (readsText(world)) choices.catalogText = 'on';
+  if (rules['action.use'] === 'auto') choices.catalogApply = 'announce';
+  return { rules, choices, sheetOff: sheetOff(world) };
+}
+
+/** Les modules d'origine actifs dont les réglages n'ont pas encore été repris. */
+export const pendingOrigins = (taken: readonly string[], active: (id: string) => boolean) =>
+  ORIGINS.filter((id) => active(id) && !taken.includes(id));
+
 /** Les actions d'un module d'origine, devenues celles du socle (`system.id`). */
 const ACTION_IDS: Record<string, string> = {
   'cac-stand-up': 'ces-stand-up',
@@ -158,12 +196,14 @@ async function convertAction(item: OwnedItem, actions: PackAction[]): Promise<vo
   if (!id) return;
   const source = actions.find(({ system }) => system.id === id)!;
   const flag = source.flags?.[MODULE_ID]?.action;
-  await item.update({ 'system.id': id, ...(flag ? { [`flags.${MODULE_ID}.action`]: flag } : {}) });
+  // Les effets d'abord : l'ancien identifiant, changé en dernier, désigne l'objet tant qu'il n'est pas converti en
+  // entier. Une migration interrompue ici reprend cet objet au chargement suivant.
   const effects = usedEffects(source);
   if (effects.length && !usedEffects(item).length) {
     const data = effects.map((effect) => effect.toObject());
     await item.createEmbeddedDocuments('ActiveEffect', data, { keepId: true });
   }
+  await item.update({ 'system.id': id, ...(flag ? { [`flags.${MODULE_ID}.action`]: flag } : {}) });
 }
 
 /** Les objets du monde, ceux des personnages et des jetons non liés, puis les macros. */
@@ -226,6 +266,11 @@ async function poseSpeedPenalty(
   const [effect] = usedEffects(action);
   const data = effect && effectCopy(effect, action.uuid, start);
   if (!data) return;
+  // Déjà posé par une migration interrompue avant le retrait du drapeau : pas deux fois.
+  const posed = [...actor.effects].some(
+    (other) => other.origin === action.uuid && other.flags[MODULE_ID]?.applied === effect.id,
+  );
+  if (posed) return;
   const changes = (data.changes ?? (data.system as { changes?: object[] }).changes) as {
     value: unknown;
   }[];
@@ -332,10 +377,29 @@ async function convertTokens(): Promise<void> {
   }
 }
 
-const oldWorld = (): OldWorld => ({
-  active: (id) => game.modules!.get(id)?.active === true,
-  stored: storedSetting,
-});
+const isActive = (id: string) => game.modules!.get(id)?.active === true;
+
+const oldWorld = (): OldWorld => ({ active: isActive, stored: storedSetting });
+
+/**
+ * Un module d'origine absent ou coupé au premier lancement du socle n'a pas été repris par les étapes de format, qui
+ * ne passent qu'une fois : ses réglages le sont au premier chargement où il est actif. Comme à l'étape 1, ce qu'il
+ * automatisait passe en auto.
+ */
+async function takeLateOrigins(): Promise<void> {
+  for (const origin of pendingOrigins(takenOver(), isActive)) {
+    const world: OldWorld = { active: (id) => id === origin, stored: storedSetting };
+    const { rules, choices, sheetOff: off } = settingsTakeover(world);
+    if (Object.keys(rules).length) {
+      const current = automation();
+      await setAutomation({ default: current.default, rules: { ...current.rules, ...rules } });
+    }
+    for (const [key, value] of Object.entries(choices))
+      await setChoice(key as never, value as never);
+    if (off) await game.settings!.set(MODULE_ID, SHEET, false);
+    await setTakenOver([...takenOver(), origin]);
+  }
+}
 
 /**
  * Les étapes, par numéro de format : chacune amène le monde au format de son numéro. Une version qui change le format
@@ -392,6 +456,10 @@ const STEPS: Record<number, () => Promise<void>> = {
   8: async () => {
     if (sheetOff(oldWorld())) await game.settings!.set(MODULE_ID, SHEET, false);
   },
+  // Les modules d'origine dont les étapes ci-dessus ont repris les réglages : ceux qui sont actifs à ce chargement.
+  9: async () => {
+    await setTakenOver([...new Set([...takenOver(), ...ORIGINS.filter(isActive)])]);
+  },
 };
 
 /** Le format des données que ce socle écrit. */
@@ -405,8 +473,11 @@ export async function migrate(): Promise<void> {
       await STEPS[format]?.();
       await setFormatVersion(format);
     }
+    await takeLateOrigins();
   } catch (error) {
-    // Le format reste en arrière : la reprise sera retentée au prochain chargement.
+    // Le format reste en arrière : la reprise sera retentée au prochain chargement. Le MJ doit le savoir : tant
+    // qu'elle échoue, les étapes suivantes n'ont pas lieu.
     console.error(`${MODULE_ID} | migration`, error);
+    ui.notifications?.error(game.i18n!.localize('CES.Migration.Failed'), { permanent: true });
   }
 }

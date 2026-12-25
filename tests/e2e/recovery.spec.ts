@@ -512,3 +512,69 @@ test(
     await playSurprised(gm.page, 'turn');
   },
 );
+
+test(
+  'Surprised d’une blessure avec Advanced Encounters : l’action du premier tour est perdue, pas celle du suivant',
+  { tag: '@encounters' },
+  async ({ gm, knownErrors }) => {
+    knownErrors.push('getActiveTokens is not a function');
+    const { page } = gm;
+    await automate(page, 'auto');
+    await choose(page, 'injurySurprised', 'combat');
+    await page.evaluate(async (name) => {
+      const effect = { name: 'Surprised', statuses: ['surprised'], disabled: true, transfer: true };
+      const effects = [{ ...effect, _id: foundry.utils.randomID() }];
+      await game.actors
+        .getName(name)
+        .createEmbeddedDocuments('Item', [{ type: 'injury', name: 'Blessure', effects }]);
+      const scene = game.scenes.active;
+      const combat = await (globalThis as any).Combat.create({ scene: scene.id });
+      const token = scene.tokens.getName(name);
+      await combat.createEmbeddedDocuments('Combatant', [
+        { tokenId: token.id, sceneId: scene.id, actorId: token.actorId },
+      ]);
+      await combat.activate();
+    }, WORLD.character);
+    // Dès l'entrée dans la rencontre, avant son lancement : Advanced Encounters compte les actions au lancement.
+    await expect.poll(() => states(page)).toEqual(['surprised 1']);
+
+    /** Les actions du tour en cours chez Advanced Encounters : celles de base, et ce que Surprised en a pris. */
+    const actions = () =>
+      page.evaluate(() => {
+        const { combatant } = game.combat;
+        const [base] = combatant.actionsAvailableGroups;
+        const name = game.i18n.localize('COSMERE.Status.Surprised');
+        const taken = (used: any[]) =>
+          used.filter((entry) => entry.name === name).reduce((sum, entry) => sum + entry.cost, 0);
+        return {
+          speed: combatant.turnSpeed as string,
+          max: base.max as number,
+          actions: taken(combatant.actionsUsed),
+          reactions: taken(combatant.reactionsUsed),
+        };
+      });
+    const takeTurn = async () => {
+      await page.evaluate(async () => {
+        const { combat } = game;
+        await combat.setCurrentTurnFromCombatant(combat.turns[0]);
+      });
+      await settled(page);
+      await page.evaluate((id) => game.modules.get(id).api.turns.settled(), MODULE_ID);
+      await settled(page);
+    };
+
+    await page.evaluate(() => game.combat.startCombat());
+    await expect.poll(() => page.evaluate(() => game.combat.round)).toBe(1);
+    await takeTurn();
+    expect(await states(page)).toEqual(['surprised 1']);
+    expect(await actions()).toEqual({ speed: 'slow', max: 3, actions: 1, reactions: 1 });
+
+    // Fin du tour : la blessure se repose ; au round suivant, toutes les actions.
+    await page.evaluate(() => game.combat.nextTurn());
+    await expect.poll(() => states(page)).toEqual([]);
+    await page.evaluate(() => game.combat.nextRound());
+    await expect.poll(() => page.evaluate(() => game.combat.round)).toBe(2);
+    await takeTurn();
+    expect((await actions()).actions).toBe(0);
+  },
+);
