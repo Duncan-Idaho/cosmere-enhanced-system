@@ -377,6 +377,26 @@ test('réglage coupé : la fiche et la palette du système, tels quels', async (
   await closeSheet(gm.page);
 });
 
+test('en propriété limitée, la fiche ne dit ni ce qui change la vitesse ni pourquoi une action est grisée', async ({
+  gm,
+  player,
+}) => {
+  await speedRule(gm.page, 'auto');
+  await toggle(gm.page, 'slowed');
+  await gm.page.evaluate(async (name) => {
+    const actor = game.actors.getName(name);
+    const user = game.users.find((user: any) => !user.isGM);
+    await actor.update({ [`ownership.${user.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED });
+  }, WORLD.character);
+  await settled(gm.page, player.page);
+  const sheet = await openSheet(player.page);
+  await expect(sheet).toBeVisible();
+  await settled(player.page);
+  await expect(sheet.locator('.ces-modified')).toHaveCount(0);
+  await expect(sheet.locator('.ces-unusable')).toHaveCount(0);
+  await closeSheet(player.page);
+});
+
 test.describe('une greffe en erreur', () => {
   test.use({ knownErrors: ['| sheet, '] });
 
