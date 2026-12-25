@@ -1,8 +1,10 @@
-// Les règles du socle à chaque étape d'un tour, dans leur ordre (docs/api.md, § 5). Les règles des autres sous-issues
-// s'ajoutent à la suite par `onStep`, depuis leur fichier.
-import type { TurnStep } from '../../api/types';
+// Les règles du socle à chaque étape d'un tour ou d'une rencontre, dans leur ordre (docs/api.md, § 5) : tout ce qui
+// suit la rencontre s'inscrit ici, pour que l'ordre se lise en un endroit.
+import { endBracedWithCombat } from '../braced-end';
 import { expire } from '../expiry';
-import { onStep, type StepContext } from '../turns';
+import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
+import { endStanceWithCombat } from '../stance-end';
+import { onDiscard, onStep, type StepContext } from '../turns';
 import type { ActorDocument } from '../types';
 import { afflictedAtTurnEnd, registerAfflicted } from './afflicted';
 import { refillAtCombatStart, refillAtTurnStart, registerEmpowered } from './empowered';
@@ -17,17 +19,19 @@ async function expireStep({ event, combat }: StepContext): Promise<void> {
   await expire(actors as ActorDocument[], event.step, { combat, combatant: event.combatant });
 }
 
-const EXPIRING: readonly TurnStep[] = ['roundStart', 'roundEnd', 'combatEnd'];
-
 export function registerTurnRules(): void {
   registerSurprised();
   registerAfflicted();
   registerEmpowered();
 
-  onStep('combatStart', expireStep, refillAtCombatStart);
-  for (const step of EXPIRING) onStep(step, expireStep);
+  onStep('combatStart', surpriseInjured, expireStep, refillAtCombatStart);
+  onStep('roundStart', expireStep);
+  onStep('roundEnd', restInjured, expireStep);
   // Le malus de vitesse d'après s'être relevé finit ici, avant que le tour ne soit compté.
   onStep('turnStart', expireStep, noteSurprised, refillAtTurnStart);
   // Afflicted agit encore au dernier tour d'un effet qui finit avec lui.
-  onStep('turnEnd', endSurprised, afflictedAtTurnEnd, expireStep);
+  onStep('turnEnd', endSurprised, restInjuredAtTurnEnd, afflictedAtTurnEnd, expireStep);
+  onStep('combatEnd', restInjured, expireStep, endBracedWithCombat, endStanceWithCombat);
+  // Une rencontre jamais lancée n'a pas d'étape : ce qui s'y est posé finit quand même avec elle.
+  onDiscard(restInjured, endBracedWithCombat, endStanceWithCombat);
 }

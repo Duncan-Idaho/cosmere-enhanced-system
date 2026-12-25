@@ -1,6 +1,7 @@
 // Repos, santé à 0, blessure et retour à la vie : par les gestes du joueur et du MJ, en auto et en manuel. Le module ne
 // crée aucune carte de chat à lui : une blessure produit celles du système et de Foundry.
 import type { Page } from '@playwright/test';
+import { FOE, HERO, seat } from './combat';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
 import { MODULE_ID, WORLD } from './world';
@@ -475,6 +476,31 @@ test('Surprised d’une blessure au début du combat, levé à la fin du premier
   gm,
 }) => {
   await playSurprised(gm.page, 'round');
+});
+
+test('Surprised d’une blessure, système seul : un tour pris par un autre ne le lève pas', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await choose(gm.page, 'injurySurprised', 'combat');
+  await gm.page.evaluate(async (name) => {
+    const effect = { name: 'Surprised', statuses: ['surprised'], disabled: true, transfer: true };
+    const effects = [{ ...effect, _id: foundry.utils.randomID() }];
+    await game.actors
+      .getName(name)
+      .createEmbeddedDocuments('Item', [{ type: 'injury', name: 'Blessure', effects }]);
+  }, WORLD.character);
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await expect.poll(() => states(gm.page)).toEqual(['surprised 1']);
+
+  await combat.activate(player.page, HERO);
+  await combat.activate(gm.page, FOE);
+  expect(await states(gm.page)).toEqual(['surprised 1']);
+
+  await combat.nextRound();
+  await expect.poll(() => states(gm.page)).toEqual([]);
 });
 
 test(
