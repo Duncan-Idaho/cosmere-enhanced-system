@@ -353,6 +353,11 @@ test('blessure en auto (joueur) : complétée, avec l’état tiré, qui part av
     [0, true, false],
   ]);
 
+  // Le dé est signé par qui a cliqué, même si le MJ actif le lance.
+  expect(
+    await player.page.evaluate(() => (game.messages.contents.at(-1) as any).author.name as string),
+  ).toBe(await player.page.evaluate(() => game.user!.name));
+
   // Le repos long ne touche pas l'état d'une blessure ; la retirer l'enlève.
   await longRest(player.page, 'continue');
   await settled(player.page, gm.page);
