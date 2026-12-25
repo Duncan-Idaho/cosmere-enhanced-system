@@ -34,13 +34,24 @@ export const config = () => CONFIG as unknown as Config;
 export const generation = (): number => game.release!.generation;
 
 type Handler = (...args: never[]) => void;
-/** Des hooks que les types ne connaissent pas. */
-export const hooks = () =>
-  Hooks as unknown as {
-    on(name: string, handler: Handler): number;
-    once(name: string, handler: Handler): number;
-    callAll(name: string, ...args: unknown[]): boolean;
+interface Hooking {
+  on(name: string, handler: Handler): number;
+  once(name: string, handler: Handler): number;
+  callAll(name: string, ...args: unknown[]): boolean;
+}
+
+/**
+ * Des hooks que les types ne connaissent pas. Les méthodes restent liées à `Hooks` : Foundry les refuse détachées (champs
+ * privés), et `const { on } = hooks()` arrêtait le démarrage du module.
+ */
+export const hooks = (): Hooking => {
+  const all = Hooks as unknown as Hooking;
+  return {
+    on: (name, handler) => all.on(name, handler),
+    once: (name, handler) => all.once(name, handler),
+    callAll: (name, ...args) => all.callAll(name, ...args),
   };
+};
 
 export function translate(key: string, data?: Record<string, string>): string {
   return data ? game.i18n!.format(key, data) : game.i18n!.localize(key);
