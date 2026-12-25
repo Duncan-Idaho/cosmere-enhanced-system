@@ -24,7 +24,11 @@ export async function seat(gm: Page, player: Page) {
         actorId: token.actorId,
       })),
     );
-    return combatants.map((combatant: any) => combatant.id as string);
+    // Foundry 14 ne les rend pas toujours dans l'ordre demandé.
+    return tokens.map(
+      (token: any) =>
+        combatants.find((combatant: any) => combatant.tokenId === token.id).id as string,
+    );
   }, WORLD);
   for (const page of [gm, player]) {
     await page.locator('#sidebar [data-tab="combat"]').first().click();

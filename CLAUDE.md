@@ -222,4 +222,4 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
 - `dependencies.spec.ts` ne touche pas au module : il vérifie ce que Foundry, le système et Advanced Encounters font et
   sur quoi l'API est bâtie. Un échec y annonce un changement d'une dépendance.
 - Deux générations : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`, **l'une après
-  l'autre** tant que `.cache/` n'a pas la release d'Advanced Encounters (les deux téléchargements se gênent).
+  l'autre** : les deux instances partagent `dist/`, et le compendium ne s'ouvre que dans une à la fois.
