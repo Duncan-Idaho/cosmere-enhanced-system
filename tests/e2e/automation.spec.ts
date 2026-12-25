@@ -112,7 +112,7 @@ test(
           'disoriented.vision': 'auto',
         },
       };
-      await expect.poll(async () => (await read(page)).format).toBe(5);
+      await expect.poll(async () => (await read(page)).format).toBe(6);
       expect((await read(page)).automation).toEqual(expected);
       expect((await read(page)).bossTurns).toBe('both');
       expect((await read(player.page)).bossTurns).toBe('both');
