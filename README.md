@@ -30,7 +30,7 @@ to it; older versions would apply every rule twice.
 | -------------------------------------------------- | --------------------------------------------------------------- |
 | Cosmere Advanced Cards (`cosmere-advanced-cards`)  | 0.5.8 and earlier                                               |
 | Cosmere Advanced Encounters (`cosmere-advanced-encounters`, fork or original) | 1.3.1.20 and earlier                 |
-| Cosmere Encounter HUD (`cosmere-encounter-hud`)    | any version that does not require this module                   |
+| Cosmere Encounter HUD (`cosmere-encounter-hud`)    | 0.8.1 and earlier                                               |
 
 At the time of this release no version of those three modules requires it yet.
 

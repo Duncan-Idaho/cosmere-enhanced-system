@@ -38,7 +38,8 @@
       {
         "id": "cosmere-encounter-hud",
         "type": "module",
-        "reason": "Versions that do not require Cosmere Enhanced System apply the same rules twice."
+        "reason": "Versions that do not require Cosmere Enhanced System apply the same rules twice.",
+        "compatibility": { "maximum": "0.8.1" }
       }
     ]
   },
