@@ -8,12 +8,14 @@ const AUTOMATION = 'automation';
 export const AUTOMATION_KEY = `${MODULE_ID}.${AUTOMATION}`;
 const FORMAT = 'formatVersion';
 export const SHEET = 'sheet';
+const TAKEN_OVER = 'takenOver';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-enhanced-system.automation': object;
     'cosmere-enhanced-system.formatVersion': number;
     'cosmere-enhanced-system.sheet': boolean;
+    'cosmere-enhanced-system.takenOver': object;
   }
 }
 
@@ -31,7 +33,22 @@ export function registerSettings(): void {
     type: Number,
     default: 0,
   });
+  game.settings!.register(MODULE_ID, TAKEN_OVER, {
+    scope: 'world',
+    config: false,
+    type: Array as never,
+    default: [],
+  });
 }
+
+/** Les modules d'origine dont les réglages ont été repris (migration). */
+export const takenOver = (): string[] => {
+  const value = game.settings!.get(MODULE_ID, TAKEN_OVER) as unknown;
+  return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+};
+
+export const setTakenOver = (value: string[]) =>
+  game.settings!.set(MODULE_ID, TAKEN_OVER, value as never);
 
 /** Les greffes sur la fiche du système sont-elles permises ? */
 export const sheetEnabled = (): boolean => game.settings!.get(MODULE_ID, SHEET);

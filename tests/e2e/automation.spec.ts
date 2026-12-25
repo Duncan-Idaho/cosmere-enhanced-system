@@ -29,7 +29,7 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   const { page } = gm;
   expect(await read(page)).toEqual({
     automation: { default: 'manual', rules: {} },
-    format: 8,
+    format: 9,
     bossTurns: 'slow',
     messages: 0,
   });
@@ -112,7 +112,7 @@ test(
           'disoriented.vision': 'auto',
         },
       };
-      await expect.poll(async () => (await read(page)).format).toBe(8);
+      await expect.poll(async () => (await read(page)).format).toBe(9);
       expect((await read(page)).automation).toEqual(expected);
       expect((await read(page)).bossTurns).toBe('both');
       expect((await read(player.page)).bossTurns).toBe('both');
@@ -127,6 +127,61 @@ test(
       expect((await read(page)).bossTurns).toBe('both');
     } finally {
       for (const [key, value] of before) await set(key, value);
+    }
+  },
+);
+
+test(
+  'Advanced Encounters activé après le premier lancement du socle : ses réglages sont repris, une fois',
+  { tag: '@encounters' },
+  async ({ gm, player }) => {
+    void ENCOUNTERS;
+    const { page } = gm;
+    const taken = () =>
+      page.evaluate((id) => game.settings.get(id, 'takenOver') as string[], MODULE_ID);
+    const before = await page.evaluate(
+      (scope) => game.settings.get(scope, 'afflictedBossTurns') as string,
+      ENCOUNTERS,
+    );
+    const setBoss = (value: string) =>
+      page.evaluate(([scope, value]) => game.settings.set(scope, 'afflictedBossTurns', value), [
+        ENCOUNTERS,
+        value,
+      ] as const);
+    try {
+      // Le socle a déjà fait ses étapes de format, sans ce module : seuls les deux autres sont notés repris.
+      await setBoss('fast');
+      await page.evaluate(
+        (id) =>
+          game.settings.set(id, 'takenOver', [
+            'cosmere-advanced-cards',
+            'cosmere-stormlight-spheres',
+          ]),
+        MODULE_ID,
+      );
+      await reload(page);
+      const expected = {
+        default: 'manual',
+        rules: {
+          'surprised.turnEnd': 'auto',
+          'afflicted.turnEnd': 'auto',
+          'empowered.refill': 'auto',
+        },
+      };
+      await expect.poll(taken).toContain(ENCOUNTERS);
+      expect((await read(page)).automation).toEqual(expected);
+      expect((await read(player.page)).bossTurns).toBe('fast');
+
+      // Le MJ remet une règle en manuel : un rechargement ne la reprend pas.
+      await page.evaluate(
+        (id) => game.settings.set(id, 'automation', { default: 'manual', rules: {} }),
+        MODULE_ID,
+      );
+      await reload(page);
+      await settled(page);
+      expect((await read(page)).automation).toEqual({ default: 'manual', rules: {} });
+    } finally {
+      await setBoss(before);
     }
   },
 );

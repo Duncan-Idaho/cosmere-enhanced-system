@@ -7,6 +7,13 @@ export async function seedWorld(page: Page): Promise<void> {
   await page.evaluate(async (names) => {
     // La proposition d'ajouter les actions du pack est faite une fois par monde : déjà répondue ici.
     await game.settings.set('cosmere-enhanced-system', 'actionsOffered', 'yes');
+    // Les réglages des modules d'origine sont repris au premier chargement où ils sont actifs : déjà fait ici, pour
+    // qu'un rechargement avec Advanced Encounters ne change pas les règles d'un essai.
+    await game.settings.set('cosmere-enhanced-system', 'takenOver', [
+      'cosmere-advanced-cards',
+      'cosmere-advanced-encounters',
+      'cosmere-stormlight-spheres',
+    ]);
     // Créé par la mise en place du kit.
     const player = game.users.getName(names.player);
     const character = await Actor.create({

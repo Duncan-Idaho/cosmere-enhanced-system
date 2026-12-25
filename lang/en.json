@@ -247,6 +247,9 @@
       "lacks": "{name} cannot do this while {status}.",
       "skillRank": "{name} needs at least {min} rank in {skill}."
     },
+    "Migration": {
+      "Failed": "The takeover of the previous modules' data stopped on an error (see the console). It will be tried again at the next reload."
+    },
     "Offer": {
       "Title": "Add the module’s actions",
       "Open": "Add actions",
