@@ -83,7 +83,10 @@ export type ExpiryEvent =
  * Sans `value` ni `expiry` : aucune fin automatique.
  */
 export interface StateDuration {
-  /** Nombre d'unités ; `null` : jusqu'à l'événement `expiry`, sans compter. */
+  /**
+   * Nombre d'unités ; `null` : jusqu'à l'événement `expiry`, sans compter. En `turns` avec `turnStart` ou `turnEnd` : les
+   * tours de `start.combatant`, 1 pour son prochain tour, 0 pour celui en cours. V14 : rangé en `rounds` à la pose.
+   */
   value: number | null;
   units: 'rounds' | 'turns' | 'seconds' | 'minutes' | 'hours' | 'days' | 'months' | 'years';
   /** L'événement qui finit l'état, une fois la durée atteinte. */
@@ -149,10 +152,10 @@ export interface StateSummary<S extends StatusId = StatusId> {
 /** Pourquoi un état change. Voyage avec l'écriture et se retrouve dans l'annonce, chez tous les clients. */
 export interface Reason {
   /**
-   * La règle du socle, `manual` (fiche, palette, macro, API sans raison), `scene.end` (le MJ met fin à la scène) ou
-   * l'identifiant d'un autre module.
+   * La règle du socle, `manual` (fiche, palette, macro, API sans raison), `scene.end` (le MJ met fin à la scène),
+   * `duration` (sa durée est finie) ou l'identifiant d'un autre module.
    */
-  rule: RuleId | 'manual' | 'scene.end' | (string & {});
+  rule: RuleId | 'manual' | 'scene.end' | 'duration' | (string & {});
   /** Phrase déjà traduite, affichable telle quelle. */
   label?: string;
   /** L'objet (action, talent, blessure) à l'origine. */

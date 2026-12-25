@@ -118,21 +118,22 @@ test(
       const [item] = await actor.createEmbeddedDocuments('Item', [
         { name: 'Entrave d’essai', type: 'loot' },
       ]);
-      await item.createEmbeddedDocuments('ActiveEffect', [
-        {
-          name: 'Entravé',
-          transfer: true,
-          statuses: ['restrained'],
-          duration: { value: 0, units: 'rounds', expiry: 'turnEnd' },
-          start: {
-            time: game.time.worldTime,
-            combat: game.combat.id,
-            combatant: game.combat.combatant.id,
-            round: game.combat.round,
-            turn: game.combat.turn,
-          },
+      // Avec un identifiant : le système refuse sinon un effet à un seul état.
+      const effect = {
+        _id: foundry.utils.randomID(),
+        name: 'Entravé',
+        transfer: true,
+        statuses: ['restrained'],
+        duration: { value: 0, units: 'rounds', expiry: 'turnEnd' },
+        start: {
+          time: game.time.worldTime,
+          combat: game.combat.id,
+          combatant: game.combat.combatant.id,
+          round: game.combat.round,
+          turn: game.combat.turn,
         },
-      ]);
+      };
+      await item.createEmbeddedDocuments('ActiveEffect', [effect], { keepId: true });
     }, HERO);
     expect(await states(gm.page)).toEqual(['restrained', 'slowed']);
     await record(gm.page);
@@ -229,10 +230,10 @@ test('pose à la main pendant une rencontre : la fenêtre demande la fin', async
   const { page } = player;
 
   // Rencontre pas lancée : le clic du système.
-  await condition(page, 'blind');
-  await expect.poll(() => states(gm.page)).toEqual(['blind']);
+  await condition(page, 'immobilized');
+  await expect.poll(() => states(gm.page)).toEqual(['immobilized']);
   await expect(dialog(page)).toHaveCount(0);
-  await condition(page, 'blind');
+  await condition(page, 'immobilized');
   await expect.poll(() => states(gm.page)).toEqual([]);
 
   await combat.start();
