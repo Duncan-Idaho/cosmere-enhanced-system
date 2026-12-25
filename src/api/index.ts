@@ -1,4 +1,6 @@
 // L'API publique (docs/api.md).
+import { usableByRequirements } from '../foundry/requirements';
+import type { ItemDocument } from '../foundry/types';
 import { fingerprint } from '../catalog/fingerprint';
 import { MODULE_ID } from '../constants';
 import { computeUsable } from '../data/compute';
@@ -47,8 +49,11 @@ export function createApi(version: string): CosmereEnhancedSystemApi {
     stance: (ref: Ref) => stanceOf(actorOf(ref)),
     data: (ref: Ref): ActorData => actorData(actorOf(ref)),
     usable(ref: Ref, item: Ref) {
-      const id = (resolve(item) as { system?: { id?: string } } | null)?.system?.id;
-      return computeUsable(appliedEffects(actorOf(ref)), id ? fingerprint(id) : null, translate);
+      const found = resolve(item) as ItemDocument | null;
+      const id = found?.system?.id;
+      const actor = actorOf(ref);
+      const states = computeUsable(appliedEffects(actor), id ? fingerprint(id) : null, translate);
+      return states.allowed && found ? usableByRequirements(actor, found) : states;
     },
   });
 }

@@ -2,10 +2,20 @@
 // d'un autre module : leurs réglages, repris dans `automation`, et leurs drapeaux d'effet.
 import type { AutomationSetting, RuleId } from './api/types';
 import { MODULE_ID } from './constants';
+import { effectCopy } from './foundry/action-apply';
+import { packActions, type PackAction } from './foundry/actions';
+import { usedEffects } from './foundry/catalog';
 import { generation } from './foundry/environment';
 import { VISION_FLAG } from './foundry/vision';
+import { currentStart } from './foundry/write';
 import type { StanceOnUse } from './rules/stance-use';
-import type { ActorDocument, EffectDocument, TokenDocument } from './foundry/types';
+import type {
+  ActorDocument,
+  CombatDocument,
+  EffectDocument,
+  ItemDocument,
+  TokenDocument,
+} from './foundry/types';
 import { type ChoiceValue, isChoice, setChoice } from './settings/choices';
 import { automation, formatVersion, setAutomation, setFormatVersion } from './settings/settings';
 
@@ -98,6 +108,118 @@ export const surprisedAtCombat = (world: OldWorld): boolean =>
 /** Le module de cartes lisait Afflicted dans le texte d'un pouvoir, pour un bouton (`afflictedButton`, actif d'origine). */
 export const readsText = (world: OldWorld): boolean =>
   world.active(CARDS) && world.stored(`${CARDS}.afflictedButton`) !== false;
+
+/** Les actions d'un module d'origine, devenues celles du socle (`system.id`). */
+const ACTION_IDS: Record<string, string> = {
+  'cac-stand-up': 'ces-stand-up',
+  'cac-treat-medicine': 'ces-treat-medicine',
+};
+
+/** Ce qu'une macro peut citer : les identifiants, et les UUID de leur compendium. */
+const CITED: [string, string][] = [
+  [`${CARDS}.actions.Item.cacStandUpAction`, `${MODULE_ID}.actions.Item.cesStandUpAction`],
+  [`${CARDS}.actions.Item.cacTreatMedicine`, `${MODULE_ID}.actions.Item.cesTreatMedicine`],
+  ...Object.entries(ACTION_IDS),
+];
+
+/** La commande d'une macro aux identifiants du socle ; `null` : rien à changer. */
+export function convertCommand(command: string): string | null {
+  const next = CITED.reduce((text, [old, ours]) => text.replaceAll(old, ours), command);
+  return next === command ? null : next;
+}
+
+/** Le `system.id` du socle pour une action d'un module d'origine ; `undefined` sinon. */
+export const convertedId = (systemId: string | undefined): string | undefined =>
+  ACTION_IDS[systemId ?? ''];
+
+interface OwnedItem extends ItemDocument {
+  update(data: object): Promise<unknown>;
+  createEmbeddedDocuments(type: string, data: object[], operation?: object): Promise<unknown>;
+}
+
+/**
+ * L'objet garde son identifiant de document, que les macros de la barre citent : il prend celui du socle, ce que dit
+ * son drapeau `action`, et les effets que son usage pose.
+ */
+async function convertAction(item: OwnedItem, actions: PackAction[]): Promise<void> {
+  const id = convertedId(item.system.id);
+  if (!id) return;
+  const source = actions.find(({ system }) => system.id === id)!;
+  const flag = source.flags?.[MODULE_ID]?.action;
+  await item.update({ 'system.id': id, ...(flag ? { [`flags.${MODULE_ID}.action`]: flag } : {}) });
+  const effects = usedEffects(source);
+  if (effects.length && !usedEffects(item).length) {
+    const data = effects.map((effect) => effect.toObject());
+    await item.createEmbeddedDocuments('ActiveEffect', data, { keepId: true });
+  }
+}
+
+/** Les objets du monde, ceux des personnages et des jetons non liés, puis les macros. */
+async function convertActions(): Promise<void> {
+  const { items, actors, scenes, macros } = game as unknown as {
+    items: Iterable<OwnedItem>;
+    actors: Iterable<{ items: Iterable<OwnedItem> }>;
+    scenes: Iterable<{ tokens: Iterable<TokenDocument & { actorLink: boolean }> }>;
+    macros: Iterable<{ command: string; update(data: object): Promise<unknown> }>;
+  };
+  const owned = [
+    ...items,
+    ...[...actors].flatMap((actor) => [...actor.items]),
+    ...[...scenes].flatMap(({ tokens }) =>
+      [...tokens].flatMap(({ actorLink, actor }) =>
+        !actorLink && actor ? [...(actor.items as Iterable<OwnedItem>)] : [],
+      ),
+    ),
+  ];
+  const old = owned.filter(({ system }) => convertedId(system.id));
+  if (old.length) {
+    const actions = await packActions();
+    for (const item of old) await convertAction(item, actions);
+  }
+  for (const macro of macros) {
+    const command = convertCommand(macro.command);
+    if (command !== null) await macro.update({ command });
+  }
+}
+
+/** Drapeau de combattant d'Advanced Encounters : pieds retirés à sa vitesse depuis qu'il s'est relevé. */
+const STAND_UP_PENALTY = 'standUpSpeedPenalty';
+
+/** Le malus en cours devient l'effet de vitesse du socle, qui finira au début de son prochain tour. */
+async function convertPenalties(): Promise<void> {
+  const combats = game.combats as unknown as Iterable<CombatDocument>;
+  const done = new Set<string>();
+  for (const combat of combats) {
+    for (const combatant of combat.combatants) {
+      const penalty = combatant.flags[ENCOUNTERS]?.[STAND_UP_PENALTY];
+      if (penalty === undefined) continue;
+      const { actor } = combatant;
+      // Les deux combattants d'un boss portent le même drapeau : un seul effet.
+      if (actor && typeof penalty === 'number' && penalty > 0 && !done.has(actor.uuid)) {
+        done.add(actor.uuid);
+        await poseSpeedPenalty(actor, penalty, { ...currentStart(actor), combatant: combatant.id });
+      }
+      const { key, value } = removal();
+      await combatant.update({ flags: { [ENCOUNTERS]: { [key(STAND_UP_PENALTY)]: value } } });
+    }
+  }
+}
+
+async function poseSpeedPenalty(
+  actor: ActorDocument,
+  feet: number,
+  start: ReturnType<typeof currentStart>,
+): Promise<void> {
+  const action = (await packActions()).find(({ system }) => system.id === 'ces-stand-up')!;
+  const [effect] = usedEffects(action);
+  const data = effect && effectCopy(effect, action.uuid, start);
+  if (!data) return;
+  const changes = (data.changes ?? (data.system as { changes?: object[] }).changes) as {
+    value: unknown;
+  }[];
+  for (const change of changes) change.value = generation() < 14 ? String(-feet) : -feet;
+  await actor.createEmbeddedDocuments('ActiveEffect', [data], { keepId: true });
+}
 
 /** Les réglages d'un module qui ne les déclare plus ne se lisent que dans le stockage du monde. */
 function storedSetting(key: string): unknown {
@@ -246,6 +368,13 @@ const STEPS: Record<number, () => Promise<void>> = {
   // La lecture du texte d'un pouvoir (#9).
   6: async () => {
     if (readsText(oldWorld())) await setChoice('catalogText', 'on');
+  },
+  // Les actions des modules d'origine, le malus d'après s'être relevé, et le catalogue qui ne pose rien seul (#10).
+  7: async () => {
+    const world = oldWorld();
+    if (takeover(world)['action.use'] === 'auto') await setChoice('catalogApply', 'announce');
+    await convertActions();
+    await convertPenalties();
   },
 };
 

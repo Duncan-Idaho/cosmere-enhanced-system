@@ -1,0 +1,391 @@
+// Les actions du pack (se relever, reprendre conscience, soigner) et le traitement général de `action.use` : données par
+// le pack d'actions de base, utilisées à la souris depuis la fiche, en manuel puis en auto, par le joueur et le MJ.
+import type { Page } from '@playwright/test';
+import { record, seat, stopRecording, taken } from './combat';
+import { expect, test } from './fixtures';
+import { reload, settled } from './foundry';
+import { MODULE_ID, WORLD } from './world';
+
+const IDS = ['ces-regain-consciousness', 'ces-stand-up', 'ces-treat-medicine'];
+
+const names = { id: MODULE_ID, ...WORLD };
+
+const automate = (gm: Page, mode: 'manual' | 'auto') =>
+  gm.evaluate(({ id, mode }) => game.settings.set(id, 'automation', { default: mode, rules: {} }), {
+    id: MODULE_ID,
+    mode,
+  });
+
+const setChoice = (gm: Page, key: string, value: string) =>
+  gm.evaluate(({ id, key, value }) => game.settings.set(id, key, value), {
+    id: MODULE_ID,
+    key,
+    value,
+  });
+
+const actionIds = (page: Page, name: string = WORLD.character) =>
+  page.evaluate(
+    (name) =>
+      [...game.actors.getName(name).items]
+        .map((item: any) => item.system.id as string)
+        .filter((id) => id.startsWith('ces-'))
+        .sort(),
+    name,
+  );
+
+/** Glisse « Basic Actions Pack » du compendium du système sur la fiche, à la souris. */
+async function dragBasicActions(page: Page) {
+  const { pack, id, sheetId } = await page.evaluate(async (character) => {
+    const system = game.packs.filter((pack: any) => pack.metadata.packageName === 'cosmere-rpg');
+    for (const pack of system) {
+      const entry = (await pack.getIndex({ fields: ['system.id'] })).find(
+        (entry: any) => entry.system?.id === 'basic-actions-pack',
+      );
+      if (!entry) continue;
+      const { sheet } = game.actors.getName(character);
+      await sheet.render(true);
+      sheet.setPosition({ left: 0, top: 0 });
+      return {
+        pack: pack.collection as string,
+        id: entry._id as string,
+        sheetId: sheet.id as string,
+      };
+    }
+    throw new Error('basic actions pack introuvable');
+  }, WORLD.character);
+  await page.evaluate((pack) => game.packs.get(pack).render(true), pack);
+  const entry = page.locator(`.application:not(#compendium) [data-entry-id="${id}"]`);
+  await expect(entry).toBeVisible();
+  await page.evaluate(() => {
+    for (const app of foundry.applications.instances.values()) {
+      if (app.constructor.name.includes('Compendium') && app.id !== 'compendium') {
+        app.setPosition({ left: 950, top: 20 });
+      }
+    }
+  });
+  await entry.dragTo(page.locator(`[id="${sheetId}"]`));
+}
+
+/** Le bouton d'usage d'une action sur la fiche, cliqué à la souris ; puis les fenêtres du système, validées. */
+async function use(page: Page, systemId: string, character: string = WORLD.character) {
+  const { sheetId, uuid } = await page.evaluate(
+    async ({ character, systemId }) => {
+      const actor = game.actors.getName(character);
+      await actor.sheet.render(true);
+      const item = [...actor.items].find((item: any) => item.system.id === systemId) as any;
+      return { sheetId: actor.sheet.id as string, uuid: item.uuid as string };
+    },
+    { character, systemId },
+  );
+  const sheet = page.locator(`[id="${sheetId}"]`);
+  await sheet.locator('nav [data-tab="actions"]').first().click();
+  await sheet.locator(`[data-item-uuid="${uuid}"] [data-action="use-item"]`).first().click();
+}
+
+/** Les actions du pack, ajoutées par l'API : pour les essais qui ne jouent pas le glisser. */
+const giveActions = (gm: Page, extra: object[] = []) =>
+  gm.evaluate(
+    async ({ id, character, extra }) => {
+      const documents = await game.packs.get(`${id}.actions`).getDocuments();
+      const items = documents.map((document: any) => document.toObject());
+      await game.actors.getName(character).createEmbeddedDocuments('Item', [...items, ...extra]);
+    },
+    { id: MODULE_ID, character: WORLD.character, extra },
+  );
+
+const read = (page: Page, name: string = WORLD.character) =>
+  page.evaluate(
+    ({ id, name }) => {
+      const actor = game.actors.getName(name);
+      return {
+        states: [...actor.statuses].sort() as string[],
+        speed: actor.system.movement.walk.rate.value as number,
+        focus: actor.system.resources.foc.value as number,
+        messages: game.messages.size as number,
+        ours: game.messages.contents.filter((message: any) => message.flags[id]).length,
+      };
+    },
+    { id: MODULE_ID, name },
+  );
+
+const state = (gm: Page, status: string, active = true) =>
+  gm.evaluate(
+    ({ character, status, active }) =>
+      game.actors.getName(character).toggleStatusEffect(status, { active }),
+    { character: WORLD.character, status, active },
+  );
+
+const warnings = (page: Page) =>
+  page.locator('#notifications .warning, #notifications .notification.warning');
+
+test('le pack d’actions de base donne aussi les trois actions, et les garde sans doublon', async ({
+  gm,
+  player,
+}) => {
+  await dragBasicActions(gm.page);
+  await expect.poll(() => actionIds(gm.page)).toEqual(IDS);
+  await settled(gm.page, player.page);
+  expect(await actionIds(player.page)).toEqual(IDS);
+  await dragBasicActions(gm.page);
+  await settled(gm.page, player.page);
+  expect(await actionIds(gm.page)).toEqual(IDS);
+});
+
+test('en manuel : une carte du système, rien d’autre ; refusée debout, ou sans rang', async ({
+  gm,
+  player,
+}) => {
+  await giveActions(gm.page);
+  await settled(gm.page, player.page);
+
+  await use(player.page, 'ces-stand-up');
+  await expect(warnings(player.page).filter({ hasText: 'Prone' })).toBeVisible();
+  await settled(gm.page, player.page);
+  expect((await read(gm.page)).messages).toBe(0);
+
+  await use(player.page, 'ces-treat-medicine');
+  await expect(warnings(player.page).filter({ hasText: 'Medicine' })).toBeVisible();
+  await settled(gm.page, player.page);
+  expect((await read(gm.page)).messages).toBe(0);
+
+  await state(gm.page, 'prone');
+  await settled(gm.page, player.page);
+  const before = await read(gm.page);
+  await use(player.page, 'ces-stand-up');
+  await expect.poll(async () => (await read(gm.page)).messages).toBe(1);
+  await settled(gm.page, player.page);
+  const after = await read(gm.page);
+  expect(after).toEqual({ ...before, messages: 1 });
+  expect(after.ours).toBe(0);
+  // L'action reste sur la fiche.
+  expect(await actionIds(player.page)).toEqual(IDS);
+});
+
+test('en auto : se relever retire Prone, −5 jusqu’au prochain tour en combat seulement', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await giveActions(gm.page);
+  await settled(gm.page, player.page);
+  const full = (await read(gm.page)).speed;
+
+  await state(gm.page, 'prone');
+  await settled(gm.page, player.page);
+  await use(player.page, 'ces-stand-up');
+  await expect.poll(async () => (await read(gm.page)).states).toEqual([]);
+  await settled(gm.page, player.page);
+  expect((await read(gm.page)).speed).toBe(full);
+
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await combat.activate(player.page, WORLD.character);
+  await state(gm.page, 'prone');
+  await settled(gm.page, player.page);
+  await use(player.page, 'ces-stand-up');
+  await expect.poll(async () => (await read(gm.page)).speed).toBe(full - 5);
+  await combat.wait();
+  expect((await read(player.page)).speed).toBe(full - 5);
+  expect((await read(gm.page)).states).toEqual([]);
+
+  await combat.nextRound();
+  await combat.activate(player.page, WORLD.character);
+  await expect.poll(async () => (await read(gm.page)).speed).toBe(full);
+  expect((await read(player.page)).speed).toBe(full);
+  expect((await read(gm.page)).ours).toBe(0);
+});
+
+test('en auto : reprendre conscience laisse au sol ; soigner passe par le jet du système', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await giveActions(gm.page);
+  await gm.page.evaluate(
+    (name) =>
+      game.actors
+        .getName(name)
+        .update({ 'system.skills.med.rank': 1, 'system.resources.foc.value': 4 }),
+    WORLD.character,
+  );
+  await state(gm.page, 'unconscious');
+  await state(gm.page, 'prone');
+  await settled(gm.page, player.page);
+  // La seule action qu'un Unconscious peut faire ici : le socle ne la refuse pas.
+  expect(
+    await player.page.evaluate(({ id, character }) => {
+      const actor = game.actors.getName(character);
+      const item = [...actor.items].find(
+        (item: any) => item.system.id === 'ces-regain-consciousness',
+      ) as any;
+      return game.modules.get(id).api.usable(actor, item).allowed as boolean;
+    }, names),
+  ).toBe(true);
+  await use(player.page, 'ces-regain-consciousness');
+  await expect.poll(async () => (await read(gm.page)).states).toEqual(['prone']);
+  await expect.poll(async () => (await read(player.page)).states).toEqual(['prone']);
+
+  const before = await read(gm.page);
+  await use(player.page, 'ces-treat-medicine');
+  const dialogs = player.page.locator(
+    'dialog.application, .application.dialog, .roll-configuration',
+  );
+  await expect
+    .poll(
+      async () => {
+        if (await dialogs.count()) {
+          await dialogs
+            .last()
+            .locator('button[type="submit"], button[data-action="submit"], button.default')
+            .first()
+            .click();
+        }
+        return (await read(gm.page)).messages;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(before.messages + 1);
+  await settled(gm.page, player.page);
+  await expect.poll(async () => (await read(gm.page)).focus).toBe(before.focus - 2);
+  expect((await read(gm.page)).ours).toBe(0);
+});
+
+test('en auto : Brace, action du système, pose Braced à la souris', async ({ gm, player }) => {
+  await automate(gm.page, 'auto');
+  await giveActions(gm.page, [
+    {
+      name: 'Brace',
+      type: 'action',
+      system: { id: 'brace', activation: { type: 'utility', cost: { type: 'act', value: 1 } } },
+    },
+  ]);
+  await settled(gm.page, player.page);
+  await use(player.page, 'brace');
+  await expect.poll(async () => (await read(gm.page)).states).toEqual(['braced']);
+  await expect.poll(async () => (await read(player.page)).states).toEqual(['braced']);
+});
+
+test(
+  'un monde repris annonce les états du catalogue sans les poser ; un monde neuf en auto les pose',
+  { tag: '@rule' },
+  async ({ gm, player }) => {
+    await automate(gm.page, 'auto');
+    // Ce que la migration choisit quand elle a mis `action.use` en auto.
+    await setChoice(gm.page, 'catalogApply', 'announce');
+    await giveActions(gm.page, [
+      {
+        name: 'Du module',
+        type: 'action',
+        system: { id: 'ces-banc-pose', activation: { type: 'utility', cost: { type: 'act' } } },
+      },
+    ]);
+    await record(gm.page);
+    try {
+      await settled(gm.page, player.page);
+      await use(player.page, 'ces-banc-pose');
+      await expect.poll(async () => (await read(gm.page)).messages).toBe(1);
+      await settled(gm.page, player.page);
+      await expect.poll(() => taken(gm.page)).toEqual([`rule action.use due ${WORLD.character}`]);
+      expect((await read(gm.page)).states).toEqual([]);
+      // Ce qui est écrit sur l'objet suit toujours la règle.
+      await state(gm.page, 'prone');
+      await settled(gm.page, player.page);
+      await use(player.page, 'ces-stand-up');
+      await expect.poll(async () => (await read(gm.page)).states).toEqual([]);
+
+      await setChoice(gm.page, 'catalogApply', 'rule');
+      await settled(gm.page, player.page);
+      await use(player.page, 'ces-banc-pose');
+      await expect.poll(async () => (await read(gm.page)).states).toEqual(['determined']);
+    } finally {
+      await stopRecording(gm.page);
+    }
+  },
+);
+
+test('les actions et le malus d’un module d’origine sont repris', async ({ gm, player }) => {
+  await gm.page.evaluate(async ({ id, character }) => {
+    const actor = game.actors.getName(character);
+    const old = (system: string, _id: string) => ({
+      _id,
+      name: system,
+      type: 'action',
+      system: { id: system, activation: { type: 'utility', cost: { type: 'fre' } } },
+    });
+    await actor.createEmbeddedDocuments(
+      'Item',
+      [old('cac-stand-up', 'cacStandUpAction'), old('cac-treat-medicine', 'cacTreatMedicine')],
+      { keepId: true },
+    );
+    await (globalThis as any).Macro.create({
+      name: 'ancienne',
+      type: 'script',
+      command: "fromUuid('Compendium.cosmere-advanced-cards.actions.Item.cacStandUpAction')",
+    });
+    const scene = game.scenes.active;
+    const combat = await Combat.create({ scene: scene.id, active: true });
+    const token = scene.tokens.getName(character);
+    const [combatant] = await combat.createEmbeddedDocuments('Combatant', [
+      { tokenId: token.id, sceneId: scene.id, actorId: token.actorId },
+    ]);
+    await combatant.update({ 'flags.cosmere-advanced-encounters.standUpSpeedPenalty': 5 });
+    await combat.startCombat();
+    await game.settings.set(id, 'formatVersion', 6);
+  }, names);
+  const full = (await read(gm.page)).speed;
+  await reload(gm.page);
+  await expect.poll(() => actionIds(gm.page)).toEqual(['ces-stand-up', 'ces-treat-medicine']);
+  await expect.poll(async () => (await read(gm.page)).speed).toBe(full - 5);
+  await settled(gm.page, player.page);
+  expect(
+    await gm.page.evaluate((id) => {
+      const actor = game.actors.getName('Personnage d’essai');
+      const item = actor.items.get('cacStandUpAction');
+      return {
+        requires: item.flags[id].action.requires.has,
+        effects: item.effects.size,
+        macro: game.macros.getName('ancienne').command,
+        flag:
+          game.combat.combatants.contents[0].flags['cosmere-advanced-encounters']
+            ?.standUpSpeedPenalty ?? null,
+      };
+    }, MODULE_ID),
+  ).toEqual({
+    requires: ['prone'],
+    effects: 1,
+    macro: "fromUuid('Compendium.cosmere-enhanced-system.actions.Item.cesStandUpAction')",
+    flag: null,
+  });
+  await gm.page.evaluate(() => game.macros.getName('ancienne').delete());
+});
+
+test('le MJ ajoute les actions à tous, depuis les réglages, sans doublon', async ({
+  gm,
+  player,
+}) => {
+  const { page } = gm;
+  await page.locator('#sidebar [data-tab="settings"]').first().click();
+  await page.locator('#settings button[data-app="configure"]').click();
+  const configuration = page.locator('#settings-config');
+  await configuration.locator(`[data-tab="${MODULE_ID}"]`).first().click();
+  const open = async () => {
+    await configuration.locator(`button[data-key="${MODULE_ID}.addActions"]`).click();
+    return page.locator('dialog.application').last();
+  };
+  const all = async () => [
+    await actionIds(page),
+    await actionIds(page, WORLD.adversary),
+    await actionIds(page, WORLD.ally),
+  ];
+
+  await (await open()).locator('button[data-action="no"]').click();
+  await settled(page);
+  expect(await all()).toEqual([[], [], []]);
+
+  for (let turn = 0; turn < 2; turn++) {
+    await (await open()).locator('button[data-action="yes"]').click();
+    await expect.poll(all).toEqual([IDS, IDS, IDS]);
+    await settled(page, player.page);
+    expect(await all()).toEqual([IDS, IDS, IDS]);
+  }
+});

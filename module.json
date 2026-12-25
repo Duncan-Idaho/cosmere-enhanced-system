@@ -24,6 +24,16 @@
     ]
   },
   "esmodules": ["cosmere-enhanced-system.js"],
+  "packs": [
+    {
+      "name": "actions",
+      "label": "Cosmere Enhanced System: Actions",
+      "path": "packs/actions",
+      "type": "Item",
+      "system": "cosmere-rpg",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    }
+  ],
   "languages": [
     {
       "lang": "en",

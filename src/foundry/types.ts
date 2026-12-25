@@ -31,6 +31,7 @@ export interface ItemDocument {
   id: string;
   uuid: string;
   name: string;
+  img?: string;
   parent: ActorDocument | ItemDocument | null;
   system: {
     id?: string;

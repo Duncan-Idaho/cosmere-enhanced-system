@@ -6,13 +6,20 @@ import { talentStance, takesStance } from '../rules/stance-use';
 import { automation } from '../settings/settings';
 import { choice } from '../settings/choices';
 import { STANCE_MODALITY } from '../stances/definitions';
+import { planApply, playApply } from './action-apply';
 import { actorOf, hooks, logError, translate } from './environment';
-import { registerRule, trigger } from './rules';
+import { propose, registerRule, trigger } from './rules';
 import type { ActorDocument, ItemDocument } from './types';
+
+/** Ce qu'un traitement retient d'un usage : ce qui suit la règle, et ce qui est seulement proposé. */
+interface Plan {
+  follow?: object | null;
+  offered?: object | null;
+}
 
 interface UseHandler {
   /** Ce que la demande de règle retient de cette action, ou `null` : rien à faire. */
-  plan(item: ItemDocument, actor: ActorDocument): Record<string, unknown> | null;
+  plan(item: ItemDocument, actor: ActorDocument): Plan | null;
   /** Fait ce que dit la demande ; rend les changements d'état, ou `null` si plus rien n'est à faire. */
   play(actor: ActorDocument, data: Record<string, unknown>): Promise<StateChange[] | null>;
 }
@@ -27,7 +34,7 @@ const stanceHandler: UseHandler = {
       actor.setMode?.(STANCE_MODALITY, stance).catch((error: unknown) => logError('stance', error));
       return null;
     }
-    return { stance };
+    return { follow: { stance } };
   },
   async play(actor, { stance }) {
     if (typeof stance !== 'string' || actor.getMode?.(STANCE_MODALITY) === stance) return null;
@@ -36,8 +43,10 @@ const stanceHandler: UseHandler = {
   },
 };
 
+const applyHandler: UseHandler = { plan: planApply, play: playApply };
+
 /** Les traitements, dans l'ordre où ils sont joués. */
-export const USE_HANDLERS: UseHandler[] = [stanceHandler];
+export const USE_HANDLERS: UseHandler[] = [stanceHandler, applyHandler];
 
 async function play({ actor: uuid, data }: RuleRequest) {
   const actor = actorOf(uuid);
@@ -52,6 +61,12 @@ async function play({ actor: uuid, data }: RuleRequest) {
   return acted ? { label: translate('CES.Events.UseDone', { name: actor.name }), changes } : null;
 }
 
+/** La demande faite d'un côté des plans ; `null` si aucun traitement n'en a. */
+const gather = (plans: (Plan | null)[], side: keyof Plan) => {
+  const found = plans.flatMap((plan) => plan?.[side] ?? []);
+  return found.length ? (Object.assign({}, ...found) as Record<string, unknown>) : null;
+};
+
 export function registerActionUse(): void {
   registerRule('action.use', { play });
   hooks().on(
@@ -59,13 +74,25 @@ export function registerActionUse(): void {
     (used: ItemDocument & { actor?: ActorDocument | null; uuid: string }) => {
       const actor = used.actor;
       if (!actor) return;
-      const plans = USE_HANDLERS.map((handler) => handler.plan(used, actor)).filter(Boolean);
-      if (!plans.length) return;
-      const data = Object.assign({ item: used.uuid }, ...plans) as Record<string, unknown>;
-      void trigger(
-        { rule: 'action.use', actor: actor.uuid, data },
-        translate('CES.Events.UseDue', { name: actor.name }),
-      );
+      const plans = USE_HANDLERS.map((handler) => handler.plan(used, actor));
+      const follow = gather(plans, 'follow');
+      const offered = gather(plans, 'offered');
+      if (!follow && !offered) return;
+      const due = translate('CES.Events.UseDue', { name: actor.name });
+      const request = (data: Record<string, unknown>) => ({
+        rule: 'action.use' as const,
+        actor: actor.uuid,
+        data: { item: used.uuid, ...data },
+      });
+      // En auto : ce qui suit la règle est joué, le reste est annoncé à part. En manuel : une seule annonce pour tout.
+      if (ruleMode(automation(), 'action.use') === 'auto') {
+        if (follow) void trigger(request(follow), due);
+        if (offered) void propose(request(offered), due);
+      } else {
+        const all: Record<string, unknown> = { ...follow, ...offered };
+        delete all.only;
+        void trigger(request(all), due);
+      }
     },
   );
 }

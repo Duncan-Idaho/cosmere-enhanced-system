@@ -30,12 +30,16 @@ function template(effect: EffectDocument, apply: EffectApplication): EffectTempl
   };
 }
 
+const applicationOf = (effect: EffectDocument) =>
+  effect.flags[MODULE_ID]?.apply as EffectApplication | undefined;
+
+/** Les effets rangés dans l'objet que son usage pose : dans l'ordre des `applies` de `find`, quand `from` vaut `item`. */
+export const usedEffects = (item: ItemDocument): EffectDocument[] =>
+  [...(item.effects ?? [])].filter((effect) => applicationOf(effect) && !effect.transfer);
+
 function written(item: ItemDocument): ActionRule | null {
   const flag = item.flags?.[MODULE_ID]?.action;
-  const applies = [...(item.effects ?? [])].flatMap((effect) => {
-    const apply = effect.flags[MODULE_ID]?.apply as EffectApplication | undefined;
-    return apply && !effect.transfer ? [template(effect, apply)] : [];
-  });
+  const applies = usedEffects(item).map((effect) => template(effect, applicationOf(effect)!));
   if (!flag && !applies.length) return null;
   const rule = { ...(flag as object | undefined), ...(applies.length ? { applies } : {}) };
   try {

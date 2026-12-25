@@ -3,7 +3,7 @@ import type { RuleId, RuleMode } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { ruleMode, setting } from '../rules/automation';
 import { RULE_IDS } from '../rules/ids';
-import { type ChoiceKey, CHOICES, choice, setChoice } from './choices';
+import { CHOICES, type ChoiceValue, choice, setChoice } from './choices';
 import { automation, setAutomation } from './settings';
 
 const MODES: readonly RuleMode[] = ['manual', 'auto'];
@@ -81,7 +81,7 @@ async function save(_event: Event, form: HTMLFormElement): Promise<void> {
   for (const id of RULE_IDS) modes[id] = select(form, id).value as RuleMode;
   await setAutomation(setting(select(form, GENERAL).value as RuleMode, modes));
   for (const { key } of CHOICES) {
-    const value = select(form, key).value as ReturnType<typeof choice<ChoiceKey>>;
+    const value = select(form, key).value as ChoiceValue<typeof key>;
     if (value !== choice(key)) await setChoice(key, value);
   }
 }

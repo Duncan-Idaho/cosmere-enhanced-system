@@ -29,6 +29,8 @@ export interface Expirable {
   start: StateStart;
   /** La durée comptée est atteinte ; toujours vrai pour une durée sans compte (`value: null`). */
   reached: boolean;
+  /** L'effet ne porte aucun état : compté en tours, il finit aussi avec la rencontre. */
+  statusless?: boolean;
 }
 
 export interface ExpiryMoment {
@@ -44,6 +46,14 @@ const TURN: readonly ExpiryEvent[] = ['turnStart', 'turnEnd'];
 
 export function expiresOn(effect: Expirable, event: ExpiryEvent, moment: ExpiryMoment): boolean {
   const { duration, start } = effect;
+  if (
+    event === 'combatEnd' &&
+    effect.statusless &&
+    TURN.includes(duration.expiry as ExpiryEvent) &&
+    start.combat === (moment.combat ?? null)
+  ) {
+    return true;
+  }
   if (duration.expiry !== event || !effect.reached) return false;
   if (!TURN.includes(event)) return true;
   if (!moment.combatant) return false;

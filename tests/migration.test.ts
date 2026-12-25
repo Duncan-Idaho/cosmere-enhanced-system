@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   bossTurns,
+  convertCommand,
+  convertedId,
   effectFlags,
   stanceTakeover,
   takeover,
@@ -174,5 +176,26 @@ describe('reprise de la lecture du texte', () => {
     expect(reads([CARDS])).toBe(true);
     expect(reads([CARDS], { [`${CARDS}.afflictedButton`]: false })).toBe(false);
     expect(reads([])).toBe(false);
+  });
+});
+
+describe('les actions des modules d’origine', () => {
+  it('changent d’identifiant', () => {
+    expect(convertedId('cac-stand-up')).toBe('ces-stand-up');
+    expect(convertedId('cac-treat-medicine')).toBe('ces-treat-medicine');
+    expect(convertedId('brace')).toBeUndefined();
+    expect(convertedId(undefined)).toBeUndefined();
+  });
+
+  it('les macros qui les citent suivent, par identifiant comme par compendium', () => {
+    expect(
+      convertCommand(
+        "fromUuid('Compendium.cosmere-advanced-cards.actions.Item.cacStandUpAction'); i('cac-treat-medicine')",
+      ),
+    ).toBe(
+      "fromUuid('Compendium.cosmere-enhanced-system.actions.Item.cesStandUpAction'); i('ces-treat-medicine')",
+    );
+    // L'objet du personnage garde son identifiant de document.
+    expect(convertCommand('Actor.a.Item.cacStandUpAction')).toBeNull();
   });
 });

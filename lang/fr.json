@@ -190,6 +190,14 @@
           "always": "Toujours",
           "never": "Jamais"
         }
+      },
+      "catalogApply": {
+        "Name": "États des actions connues",
+        "Hint": "Pour les actions du système, des livres et d’autres modules que le module connaît. Brace et ce qui est écrit sur l’objet suivent toujours la règle.",
+        "Options": {
+          "rule": "Suivre la règle",
+          "announce": "Seulement annoncer"
+        }
       }
     },
     "Done": {
@@ -216,7 +224,34 @@
       "StanceDue": "{name} : la posture peut finir",
       "StanceDone": "{name} : posture terminée",
       "UseDue": "{name} : une action a des effets à appliquer",
-      "UseDone": "{name} : effets d’une action appliqués"
+      "UseDone": "{name} : effets d’une action appliqués",
+      "ReviveDue": "{name} : une réanimation a été tentée, le ramener à la vie si elle a réussi"
+    },
+    "Pack": {
+      "standUp": {
+        "Name": "Se relever",
+        "Description": "<p>Vous vous relevez : vous n’êtes plus Prone. Jusqu’au début de votre prochain tour, vous vous déplacez de 5 pieds de moins.</p>"
+      },
+      "regainConsciousness": {
+        "Name": "Reprendre conscience",
+        "Description": "<p>Vous revenez à vous : vous n’êtes plus Unconscious. Vous restez au sol.</p>"
+      },
+      "treatMedicine": {
+        "Name": "Soigner (Médecine)",
+        "Description": "<p>Vous soignez un allié conscient à votre portée avec un test de Médecine de DD 15, payé par 2 focus. Il faut au moins 1 rang en Médecine. En cas de réussite, il regagne autant de santé que vos rangs en Médecine. Vous pouvez vous soigner vous-même, avec un désavantage, en visant votre propre jeton.</p>"
+      }
+    },
+    "Requires": {
+      "has": "{name} doit être {status}.",
+      "lacks": "{name} ne peut pas le faire en étant {status}.",
+      "skillRank": "{name} doit avoir au moins {min} rang en {skill}."
+    },
+    "Offer": {
+      "Title": "Ajouter les actions du module",
+      "Open": "Ajouter les actions",
+      "Hint": "Ajoute Se relever, Reprendre conscience et Soigner (Médecine) à chaque personnage et adversaire qui ne les a pas.",
+      "Content": "<p>Ajouter Se relever, Reprendre conscience et Soigner (Médecine) à chaque personnage et adversaire de ce monde qui ne les a pas ? Vous pourrez le faire plus tard dans les réglages du module.</p>",
+      "Done": "Actions ajoutées à {count} personnages et adversaires."
     }
   }
 }

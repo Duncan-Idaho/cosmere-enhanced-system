@@ -1,0 +1,92 @@
+{
+  "_id": "cesStandUpAction",
+  "_key": "!items!cesStandUpAction",
+  "name": "Stand Up",
+  "type": "action",
+  "img": "icons/svg/up.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-stand-up",
+    "type": "basic",
+    "description": {
+      "value": "<p>Get back on your feet: you are no longer Prone. Until the start of your next turn, you move 5 feet less.</p>",
+      "chat": "<p>Get back on your feet: you are no longer Prone. Until the start of your next turn, you move 5 feet less.</p>",
+      "short": "<p>Get back on your feet: you are no longer Prone. Until the start of your next turn, you move 5 feet less.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "fre"
+      },
+      "consumption": [],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [
+    {
+      "_id": "cesStandUpSlowed",
+      "_key": "!items.effects!cesStandUpAction.cesStandUpSlowed",
+      "name": "Stood up",
+      "img": "icons/svg/up.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": [],
+      "system": {},
+      "changes": [
+        {
+          "key": "system.movement.walk.rate.bonus",
+          "mode": 2,
+          "value": "-5",
+          "priority": null
+        }
+      ],
+      "duration": {
+        "value": null,
+        "units": "seconds",
+        "expiry": "turnStart"
+      },
+      "description": "<p>Speed reduced by 5 feet until the start of your next turn.</p>",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "self",
+            "on": "use"
+          },
+          "duration": {
+            "value": null,
+            "units": "seconds",
+            "expiry": "turnStart"
+          }
+        }
+      }
+    }
+  ],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "requires": {
+          "has": ["prone"],
+          "lacks": ["restrained", "immobilized", "unconscious"]
+        },
+        "removes": [
+          {
+            "status": "prone",
+            "from": "self"
+          }
+        ]
+      }
+    }
+  }
+}

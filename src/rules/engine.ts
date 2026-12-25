@@ -45,7 +45,8 @@ export interface RuleEnvironment {
 
 /** Une demande, telle qu'elle voyage vers le MJ actif. */
 export type RuleCall =
-  { type: 'trigger'; request: RuleRequest; label: string } | { type: 'run'; request: RuleRequest };
+  | { type: 'trigger' | 'propose'; request: RuleRequest; label: string }
+  | { type: 'run'; request: RuleRequest };
 
 export interface RuleEngine {
   /** Inscrit une règle : chacune depuis son fichier. */
@@ -57,6 +58,8 @@ export interface RuleEngine {
    * réglée ; une erreur est écrite en console et rend `null`.
    */
   trigger(request: RuleRequest, label: string): Promise<RuleEvent | null>;
+  /** Annonce `due` quel que soit le mode : ce que le socle ne peut ou ne doit pas faire seul. */
+  propose(request: RuleRequest, label: string): Promise<RuleEvent | null>;
   /** Joue une règle quel que soit son mode : le geste « à la main ». Chez le MJ actif, comme `trigger`. */
   run(request: RuleRequest): Promise<RuleEvent | null>;
   /** Chez le MJ actif : la demande reçue d'un autre client. */
@@ -115,7 +118,9 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
     const { request } = call;
     const mode = environment.mode(request.rule);
     return queued(request.actor, async () => {
-      if (call.type === 'run' || mode === 'auto') return play(request, mode);
+      if (call.type === 'run' || (call.type === 'trigger' && mode === 'auto')) {
+        return play(request, mode);
+      }
       if (rules.get(request.rule)?.applies?.(request) === false) return null;
       const announced = event(request, mode, 'due', call.label);
       environment.announce(announced);
@@ -129,14 +134,17 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
     return gm === 'self' ? local(call) : environment.forward(call);
   }
 
+  const unfailing = (type: 'trigger' | 'propose', request: RuleRequest, label: string) =>
+    dispatch({ type, request, label }).catch((error: unknown) => {
+      environment.logError(`rule ${request.rule}`, error);
+      return null;
+    });
+
   return {
     register: (id, rule) => void rules.set(id, rule),
     has: (id) => rules.has(id),
-    trigger: (request, label) =>
-      dispatch({ type: 'trigger', request, label }).catch((error: unknown) => {
-        environment.logError(`rule ${request.rule}`, error);
-        return null;
-      }),
+    trigger: (request, label) => unfailing('trigger', request, label),
+    propose: (request, label) => unfailing('propose', request, label),
     run: (request) => dispatch({ type: 'run', request }),
     receive: (call) => (environment.activeGM() === 'self' ? local(call) : Promise.resolve(null)),
     async settled() {

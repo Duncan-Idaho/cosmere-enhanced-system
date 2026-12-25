@@ -40,6 +40,7 @@ Hooks.once('init', () => {
 // Une entrée du catalogue du socle, pour une action fictive : inscrite comme le ferait un autre module.
 Hooks.once('cosmere-enhanced-system.init', (ces) => {
   ces.catalog.register(ID, {
+    'ces-banc-pose': { applies: [{ status: 'determined', target: 'self', on: 'use' }] },
     'ces-banc-action': {
       movement: { distance: { rate: 0.5 } },
       cost: { type: 'act', value: 2 },
