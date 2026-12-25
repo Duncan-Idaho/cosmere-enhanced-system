@@ -17,7 +17,7 @@ export interface EffectDocument {
   /** `changes` : V14. */
   system: { stacks?: number | null; changes?: EffectChange[] };
   /** V14 : la durée préparée par Foundry. */
-  duration?: { remaining?: number; expired?: boolean };
+  duration?: { remaining?: number; expired?: boolean; expiry?: string | null };
   parent: ActorDocument | ItemDocument | null;
   _source: { duration?: Partial<StateDuration>; start?: Partial<StateStart> | null };
   toObject(): Record<string, unknown>;
@@ -47,6 +47,8 @@ export interface ItemDocument {
   flags?: Record<string, Record<string, unknown> | undefined>;
   effects?: Iterable<EffectDocument>;
   isTraitActive?(trait: string): boolean;
+  updateEmbeddedDocuments(type: string, data: object[], operation?: object): Promise<unknown[]>;
+  deleteEmbeddedDocuments(type: string, ids: string[], operation?: object): Promise<unknown[]>;
 }
 
 export interface Rate {
@@ -139,6 +141,10 @@ export interface CombatantDocument {
   isBoss?: boolean;
   turnSpeed?: string;
   bossFastActivated?: boolean;
+  /** Du système : il a pris son tour dans ce round. */
+  activated?: boolean;
+  /** V14. */
+  roundJoined?: number | null;
   flags: Record<string, Record<string, unknown> | undefined>;
   update(data: object, operation?: object): Promise<unknown>;
 }

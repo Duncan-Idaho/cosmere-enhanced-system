@@ -21,8 +21,9 @@ import { collectChanges } from './announce';
 import { catalogApi, usedEffects } from './catalog';
 import { actorOf, config, generation, logError, resolve } from './environment';
 import { changesOf, readDuration, statusesOf, summarize } from './read';
+import { anchor, currentStart } from './start';
 import type { ActorDocument, EffectDocument, ItemDocument } from './types';
-import { currentStart, write } from './write';
+import { write } from './write';
 
 export interface ApplyData {
   item: string;
@@ -77,9 +78,14 @@ const endless = (statuses: StatusId[], duration: StateDuration, start: StateStar
   !statuses.length && TURN_EVENTS.includes(duration.expiry ?? '') && !start.combatant;
 
 /** La pose : le combattant qui compte est celui du porteur, ou de qui agit (`turnOf: 'origin'`). */
-function startFor(recipient: ActorDocument, user: ActorDocument, turnOf?: string): StateStart {
-  const own = currentStart(recipient);
-  return turnOf === 'origin' ? { ...own, combatant: currentStart(user).combatant } : own;
+function startFor(
+  recipient: ActorDocument,
+  user: ActorDocument,
+  { turnOf, duration }: EffectTemplate,
+): StateStart {
+  const expiry = duration?.expiry ?? null;
+  const own = currentStart(recipient, expiry);
+  return turnOf === 'origin' ? { ...own, combatant: currentStart(user, expiry).combatant } : own;
 }
 
 type EffectData = Record<string, unknown> & {
@@ -89,7 +95,7 @@ type EffectData = Record<string, unknown> & {
 /** La durée d'un effet copié, à sa place dans chaque génération. */
 function timed(data: EffectData, duration: StateDuration, start: StateStart): EffectData {
   if (duration.value === null && !duration.expiry) return data;
-  if (generation() >= 14) return { ...data, duration, start };
+  if (generation() >= 14) return { ...data, ...anchor(duration, start) };
   return {
     ...data,
     flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], duration, start } },
@@ -208,6 +214,7 @@ async function pose(
         name: template.name ?? item.name,
         img: item.img ?? 'icons/svg/aura.svg',
         origin: reason.item,
+        flags: { [MODULE_ID]: { rule: reason.rule } },
         ...(generation() >= 14
           ? { system: { changes: described(template) } }
           : { changes: described(template) }),
@@ -322,7 +329,7 @@ export async function playApply(
   for (const index of selection.applies) {
     const template = rule.applies![index]!;
     for (const recipient of recipientsOf(template.target, actor, targets)) {
-      const start = startFor(recipient, actor, template.turnOf);
+      const start = startFor(recipient, actor, template);
       const effect = effects[index];
       const posed = effect
         ? await copyOnto(recipient, effect, start, reason)

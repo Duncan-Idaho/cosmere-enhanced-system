@@ -32,8 +32,6 @@ to it; older versions would apply every rule twice.
 | Cosmere Advanced Encounters (`cosmere-advanced-encounters`, fork or original) | 1.3.1.20 and earlier                 |
 | Cosmere Encounter HUD (`cosmere-encounter-hud`)    | 0.8.1 and earlier                                               |
 
-At the time of this release no version of those three modules requires it yet.
-
 Cosmere Stormlight Spheres (`cosmere-stormlight-spheres`) can stay enabled, but it also ends Empowered on a rest: set
 either its rest setting for Empowered to "never", or this module's `empowered.rest` rule to manual.
 
@@ -54,6 +52,9 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
 - **Conditions:** the system's 22 conditions plus Braced, each with its effects on rolls, speed, actions and costs, its
   value (Afflicted, Enhanced, Diminished, Depleted), its source and its end. What a condition does is written in the
   changes of its effect, where you can read and edit it.
+- **Durations (Foundry 14):** a condition that has a duration is removed by itself at the right moment, whatever the order of
+  play, fast and slow turns included, with or without Advanced Encounters. One carried by an item is never deleted, only
+  suspended. On Foundry 13, counted durations do not run out by themselves.
 - **Situations:** start and end of turns, rests, health at 0, injuries, stances, end of scene.
 - **Actions:** a compendium with *Stand Up*, *Regain Consciousness* and *Treat (Medicine)*, added along with the system's
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
@@ -66,6 +67,9 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
 On the system's sheet and token palette, it only adds what is needed to see and enter this data:
 
 - clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, and lets you add several or remove them;
+- on Foundry 14, applying a condition during a combat asks when it ends (end of the current turn, start or end of someone's
+  next turn, end of the combat, of the scene, a rest); the world setting "Ask when a condition applied by hand ends" (**on by
+  default**) turns it off;
 - actions the character cannot take are greyed out, with the reason as a tooltip;
 - a speed changed by a condition or an effect is marked like a modified attribute, and the speed window starts from the
   speed without them;

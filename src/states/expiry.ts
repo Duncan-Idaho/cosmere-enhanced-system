@@ -40,6 +40,10 @@ export interface ExpiryMoment {
   combatant?: string | null;
   /** Les combattants du porteur dans cette rencontre (un boss peut en avoir deux). */
   bearer?: readonly string[];
+  /** Le round de l'événement : la rencontre peut déjà en être au suivant. */
+  round?: number | null;
+  /** Le round où le porteur est entré dans la rencontre. */
+  joined?: number | null;
 }
 
 const TURN: readonly ExpiryEvent[] = ['turnStart', 'turnEnd'];
@@ -62,4 +66,48 @@ export function expiresOn(effect: Expirable, event: ExpiryEvent, moment: ExpiryM
     return start.combatant === moment.combatant;
   }
   return (moment.bearer ?? []).includes(moment.combatant);
+}
+
+/**
+ * V14 : la durée comptée est-elle atteinte à cet événement ? Compté sur le round de l'événement : Foundry compte sur celui
+ * de la rencontre, qui a déjà changé quand un round suivant finit le tour en cours. `native` : ce que Foundry en dit, pour
+ * les durées qui ne se comptent pas ainsi (temps du monde).
+ */
+export function reachedAt(
+  { value, units, expiry }: StateDuration,
+  start: StateStart,
+  { combat = null, round = null, joined = null }: ExpiryMoment,
+  native: boolean,
+): boolean {
+  if (value === null) return true;
+  if (round === null) return native;
+  const here = start.combat !== null && start.combat === combat;
+  const from = here ? start.round : (joined ?? 1);
+  if (units === 'rounds' && from !== null) return round - from >= value;
+  // Posé avant la rencontre : les tours du porteur depuis qu'il y est entré.
+  if (units === 'turns' && !here && TURN.includes(expiry!)) return round - from! + 1 >= value;
+  return native;
+}
+
+const IN_COMBAT: readonly (ExpiryEvent | null)[] = [...TURN, 'roundStart', 'roundEnd'];
+
+/**
+ * V14 : le moment de finir est passé sans que l'événement attendu arrive. La rencontre est finie : ses tours et ses rounds
+ * ne viendront plus. Ou le round finit, et le combattant dont le tour comptait n'a pas joué (vaincu, retiré, oublié).
+ */
+export function overdue(
+  { duration, start }: Pick<Expirable, 'duration' | 'start'>,
+  event: ExpiryEvent,
+  { combat = null, round = null }: ExpiryMoment,
+): boolean {
+  const { value, units, expiry } = duration;
+  if (combat === null || start.combat !== combat) return false;
+  if (event === 'combatEnd') {
+    const counted = value !== null && (units === 'rounds' || units === 'turns');
+    return IN_COMBAT.includes(expiry) || (counted && expiry === null);
+  }
+  if (event !== 'roundEnd' || !TURN.includes(expiry!)) return false;
+  if (value !== null && units !== 'rounds') return false;
+  if (round === null || start.round === null) return false;
+  return round - start.round >= Math.max(value ?? 0, 1);
 }

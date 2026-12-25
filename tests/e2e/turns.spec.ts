@@ -3,7 +3,6 @@
 import type { Page } from '@playwright/test';
 import { ALLY, FOE, HERO, record, seat, stopRecording, taken } from './combat';
 import { expect, test } from './fixtures';
-import { ENCOUNTERS } from './modules';
 import { MODULE_ID, WORLD } from './world';
 
 test.afterEach(async ({ gm, player }) => {
@@ -246,7 +245,7 @@ test('système seul : une durée finit à son événement, et Afflicted qui fait
   await record(gm.page);
   await combat.activate(player.page, HERO);
   expect(await taken(gm.page)).toEqual([
-    `state slowed ${await gm.page.evaluate(() => (game.release.generation < 14 ? 'removed' : 'suspended'))} duration ${HERO}`,
+    `state slowed removed duration ${HERO}`,
     `turn turnEnd 1 ${FOE}`,
     `turn turnStart 1 ${HERO}`,
   ]);
@@ -327,32 +326,10 @@ test('système seul, boss : ses deux tours ne se distinguent pas, Afflicted agit
   expect((await read(gm.page, FOE)).health).toBe(28);
 });
 
-/**
- * La release d'Advanced Encounters du banc applique encore elle-même ces règles : elles y sont coupées le temps de
- * l'essai, comme dans sa version qui exigera le socle. Rend de quoi remettre ses réglages.
- */
-async function silenceEncounters(page: Page) {
-  const keys = ['afflictedDamage', 'conditionsApplyToActions', 'empoweredRefillInvestiture'];
-  const set = (values: (readonly [string, boolean])[]) =>
-    page.evaluate(
-      async ([scope, values]) => {
-        for (const [key, value] of values) await game.settings.set(scope, key, value);
-      },
-      [ENCOUNTERS, values] as const,
-    );
-  const before = await page.evaluate(
-    ([scope, keys]) => keys.map((key) => [key, game.settings.get(scope, key) as boolean] as const),
-    [ENCOUNTERS, keys] as const,
-  );
-  await set(keys.map((key) => [key, false] as const));
-  return () => set(before);
-}
-
 test(
   'en auto, Advanced Encounters : chaque fin de tour est réglée avant le début du suivant',
   { tag: '@encounters' },
   async ({ gm, player }) => {
-    const restore = await silenceEncounters(gm.page);
     try {
       await prepare(gm.page);
       await automate(gm.page, 'auto');
@@ -435,7 +412,6 @@ test(
       await gm.page.evaluate(() => {
         for (const [hook, id] of (globalThis as any).__cesHooks ?? []) Hooks.off(hook, id);
       });
-      await restore();
     }
   },
 );
@@ -444,48 +420,40 @@ test(
   'Advanced Encounters, boss : Afflicted agit à la fin du tour choisi, lent par défaut',
   { tag: '@encounters' },
   async ({ gm, player }) => {
-    const restore = await silenceEncounters(gm.page);
-    try {
-      await makeBoss(gm.page);
-      await automate(gm.page, 'auto');
-      const combat = await seat(gm.page, player.page);
-      // Deux combattants liés : le tour rapide, puis le tour lent.
-      await expect(gm.page.locator('#combat li.combatant').filter({ hasText: FOE })).toHaveCount(2);
-      await combat.start();
-      await record(gm.page);
-      const health = async () => (await read(gm.page, FOE)).health;
+    await makeBoss(gm.page);
+    await automate(gm.page, 'auto');
+    const combat = await seat(gm.page, player.page);
+    // Deux combattants liés : le tour rapide, puis le tour lent.
+    await expect(gm.page.locator('#combat li.combatant').filter({ hasText: FOE })).toHaveCount(2);
+    await combat.start();
+    await record(gm.page);
+    const health = async () => (await read(gm.page, FOE)).health;
 
-      // Le MJ n'a pas de bouton de fin de tour : un tour finit quand il prend le suivant.
-      await combat.activate(gm.page, FOE, 0);
-      await combat.activate(gm.page, FOE, 1);
-      expect(await taken(gm.page)).toEqual([
-        `turn turnStart 1 ${FOE} fast`,
-        `turn turnEnd 1 ${FOE} fast`,
-        `turn turnStart 1 ${FOE} slow`,
-      ]);
-      expect(await health()).toBe(30);
+    // Le MJ n'a pas de bouton de fin de tour : un tour finit quand il prend le suivant.
+    await combat.activate(gm.page, FOE, 0);
+    await combat.activate(gm.page, FOE, 1);
+    expect(await taken(gm.page)).toEqual([
+      `turn turnStart 1 ${FOE} fast`,
+      `turn turnEnd 1 ${FOE} fast`,
+      `turn turnStart 1 ${FOE} slow`,
+    ]);
+    expect(await health()).toBe(30);
 
-      await combat.activate(player.page, HERO);
-      expect(await taken(gm.page)).toEqual([
-        `rule afflicted.turnEnd done ${FOE}`,
-        `turn turnEnd 1 ${FOE} slow`,
-        `turn turnStart 1 ${HERO}`,
-      ]);
-      expect(await health()).toBe(28);
+    await combat.activate(player.page, HERO);
+    expect(await taken(gm.page)).toEqual([
+      `rule afflicted.turnEnd done ${FOE}`,
+      `turn turnEnd 1 ${FOE} slow`,
+      `turn turnStart 1 ${HERO}`,
+    ]);
+    expect(await health()).toBe(28);
 
-      await gm.page.evaluate(
-        (id) => game.settings.set(id, 'afflictedBossTurns', 'both'),
-        MODULE_ID,
-      );
-      await combat.nextRound();
-      await combat.activate(gm.page, FOE, 0);
-      await combat.activate(gm.page, FOE, 1);
-      expect(await health()).toBe(26);
-      await combat.activate(player.page, HERO);
-      expect(await health()).toBe(24);
-    } finally {
-      await restore();
-    }
+    await gm.page.evaluate((id) => game.settings.set(id, 'afflictedBossTurns', 'both'), MODULE_ID);
+    await combat.nextRound();
+    await combat.activate(gm.page, FOE, 0);
+    await combat.activate(gm.page, FOE, 1);
+    expect(await health()).toBe(26);
+    await combat.activate(player.page, HERO);
+    expect(await health()).toBe(24);
   },
 );
 

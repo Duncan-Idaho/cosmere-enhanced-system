@@ -266,6 +266,38 @@ if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.u
 - `apply` respecte l'immunité du système. `remove` ne retire jamais l'effet d'un objet (`item`).
 - L'annulation n'existe que pour un état retiré et un niveau rendu. Les dégâts ont celle du système.
 
+#### Choisir la fin (Foundry 14)
+
+Ajouté par l'issue #44. `duration` dit l'attente, `start.combatant` de qui les tours comptent (le porteur, par défaut) :
+
+| Fin                                    | `duration`                                         |
+| -------------------------------------- | -------------------------------------------------- |
+| fin du tour en cours de ce combattant  | `{ value: 0, units: 'turns', expiry: 'turnEnd' }`  |
+| fin de son prochain tour               | `{ value: 1, units: 'turns', expiry: 'turnEnd' }`  |
+| début de son prochain tour             | `{ value: 1, units: 'turns', expiry: 'turnStart' }` |
+| fin de la rencontre, de la scène, repos | `{ expiry: 'combatEnd' }`, `{ expiry: 'cosmere-enhanced-system.sceneEnd' }`… |
+| une durée du monde                     | `{ value: 10, units: 'minutes' }`                  |
+
+- « Prochain tour » : dans ce round s'il n'a pas encore joué, sinon au suivant, qu'il y joue vite ou lentement. Les deux
+  tours d'un boss avec Advanced Encounters comptent chacun.
+- **Ce qui est rangé** : Foundry compte les tours de tout le monde dans l'ordre de la liste, ce qui est faux ici. À la pose
+  pendant une rencontre, le socle range donc l'attente en rounds, sur un combattant précis : `{ value: 1, units: 'rounds',
+  expiry: 'turnEnd' }`. C'est ce que rend `states.get`, et ce que Foundry montre. Un effet créé sans l'API est traité de même.
+- **Foundry 13** : une durée comptée n'y finit pas seule (#24) ; seule une durée sans compte (`value: null`) le fait.
+
+À la fin de sa durée, l'état est **retiré** et annoncé par `stateChange`, avec la raison `duration` :
+
+```ts
+Hooks.on('cosmere-enhanced-system.stateChange', (change) => {
+  if (change.user !== game.user.id || change.reason.rule !== 'duration') return;
+  // « removed » : retiré ; « suspended » : porté par un objet, il reste, sans agir.
+  // change.isActive : le personnage a encore cet état, par une autre source.
+  // change.before.label, change.before.origin, change.undo (absent pour un objet)
+});
+```
+
+Remis par `states.restore`, un état fini par sa durée revient sans durée : il reste jusqu'à ce qu'on le retire.
+
 ### Annonce d'un changement d'état
 
 `cosmere-enhanced-system.stateChange`, chez tous les clients, pour toute voie de changement :
@@ -290,8 +322,10 @@ duration: { value: 1, units: 'turns', expiry: 'turnEnd' }   // null partout : pa
 start:    { combat, combatant, round, turn, time }          // d'où la durée se compte
 ```
 
-- **V14** : ce sont les champs natifs de l'effet. La fenêtre d'effet de Foundry les montre et les laisse modifier, et
-  c'est Foundry qui fait expirer l'effet.
+- **V14** : ce sont les champs natifs de l'effet. La fenêtre d'effet de Foundry les montre et les laisse modifier. Pour les
+  étapes d'une rencontre, c'est le socle qui fait expirer l'effet, dans sa file (§ 5) : Foundry se trompe de tour, avec le
+  système seul (il croit que le premier de la liste joue) comme avec Advanced Encounters (il n'annonce rien quand un tour
+  finit). Pour le temps du monde, Foundry choisit et le socle fait finir.
 - **V13** : ces champs n'existent pas (la V13 a `rounds`, `turns`, `startRound`…, sans événement de fin). Les mêmes
   données sont dans les drapeaux `duration` et `start` de l'effet, et le socle joue le rôle de Foundry 14 : il fait
   expirer l'effet au bon événement. Passer un monde de V13 à V14 revient à déplacer ces deux drapeaux vers les champs
@@ -301,6 +335,20 @@ start:    { combat, combatant, round, turn, time }          // d'où la durée s
 - Aux six événements de Foundry (`combatStart`, `combatEnd`, `roundStart`, `roundEnd`, `turnStart`, `turnEnd`) le socle
   ajoute les siens : `cosmere-enhanced-system.rest`, `.longRest`, `.moveOrAttack` et `.sceneEnd`
   (§ 3, « Fin de scène »).
+
+Précisions de la V14 (#44) :
+
+- À l'expiration, un état posé sur le personnage est **retiré**, comme un effet posé par une action du socle. Un autre effet
+  sans état garde le comportement de Foundry : marqué expiré, sans action. L'effet d'un objet n'est jamais supprimé ; il finit
+  marqué, et seulement si son `start` est écrit (Foundry ne le remplit pas pour un objet).
+- La rencontre finie, ce qui se compte sur ses tours ou ses rounds finit avec elle.
+- Le combattant attendu ne joue pas (vaincu, retiré, oublié) : l'état finit avec le round où il aurait dû jouer, et au plus
+  tôt un round après la pose.
+- Sans MJ actif, aucune étape de rencontre n'est traitée (§ 5) : rien n'expire en rencontre.
+- Système seul, boss : ses deux tours comptent pour un (§ 5).
+- **Pose à la main** : pendant une rencontre, un clic sur un état dans la fiche ou la palette du jeton demande quand il finit
+  (réglage du monde `askEnd`, actif par défaut, coupé avec les greffes). La fenêtre d'un état à valeur le demande toujours.
+  Prone, Unconscious et les autres états qui ont leur propre fin (`src/sheet/end-choice.ts`) ne demandent rien.
 
 Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà automatisées par les modules d'origine.
 
@@ -313,8 +361,7 @@ Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà a
 | Empowered                            | repos                                                    | `empowered.rest`     |
 | Posture                              | fin de la rencontre                                      | `stance.combatEnd`   |
 
-Faire expirer un état posé avec une durée par l'API ou par le catalogue est le même mécanisme ; l'étendre à d'autres
-états que ceux du tableau est un travail à part (hors jalon).
+Faire expirer un état posé avec une durée par l'API ou par le catalogue est le même mécanisme.
 
 ### Fin de scène
 
@@ -332,7 +379,7 @@ await ces.scene.end([token]); // ces personnages (acteurs ou jetons) seulement
   n'est levé : `Hooks.on('cosmere-enhanced-system.sceneEnd', ({ actors, changes }) => …)`.
 - Sans cibles : les jetons de la scène Foundry active et les personnages qu'un joueur possède, même sans jeton.
 - Chaque retrait est annoncé par `stateChange`, avec la raison `scene.end`. Un état de scène retiré peut être remis
-  (`undo`). Un autre effet à durée `sceneEnd` finit comme à tout événement (§ 6) : en V14 il reste, marqué expiré.
+  (`undo`). Un autre effet à durée `sceneEnd` finit comme à tout événement (§ 3) : en V14, sans état, il reste, marqué expiré.
 - Chez un joueur, rien n'est fait et l'appel rend `null`. Sans appel, rien ne change au jeu : le socle ne devine pas la
   fin d'une scène.
 - Le bouton « Fin de scène » des outils de jeton, visible du MJ seul, appelle cette fonction avec les jetons
@@ -546,8 +593,8 @@ Précisions de l'implémentation (#6) :
   fait ses dégâts. `stanceOnUse` (`rule` par défaut, `always`, `never`), sous `action.use` : la prise de posture par
   l'action d'un talent suit la règle, ou un choix contraire repris de l'ancien réglage des postures.
 - Faire finir les états sur un événement est une seule fonction interne, pour tous les événements (tour, round,
-  rencontre, repos, déplacement ou attaque). En V13 l'effet est supprimé ; en V14 il devient ce que Foundry en fait à
-  l'expiration (`CONFIG.ActiveEffect.expiryAction` : gardé et marqué, par défaut). L'effet d'un objet n'est jamais touché.
+  rencontre, repos, déplacement ou attaque). En V13 l'effet est supprimé ; en V14 un état
+  l'est aussi, et un effet sans état reste marqué (§ 3). L'effet d'un objet n'est jamais supprimé.
   En V13, seule une durée sans compte (`value: null`) finit ainsi ; une durée comptée est un travail à part.
 
 Repos, santé à 0, blessures et retour à la vie (#7) :
@@ -625,7 +672,7 @@ Hooks.once('cosmere-enhanced-system.init', (ces) => {
    dites. Chaque effet porte sa durée et ses changements.
 5. Annonce `stateChange` chez tous.
 6. À la préparation de l'acteur, les changements de l'effet sont publiés dans ses données (§ 4).
-7. À la fin dite par sa durée, le socle (V13) ou Foundry (V14) fait expirer l'effet ; le socle l'annonce.
+7. À la fin dite par sa durée, le socle fait finir l'effet et l'annonce.
 
 Ce qui reste du code, retrouvé par l'identifiant de l'action : une blessure, le retour à la vie, les dégâts
 d'Afflicted. « Soigner » n'en est pas : le socle laisse le système faire le jet, le MJ (ou le module de cartes) juge le

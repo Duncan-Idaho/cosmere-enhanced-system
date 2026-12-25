@@ -81,7 +81,11 @@ du travail est dans les issues GitHub.
   libellé affichable tel quel ; il se comprend seul. `rolls.resolve` rend le résultat net d'un jet et, par modificateur,
   ce qu'il est devenu. Le socle ne touche pas à la fenêtre de jet : un module d'interface applique et affiche.
 - **Durée d'un état** : le format des effets de Foundry 14 (`duration`, `start`) dans les deux générations. En V13, les
-  mêmes données sont dans des drapeaux de l'effet et le socle fait expirer l'effet à la place de Foundry.
+  mêmes données sont dans des drapeaux de l'effet et le socle fait expirer l'effet à la place de Foundry. En V14 aussi, les
+  étapes d'une rencontre sont au socle (`src/foundry/native-expiry.ts`) : Foundry se trompe de tour. Compter en tours d'un
+  combattant se range en rounds (`src/states/turn-count.ts`).
+- **Retenu par défaut, pas choisi par l'humain** (#44), à garder facile à changer : un état fini par sa durée est retiré
+  (`removed`, `src/foundry/expiry.ts`) ; la pose à la main demande la fin (réglage `askEnd`, `src/sheet/end-choice.ts`).
 - **Braced** : identifiant `braced`, dans la palette du jeton, sans être une condition complète du système ; il finit
   au déplacement, à l'attaque et à la fin de la rencontre.
 - **Tours sans Advanced Encounters** : un tour finit quand le suivant commence, quand le round change ou quand la
@@ -97,7 +101,7 @@ du travail est dans les issues GitHub.
 - **V13** : seules les fins d'état déjà automatisées par ces modules y sont reprises. Ce que l'humain a accepté de voir
   changer en V13 : la vitesse affichée par la fiche (−5 après s'être relevé ; vitesse nette quand `speed.net` est en auto),
   Braced dans la palette du jeton, les règles de tour sans Advanced Encounters. **V14** : les durées sont les champs
-  natifs de l'effet ; étendre les fins à d'autres états est un travail à part.
+  natifs de l'effet, et tout état à durée finit seul.
 - Un effet se lit par ses données ; le montant écrit dans son nom (`Afflicted [1d4 vital]`) n'est qu'un repli, pour les
   effets écrits à la main.
 - L'API et le format des données : `docs/api.md` et `src/api/types.ts`, validés par l'humain le 2026-12-24 (issue #3).
@@ -225,5 +229,5 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
   de son contenu n'est recopié.
 - `dependencies.spec.ts` ne touche pas au module : il vérifie ce que Foundry, le système et Advanced Encounters font et
   sur quoi l'API est bâtie. Un échec y annonce un changement d'une dépendance.
-- Deux générations : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`, **l'une après
-  l'autre** : les deux instances partagent `dist/`, et le compendium ne s'ouvre que dans une à la fois.
+- Deux générations : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`, en même temps si l'on
+  veut : chacune lie sa copie de `dist/` (`built-module.ts`), avec une version que les modules qui exigent le socle acceptent.

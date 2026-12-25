@@ -2,7 +2,7 @@
 import type { Ref } from '../api/types';
 import { MODULE_ID } from '../constants';
 import type { Vocabulary } from '../states/values';
-import type { ActorDocument, StatusEffect, TokenDocument } from './types';
+import type { ActorDocument, EffectDocument, StatusEffect, TokenDocument } from './types';
 
 interface Labelled {
   label: string;
@@ -23,6 +23,10 @@ interface Config {
 
 export interface EffectClass {
   prototype: object;
+  /** V14 : les effets à durée que Foundry suit. */
+  registry?: Iterable<EffectDocument> & {
+    refresh(event: string, context?: object): Promise<void>;
+  };
   fromStatusEffect(
     status: string,
     options?: object,

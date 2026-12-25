@@ -78,24 +78,27 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   await expect(theirs.locator(menuButton)).toHaveCount(0);
 });
 
+/**
+ * Un réglage qu'une ancienne version d'Advanced Encounters a laissé dans le monde : la 2.0 ne le déclare plus, il ne se
+ * lit et ne s'écrit que dans le stockage. `null` : l'efface.
+ */
+const storeOld = (page: Page, key: string, value: boolean | string | null) =>
+  page.evaluate(
+    async ([key, value]) => {
+      const stored = game.settings.storage.get('world').find((setting: any) => setting.key === key);
+      if (value === null) return void (await stored?.delete());
+      const data = { key, value: JSON.stringify(value) };
+      await (stored ? stored.update(data) : foundry.documents.Setting.create(data));
+    },
+    [`${ENCOUNTERS}.${key}`, value] as const,
+  );
+
 test(
   'les réglages d’Advanced Encounters sont repris une seule fois',
   { tag: '@encounters' },
   async ({ gm, player }) => {
     const { page } = gm;
-    const set = (key: string, value: boolean | string) =>
-      page.evaluate(([scope, key, value]) => game.settings.set(scope, key, value), [
-        ENCOUNTERS,
-        key,
-        value,
-      ] as const);
-    const before = await page.evaluate(
-      (scope) =>
-        ['afflictedDamage', 'disorientedVision', 'afflictedBossTurns'].map(
-          (key) => [key, game.settings.get(scope, key) as boolean | string] as const,
-        ),
-      ENCOUNTERS,
-    );
+    const set = (key: string, value: boolean | string | null) => storeOld(page, key, value);
 
     try {
       await set('afflictedDamage', false);
@@ -135,7 +138,9 @@ test(
       expect((await read(page)).automation).toEqual(expected);
       expect((await read(page)).bossTurns).toBe('both');
     } finally {
-      for (const [key, value] of before) await set(key, value);
+      for (const key of ['afflictedDamage', 'disorientedVision', 'afflictedBossTurns']) {
+        await set(key, null);
+      }
     }
   },
 );
@@ -148,15 +153,7 @@ test(
     const { page } = gm;
     const taken = () =>
       page.evaluate((id) => game.settings.get(id, 'takenOver') as string[], MODULE_ID);
-    const before = await page.evaluate(
-      (scope) => game.settings.get(scope, 'afflictedBossTurns') as string,
-      ENCOUNTERS,
-    );
-    const setBoss = (value: string) =>
-      page.evaluate(([scope, value]) => game.settings.set(scope, 'afflictedBossTurns', value), [
-        ENCOUNTERS,
-        value,
-      ] as const);
+    const setBoss = (value: string | null) => storeOld(page, 'afflictedBossTurns', value);
     try {
       // Le socle a déjà fait ses étapes de format, sans ce module : seuls les deux autres sont notés repris.
       await setBoss('fast');
@@ -190,7 +187,7 @@ test(
       await settled(page);
       expect((await read(page)).automation).toEqual({ default: 'manual', rules: {} });
     } finally {
-      await setBoss(before);
+      await setBoss(null);
     }
   },
 );

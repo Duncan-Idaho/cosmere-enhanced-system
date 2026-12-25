@@ -135,7 +135,8 @@
       "days": "jours : {value}",
       "months": "mois : {value}",
       "years": "années : {value}",
-      "Over": "Durée finie"
+      "Over": "Durée finie",
+      "InRound": "round {round}"
     },
     "Expiry": {
       "CombatStart": "au début de la rencontre",
@@ -275,12 +276,28 @@
         "Add": "Ajouter",
         "Remove": "Retirer les cochés",
         "Cancel": "Annuler",
-        "Invalid": "Saisissez une valeur valide (des dégâts comme 1d4, 2d6+1 ou 3)."
+        "Invalid": "Saisissez une valeur valide (des dégâts comme 1d4, 2d6+1 ou 3).",
+        "End": "Fin",
+        "TurnOf": "Tour de"
       },
       "Shardblade": {
         "Roll": "Jet de blessure (Shardblade)",
         "NoTable": "La table des blessures de Shardblade du Stormlight Handbook est introuvable.",
         "Failed": "Le jet de blessure de Shardblade a échoué (voir la console)."
+      },
+      "End": {
+        "none": "Une fois retiré",
+        "thisTurn": "Fin du tour en cours ({name})",
+        "nextTurnStart": "Début du prochain tour de…",
+        "nextTurnEnd": "Fin du prochain tour de…",
+        "combat": "Fin de la rencontre",
+        "scene": "Fin de la scène",
+        "rest": "Repos",
+        "longRest": "Repos long"
+      },
+      "AskEnd": {
+        "Name": "Demander la fin d'un état posé à la main",
+        "Hint": "Foundry 14. Pendant une rencontre, poser un état depuis la fiche ou la palette du jeton demande quand il finit ; il est alors retiré tout seul à ce moment. La fenêtre des états à valeur le demande toujours. Rien n'est demandé quand « Ajouts à la fiche du système » est coupé."
       }
     },
     "Scene": {

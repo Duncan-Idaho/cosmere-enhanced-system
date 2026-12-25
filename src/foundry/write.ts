@@ -17,9 +17,10 @@ import { DEFINITIONS, isStatusId } from '../states/definitions';
 import { validDuration, wholeDuration } from '../states/expiry';
 import { buildValue, isValued, type ValueData } from '../states/values';
 import { collectChanges } from './announce';
-import { describeDuration } from './describe';
+import { durationNote } from './describe';
 import { actorOf, config, generation, logError, translate, vocabulary } from './environment';
 import { NO_START, readInstance, summarize } from './read';
+import { anchor, currentStart } from './start';
 import type { ActorDocument, EffectDocument } from './types';
 
 export type WriteRequest =
@@ -57,23 +58,6 @@ function result(changes: StateChange[], status?: StatusId): StateResult {
   const change = changes.filter((change) => !status || change.status === status).at(-1);
   // Un hook d'un autre module a refusé l'écriture.
   return change ? { ok: true, change } : refuse('invalid');
-}
-
-/** La rencontre, le round, le tour en cours et le combattant du porteur. */
-export function currentStart(actor: ActorDocument): StateStart {
-  const combats = [game.combat, ...game.combats!].filter((combat) => combat?.started);
-  const own = (combat: Combat.Implementation) =>
-    combat.combatants.find(
-      (combatant) => (combatant.actor as { uuid?: string } | null)?.uuid === actor.uuid,
-    );
-  const combat = combats.find((combat) => own(combat!)) ?? combats[0];
-  return {
-    combat: combat?.id ?? null,
-    combatant: (combat && own(combat)?.id) ?? null,
-    round: combat?.round ?? null,
-    turn: combat?.turn ?? null,
-    time: game.time!.worldTime,
-  };
 }
 
 /** Vrai si l'instance dit déjà la même chose : même fin, comptée sur le même combattant. */
@@ -117,7 +101,7 @@ async function effectData(
     }
   }
   if (duration) {
-    data.description = `<p>${describeDuration(duration, start)}</p>`;
+    data.description = durationNote(duration, start);
     // `initiative` manque à dessein : Foundry 14 le complète.
     Object.assign(native ? data : flags, { duration, start });
   }
@@ -144,11 +128,15 @@ async function apply(
   if (definition.valued && !value) return refuse('invalid');
   if (!Number.isInteger(levels) || levels < 1) return refuse('invalid');
   const asked = options.duration ?? definition.duration;
-  const duration: StateDuration | null = asked ? wholeDuration(asked) : null;
-  if (duration && !validDuration(duration)) return refuse('invalid');
+  const whole: StateDuration | null = asked ? wholeDuration(asked) : null;
+  if (whole && !validDuration(whole)) return refuse('invalid');
   if (actor.system.immunities?.condition?.[status]) return refuse('immune');
 
-  const start: StateStart = { ...currentStart(actor), ...options.start };
+  const given: StateStart = {
+    ...currentStart(actor, asked?.expiry ?? null),
+    ...options.start,
+  };
+  const { duration, start } = whole ? anchor(whole, given) : { duration: null, start: given };
   const present = own(actor, status).filter((effect) => effect.active);
   if (definition.stackable && present[0]) {
     const [effect] = present;

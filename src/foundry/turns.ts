@@ -166,6 +166,15 @@ export function watchTurns(): void {
   });
 }
 
+/** Le combattant dont c'est le tour, quel que soit le suivi ; `null` entre deux tours, ou si rien ne le dit. */
+export function runningCombatant(combat: CombatDocument): string | null {
+  const tracker = trackers.get(combat.id);
+  const current = tracker?.current()?.combatant;
+  if (current) return current;
+  // Page rechargée pendant un tour : seul un suivi qui tient `combat.turn` le dit encore.
+  return (tracker?.tracked() && combat.turn !== null && combat.combatant?.id) || null;
+}
+
 type Query =
   | { type: 'settled'; combat: string | null }
   | { type: 'signal'; event: Parameters<TurnsApi['signal']>[0] };
