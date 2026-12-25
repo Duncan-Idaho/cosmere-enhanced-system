@@ -6,21 +6,62 @@ the rules that other modules automate. It knows what each condition changes, how
 > [!WARNING]
 > **AI notice:** this module is written by an AI (Claude), under human direction.
 
-**Status:** in development, nothing to install yet.
+It draws no chat cards of its own and does not touch roll dialogs: cards, buttons, combat tracker and HUD belong to other
+modules. On its own it applies rules (at the level you choose) and announces what happens.
 
-## What it will do
+- [Requirements and incompatibilities](#requirements)
+- [Installation](#installation)
+- [What it does](#what-it-does)
+- [Automation levels](#automation-levels)
+- [API](#api)
 
-- **Conditions:** apply one with its value, its source and its end; remove it when that end comes; tell other modules.
-- **Situations:** start and end of a turn, rests, health at 0, injuries and stances, and what they do to conditions.
-- **Actions and talents:** a catalogue of what they do, which other modules can extend.
-- **Your level of automation:** each rule is manual or automatic. With everything off, the game does not change.
+## Requirements
 
-Settings → Cosmere Enhanced System → Automation (GM only): a general choice sets every rule, then each one can be
-changed. Everything starts manual. On first launch, the settings of the modules that used to apply these rules are taken
-over once; only modules enabled in the world count.
+- Foundry VTT 13 or 14.
+- The `cosmere-rpg` system 3.0.0 or later. Developed and tested on 3.1.2; 3.2 has only been read, not played.
+- No other module.
 
-A GM button in the token controls ends the scene: it lifts Empowered, Determined and Focused, and every effect that
-lasts until then, from the selected tokens, or from the active scene and the players' characters.
+### Do not enable it together with
+
+These modules used to apply the same rules themselves. Only the versions that **require** this module can be enabled next
+to it; older versions would apply every rule twice.
+
+| Module                                             | Do not enable with this module                                  |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| Cosmere Advanced Cards (`cosmere-advanced-cards`)  | 0.5.8 and earlier                                               |
+| Cosmere Advanced Encounters (`cosmere-advanced-encounters`, fork or original) | 1.3.1.20 and earlier                 |
+| Cosmere Encounter HUD (`cosmere-encounter-hud`)    | 0.8.1 and earlier                                               |
+
+At the time of this release no version of those three modules requires it yet.
+
+Cosmere Stormlight Spheres (`cosmere-stormlight-spheres`) can stay enabled, but it also ends Empowered on a rest: set
+either its rest setting for Empowered to "never", or this module's `empowered.rest` rule to manual.
+
+## Installation
+
+In Foundry: **Add-on Modules → Install Module**, paste this manifest URL, then enable the module in your world.
+
+```
+https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/latest/download/module.json
+```
+
+**Back up your world before the first launch.** If one of the modules above is enabled in the world, its settings are taken
+over once and its data (value of a condition, its own actions) is converted to this module's format. That conversion
+cannot be undone. If a step fails, the GM gets a permanent notification and it is retried at the next launch.
+
+## What it does
+
+- **Conditions:** the system's 22 conditions plus Braced, each with its effects on rolls, speed, actions and costs, its
+  value (Afflicted, Enhanced, Diminished, Depleted), its source and its end. What a condition does is written in the
+  changes of its effect, where you can read and edit it.
+- **Situations:** start and end of turns, rests, health at 0, injuries, stances, end of scene.
+- **Actions:** a compendium with *Stand Up*, *Regain Consciousness* and *Treat (Medicine)*, added along with the system's
+  "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
+  that). A catalogue of what other actions and talents do, which modules can extend.
+- *Treat (Medicine)* only makes the system's test: without a cards module, the GM judges it and restores the health by hand.
+- **End of scene:** a GM button in the token controls lifts Empowered, Determined and Focused (and every effect that lasts
+  until then) from the selected tokens, or from the active scene and the players' characters. It does not ask for
+  confirmation.
 
 On the system's sheet and token palette, it only adds what is needed to see and enter this data:
 
@@ -30,18 +71,152 @@ On the system's sheet and token palette, it only adds what is needed to see and 
   speed without them;
 - with the Stormlight Handbook enabled, a button next to the injury roll makes the Shardblade injury roll.
 
-The setting "Additions to the system sheet" turns all of this off. Chat cards, combat tracker and HUD belong to other
-modules, such as Cosmere Advanced Cards, the Cosmere Advanced Encounters fork and Cosmere Encounter HUD.
+These additions are **on by default**, even with every rule manual: the world setting "Additions to the system sheet"
+turns all of them off.
+
+An action a condition forbids (an Unconscious character) is greyed out but can still be used. The world setting "Refuse
+actions forbidden by a condition" (**off by default**) refuses it with a warning.
+
+An active GM must be connected: automatic writes are made by the GM's client only.
+
+## Automation levels
+
+**Settings → Cosmere Enhanced System → Automation** (GM only). A general choice sets every rule, then each one can be
+changed.
+
+- **Manual** (default): the module does nothing by itself. Modules such as Cosmere Advanced Cards can turn the pending rule
+  into a button.
+- **Auto:** the module applies the rule with no click.
+
+| Rule                  | Auto does                                                               |
+| --------------------- | ----------------------------------------------------------------------- |
+| `speed.net`           | writes the speed left by conditions into the character's speed          |
+| `surprised.turnEnd`   | ends Surprised at the end of the turn                                   |
+| `afflicted.turnEnd`   | applies Afflicted damage at the end of the turn                         |
+| `empowered.refill`    | refills Investiture while Empowered                                     |
+| `empowered.rest`      | ends Empowered on a rest                                                |
+| `exhausted.longRest`  | removes a level of Exhausted on a long rest                             |
+| `disoriented.vision`  | limits the vision of a Disoriented character                            |
+| `health.zero`         | Unconscious and Prone at 0 health                                       |
+| `health.recover`      | regains consciousness above 0 health                                    |
+| `injury.state`        | completes an injury and applies the condition it rolls                  |
+| `life.return`         | never by itself: offered when a revival is attempted                    |
+| `action.use`          | applies what an action says when used (Stand Up, Brace, catalogue)      |
+| `braced.end`          | ends Braced on movement, attack or end of combat                        |
+| `stance.combatEnd`    | ends stances with the combat                                            |
+
+Below some rules, a choice refines them: which boss turn Afflicted acts on, which rest ends Empowered, when an injury's
+Surprised applies, stance taken by a talent's action, states read from an action's text.
+
+Without a combat tracker module that tracks turns, a turn ends when the next one starts, when the round changes or when the
+combat ends.
+
+## API
+
+`game.modules.get('cosmere-enhanced-system').api`, available from the `cosmere-enhanced-system.init` hook. Every type is in
+[`src/api/types.ts`](src/api/types.ts), and the data format (flags, effect changes, announcements) in
+[`docs/api.md`](docs/api.md) (in French).
+
+The examples below are run in Foundry by the module's tests. Each can be pasted in a script macro, with one token selected.
+
+### Read, apply and remove a condition
+
+```js
+const ces = game.modules.get('cosmere-enhanced-system').api;
+const actor = canvas.tokens.controlled[0].actor;
+
+const posed = await ces.states.apply(actor, 'afflicted', {
+  value: { formula: '1d4', damageType: 'vital' },
+  reason: { rule: 'my-module', label: 'Poisoned blade' },
+});
+if (!posed.ok) ui.notifications.warn(posed.refused); // 'immune', 'noGM'…
+
+for (const instance of ces.states.get(actor, 'afflicted').instances) {
+  console.log(instance.label, instance.value.formula, instance.duration);
+}
+
+const removed = await ces.states.remove(actor, 'afflicted');
+if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.undo);
+await ces.states.remove(actor, 'afflicted'); // the condition is back: remove it again
+```
+
+### Ask what conditions change
+
+```js
+const ces = game.modules.get('cosmere-enhanced-system').api;
+const actor = canvas.tokens.controlled[0].actor;
+
+await ces.states.apply(actor, 'slowed');
+const { speed, actions } = ces.data(actor); // also actor.flags['cosmere-enhanced-system']
+console.log(speed.walk.value, speed.walk.modifiers.map((modifier) => modifier.label), actions.actionsLost);
+
+const roll = ces.rolls.resolve({ actor, skill: 'ath', targets: [...game.user.targets].map((token) => token.document) });
+console.log(roll.d20, roll.penalty, roll.modifiers.map((modifier) => `${modifier.label}: ${modifier.outcome}`));
+await ces.states.remove(actor, 'slowed');
+```
+
+### React to what happens
+
+```js
+const ces = game.modules.get('cosmere-enhanced-system').api;
+
+Hooks.on('cosmere-enhanced-system.stateChange', (change) => {
+  if (change.user !== game.user.id) return; // only one client writes the card
+  console.log(change.status, change.change, change.reason.rule);
+});
+
+// GM only: a rule in manual mode waits (`due`); in auto mode it has acted (`done`).
+Hooks.on('cosmere-enhanced-system.rule', (event) => {
+  console.log(event.phase, event.label);
+  // to trigger a `due` rule later, even after a reload: await ces.rules.run(event.request);
+});
+
+// GM only: runs in the turn queue, after the module's own rules; the next step waits for it.
+ces.turns.on('turnStart', 'my-module.refresh', async (turn) => {
+  console.log(turn.actor, turn.speed);
+});
+```
+
+### Describe your module's actions
+
+```js
+const ces = game.modules.get('cosmere-enhanced-system').api;
+
+// In the `cosmere-enhanced-system.init` hook, on every client.
+ces.catalog.register('my-module', {
+  'my-poisoned-blade': {
+    applies: [
+      {
+        status: 'slowed',
+        target: 'targets',
+        on: 'hit',
+        duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+        turnOf: 'origin',
+      },
+    ],
+  },
+});
+```
+
+The key is the `system.id` of the action. An effect can also contribute without any code: give it a change on
+`flags.cosmere-enhanced-system.rolls`, `.grants`, `.costs`, `.speed` or `.actions`, mode "Add", with a JSON value such as
+`{"kind":"advantage","skills":["ath"]}`.
+
+### Positions, stance, end of scene
+
+```js
+const ces = game.modules.get('cosmere-enhanced-system').api;
+const token = canvas.tokens.controlled[0].document;
+
+console.log(ces.positions.enemiesWithin(token, 5), ces.stance(token.actor));
+await ces.scene.end([token]); // GM only; without a target: the active scene and the players' characters
+```
 
 ## About this module
 
 A personal module, shared publicly in case it helps someone else. It is written with AI assistance and developed
 separately: it is not affiliated with The Metalworks or with any community module, and it does not aim to replace any of
 them. No contributions or requests are sent to those projects.
-
-## Requirements
-
-Foundry VTT 13 or 14 and the `cosmere-rpg` system 3.0.0 or later. No rules module is needed.
 
 ## Development
 

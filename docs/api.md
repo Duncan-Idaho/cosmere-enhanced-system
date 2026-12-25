@@ -615,8 +615,9 @@ Hooks.once('cosmere-enhanced-system.init', (ces) => {
 6. À la préparation de l'acteur, les changements de l'effet sont publiés dans ses données (§ 4).
 7. À la fin dite par sa durée, le socle (V13) ou Foundry (V14) fait expirer l'effet ; le socle l'annonce.
 
-Ce qui reste du code, retrouvé par l'identifiant de l'action : un jet avec sa difficulté (Soigner), une blessure, le
-retour à la vie, les dégâts d'Afflicted.
+Ce qui reste du code, retrouvé par l'identifiant de l'action : une blessure, le retour à la vie, les dégâts
+d'Afflicted. « Soigner » n'en est pas : le socle laisse le système faire le jet, le MJ (ou le module de cartes) juge le
+test et rend la santé (décision de l'humain, #12).
 
 - `requires` refuse l'usage avec un avertissement, par `cosmere-rpg.preUseItem` ; `ces.usable(actor, item)` donne la
   même réponse sans utiliser l'action.
@@ -655,7 +656,8 @@ Précisions de l'implémentation des actions (#10) :
   liste intégrée, sauf *Brace*. En manuel, une seule annonce. `request.data` : `{ item, targets, only? }`.
 - Un effet sans état compté en tours (le −5 de « Se relever ») n'est posé qu'en rencontre, et finit aussi avec elle.
 - La fiche grise ce que `usable` refuse. Un `requires` non rempli refuse aussi l'usage ; une action qu'un état interdit
-  (Unconscious) est grisée, mais le clic garde le comportement du système.
+  (Unconscious) est grisée, mais le clic garde le comportement du système, sauf au réglage du monde « Refuser les actions
+  interdites par un état » (`refuseForbidden`, coupé par défaut, #12) : l'usage est alors refusé avec un avertissement.
 - « Soigner » : le rang de Médecine est exigé (`requires`) et le jet est celui du système ; la difficulté, le soin et le
   désavantage sur soi restent au module de cartes.
 - `life.return` est proposée (`due`, même en auto) à l'usage de *Resuscitation*, ou de *Field Medicine* avec ce talent,

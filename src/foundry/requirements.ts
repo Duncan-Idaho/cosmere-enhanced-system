@@ -1,11 +1,31 @@
 // Ce qu'il faut pour utiliser une action (`requires`, docs/api.md, § 7) : sinon l'usage est refusé, avec un
 // avertissement, et `usable` dit la même chose sans utiliser l'action.
 import type { ActionRule, UsableAnswer } from '../api/types';
+import { MODULE_ID } from '../constants';
 import { unmetRequirement } from '../rules/action-use';
 import { catalogApi } from './catalog';
 import { config, hooks, translate } from './environment';
 import { summarize } from './read';
 import type { ActorDocument, ItemDocument } from './types';
+import { usable } from './usable';
+
+/** Le réglage qui refuse aussi ce qu'un état interdit (Unconscious) ; coupé, seul `requires` refuse. */
+const REFUSE_FORBIDDEN = 'refuseForbidden';
+
+declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
+  interface SettingConfig {
+    'cosmere-enhanced-system.refuseForbidden': boolean;
+  }
+}
+
+/** La phrase qui refuse, au réglage, une action qu'un état interdit, ou `null`. */
+function forbidden(actor: ActorDocument, item: ItemDocument): string | null {
+  if (!game.settings!.get(MODULE_ID, REFUSE_FORBIDDEN)) return null;
+  const { allowed, by } = usable(actor, item);
+  return allowed
+    ? null
+    : translate('CES.Requires.forbidden', { name: actor.name, reason: by!.label });
+}
 
 export const statusName = (id: string) =>
   translate([...config().statusEffects].find((status) => status.id === id)?.name ?? id);
@@ -44,11 +64,19 @@ export function usableByRequirements(actor: ActorDocument, item: ItemDocument): 
 }
 
 export function registerRequirements(): void {
+  game.settings!.register(MODULE_ID, REFUSE_FORBIDDEN, {
+    name: 'CES.RefuseForbidden.Name',
+    hint: 'CES.RefuseForbidden.Hint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: false,
+  });
   hooks().on('cosmere-rpg.preUseItem', ((
     item: ItemDocument & { actor?: ActorDocument | null },
     { actor = item.actor }: { actor?: ActorDocument | null } = {},
   ) => {
-    const label = actor && refusal(actor, item);
+    const label = actor && (refusal(actor, item) ?? forbidden(actor, item));
     if (!label) return true;
     ui.notifications!.warn(label);
     return false;
