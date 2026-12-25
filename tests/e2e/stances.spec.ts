@@ -1,5 +1,5 @@
 // Règles `braced.end`, `stance.combatEnd` et `action.use` (posture) : en manuel elles sont annoncées et rien ne change ;
-// en auto le MJ actif agit. Aucune carte de chat du module. Les objets sont fictifs ; seuls leurs identifiants sont ceux
+// en auto agit l'auteur du geste, ou le MJ actif à la fin d'une rencontre. Aucune carte de chat du module. Les objets sont fictifs ; seuls leurs identifiants sont ceux
 // du système.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -64,7 +64,7 @@ const read = (page: Page) =>
     };
   }, names);
 
-/** Les annonces de règle chez le MJ actif. */
+/** Les annonces de règle dans cette page : chez l'auteur d'un geste, chez le MJ pour la fin d'une rencontre. */
 const listen = (page: Page) =>
   page.evaluate((id) => {
     const g = globalThis as any;
@@ -77,12 +77,14 @@ const listen = (page: Page) =>
 const announced = (page: Page): Promise<string[]> =>
   page.evaluate(() => (globalThis as any).__rules.splice(0));
 
-test.afterEach(async ({ gm }) => {
-  await gm.page.evaluate((id) => {
-    const g = globalThis as any;
-    if (g.__ruleHook) Hooks.off(`${id}.rule`, g.__ruleHook);
-    delete g.__ruleHook;
-  }, MODULE_ID);
+test.afterEach(async ({ gm, player }) => {
+  for (const { page } of [gm, player]) {
+    await page.evaluate((id) => {
+      const g = globalThis as any;
+      if (g.__ruleHook) Hooks.off(`${id}.rule`, g.__ruleHook);
+      delete g.__ruleHook;
+    }, MODULE_ID);
+  }
 });
 
 /** Un joueur ne déplace pas son jeton dans un jeu en pause. */
@@ -141,17 +143,19 @@ test('en manuel, rien ne change : les règles sont seulement annoncées', async 
   await unpause(gm.page);
   await setRules(gm.page, 'manual');
   const items = await equip(gm.page);
-  await listen(gm.page);
+  for (const page of pages) await listen(page);
   await brace(gm.page);
 
   await useFromSheet(player.page, items.action);
   await settled(...pages);
   expect(await read(gm.page)).toEqual({ braced: true, stance: null });
-  expect(await announced(gm.page)).toEqual(['due action.use']);
+  expect(await announced(gm.page)).toEqual([]);
+  expect(await announced(player.page)).toEqual(['due action.use']);
 
   await step(player.page);
   await settled(...pages);
-  expect(await announced(gm.page)).toEqual(['due braced.end']);
+  expect(await announced(gm.page)).toEqual([]);
+  expect(await announced(player.page)).toEqual(['due braced.end']);
 
   await startCombat(gm.page);
   await setStance(gm.page);
@@ -168,12 +172,13 @@ test('en auto, la posture se prend à l’usage, et finit avec la rencontre', as
   const pages = [gm.page, player.page];
   await setRules(gm.page, 'auto');
   const items = await equip(gm.page);
-  await listen(gm.page);
+  for (const page of pages) await listen(page);
 
   await useFromSheet(player.page, items.action);
   await expect.poll(async () => (await read(player.page)).stance).toBe('flamestance');
   await settled(...pages);
-  expect(await announced(gm.page)).toEqual(['done action.use']);
+  expect(await announced(gm.page)).toEqual([]);
+  expect(await announced(player.page)).toEqual(['done action.use']);
 
   await startCombat(gm.page);
   await endCombat(gm.page);
@@ -190,25 +195,27 @@ test('en auto, Braced finit au déplacement, à l’attaque et avec la rencontre
   await unpause(gm.page);
   await setRules(gm.page, 'auto');
   const items = await equip(gm.page);
-  await listen(gm.page);
-  const ends = async (gesture: () => Promise<unknown>) => {
+  for (const page of pages) await listen(page);
+  const ends = async (by: Page, gesture: () => Promise<unknown>) => {
     await brace(gm.page);
     await expect.poll(async () => (await read(player.page)).braced).toBe(true);
     await gesture();
     await expect.poll(async () => (await read(player.page)).braced).toBe(false);
     await settled(...pages);
-    expect(await announced(gm.page)).toEqual(['done braced.end']);
+    for (const page of pages) {
+      expect(await announced(page)).toEqual(page === by ? ['done braced.end'] : []);
+    }
   };
 
   const messages = () => gm.page.evaluate(() => game.messages.size as number);
   const before = await messages();
-  await ends(() => step(player.page));
+  await ends(player.page, () => step(player.page));
   expect(await messages()).toBe(before);
   await startCombat(gm.page);
-  await ends(() => endCombat(gm.page));
+  await ends(gm.page, () => endCombat(gm.page));
   expect(await messages()).toBe(before);
   // L'attaque produit la carte du système, et rien d'autre.
-  await ends(() => useFromSheet(player.page, items.strike));
+  await ends(player.page, () => useFromSheet(player.page, items.strike));
 });
 
 test('en auto, à la fin d’une rencontre lancée, les travaux et l’annonce voient Braced et la posture finis', async ({

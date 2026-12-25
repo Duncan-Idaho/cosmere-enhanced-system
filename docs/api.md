@@ -508,7 +508,7 @@ Précisions de l'implémentation (#6) :
 Réglage du monde `automation` : `{ default: 'manual' | 'auto', rules: { [règle]: 'manual' | 'auto' } }`. Par défaut tout
 est en manuel : le module activé seul ne change rien au jeu.
 
-Annonce `cosmere-enhanced-system.rule`, chez le MJ actif :
+Annonce `cosmere-enhanced-system.rule`, chez un seul client, celui qui joue la règle :
 
 ```ts
 Hooks.on('cosmere-enhanced-system.rule', (event) => {
@@ -528,15 +528,17 @@ Hooks.on('cosmere-enhanced-system.rule', (event) => {
 
 Précisions de l'implémentation (#6) :
 
-- `injury.state` suit le geste de qui clique (décision de l'humain du 2026-12-25) : en auto, ou par `rules.run`, elle se
-  joue chez ce client quand il a des droits sur le personnage, qui écrit et lance le dé, même sans MJ actif. L'annonce
-  reste chez le MJ actif. Sans ces droits, elle est transmise comme les autres.
-- `rules.run` joue la règle chez le MJ actif, quel que soit son mode ; appelé ailleurs, il lui est transmis. Une règle qui n'a plus lieu d'être (l'état est déjà parti) n'annonce rien et rend `null`.
-- **Sans MJ actif** (#39), une règle se joue chez qui fait le geste, s'il a des droits sur le personnage : usage d'une action,
-  déplacement du jeton, `rules.run`. Un seul client écrit, même quand plusieurs joueurs possèdent le personnage. Sans ces
-  droits : rien, et `rules.run` rend `null`. Une action n'agit alors que sur les cibles que ce joueur possède ; les autres
-  sont laissées. Restent au MJ actif : les étapes de tour (§ 5), les suites d'un repos, la santé à 0 et la vision de
-  Disoriented. L'annonce `rule` n'est faite chez personne ; `rules.run` rend l'événement à qui l'appelle.
+- **Où une règle se joue** (décisions de l'humain du 2026-12-25, #39) : elle s'écrit et s'annonce chez un seul client, même
+  quand plusieurs joueurs possèdent le personnage.
+  - **Un geste** (action, attaque, déplacement du jeton, repos, changement de la santé, carte de blessure) : chez qui le fait,
+    s'il a des droits sur le personnage et sur ceux que la règle écrirait. Sinon, chez le MJ actif.
+  - **Ce qui n'est pas un geste** (étapes de tour du § 5, vision de Disoriented) : chez le MJ actif.
+  - **`rules.run`**, quel que soit le mode : chez le MJ actif, qui peut mettre à jour la carte d'où vient le clic, sauf
+    `injury.state`, jouée chez qui clique et lance le dé. Une règle qui n'a plus lieu d'être (l'état est déjà parti)
+    n'annonce rien et rend `null`.
+  - **Sans MJ actif** : tout geste et `rules.run` se jouent chez ce client, s'il a des droits sur le personnage ; sinon rien,
+    et `rules.run` rend `null`. Une action laisse alors les cibles que ce joueur ne possède pas.
+  - Une écoute de `rule` ne doit donc pas supposer qu'elle est chez un MJ.
 - Une règle en auto qui ne peut pas agir seule (Afflicted sans montant lisible) est annoncée `due`, avec `mode: 'auto'`.
 - Les règles d'un même personnage passent l'une après l'autre.
 - Un réglage du monde à choix accompagne une règle quand « manuel ou auto » ne suffit pas, sous elle dans la fenêtre
@@ -678,7 +680,7 @@ Précisions de l'implémentation des actions (#10) :
 Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
 n'est pas déclaré comme condition complète du système (l'immunité n'y servirait à rien). Son effet porte lui-même
 « désavantage à qui l'attaque ». Ses fins restent celles d'aujourd'hui : déplacement, attaque, fin de la rencontre (règle `braced.end`). En V13 comme en
-V14, le déplacement d'un jeton est vu par le MJ actif (sans lui, par qui l'a déplacé) et l'attaque par qui utilise l'action.
+V14, le déplacement d'un jeton est suivi par qui l'a déplacé et l'attaque par qui utilise l'action.
 
 ### Postures : fin et prise
 
@@ -766,4 +768,5 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
     déplacement, à l'attaque et à la fin de la rencontre (§ 7).
 12. Le détail des § 3 et § 7, et l'ensemble : « 1. Oui 2. Ok 3. Go ».
 
-À voir au cas par cas, avec la liste précise des règles : les annonces de règle chez le MJ actif seulement (§ 6).
+13. Un geste se joue et s'annonce chez qui le fait, avec ou sans MJ ; le MJ actif garde le reste (2026-12-25, issue #39,
+    § 6).

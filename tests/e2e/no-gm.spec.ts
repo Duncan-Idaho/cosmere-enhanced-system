@@ -42,28 +42,42 @@ async function withoutGM(
     await attendrePret(gm.page);
     await gm.page.waitForFunction(() => canvas.ready === true);
     await expect.poll(() => activeGM(player.page)).toBe(WORLD.gm);
-    await player.page.evaluate((id) => {
-      const g = globalThis as any;
-      Hooks.off(`${id}.stateChange`, g.__noGM);
-      delete g.__noGM;
-    }, MODULE_ID);
+    await unlisten(player.page);
   }
 }
 
-/** Relève les changements d'état vus dans cette page : une seconde écriture y serait. */
+/** Relève les changements d'état vus dans cette page (une seconde écriture y serait) et ses annonces de règle. */
 const listen = (page: Page) =>
   page.evaluate((id) => {
     const g = globalThis as any;
     g.__changes = [];
-    g.__noGM = Hooks.on(`${id}.stateChange`, (change: any) =>
+    g.__rules = [];
+    const state = Hooks.on(`${id}.stateChange`, (change: any) =>
       g.__changes.push(
         `${change.change} ${change.status} ${change.reason.rule} ${game.users.get(change.user).name}`,
       ),
     );
+    const rule = Hooks.on(`${id}.rule`, (event: any) =>
+      g.__rules.push(`${event.phase} ${event.rule}`),
+    );
+    g.__noGM = [
+      ['stateChange', state],
+      ['rule', rule],
+    ];
+  }, MODULE_ID);
+
+const unlisten = (page: Page) =>
+  page.evaluate((id) => {
+    const g = globalThis as any;
+    for (const [name, hook] of g.__noGM ?? []) Hooks.off(`${id}.${name}`, hook);
+    delete g.__noGM;
   }, MODULE_ID);
 
 const changes = (page: Page): Promise<string[]> =>
   page.evaluate(() => (globalThis as any).__changes.splice(0));
+
+const rules = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (globalThis as any).__rules.splice(0));
 
 const read = (page: Page, name: string = WORLD.character) =>
   page.evaluate(
@@ -169,6 +183,127 @@ test('sans MJ, le joueur pose Braced, le perd à l’attaque et au déplacement,
     }
     await use(player.page, items.stance);
     await expect.poll(async () => (await read(second)).stance).toBe('flamestance');
+    await settled(...pages);
+    // L'annonce n'est faite que chez qui joue la règle.
+    expect(await rules(player.page)).toEqual([
+      'done action.use',
+      'done braced.end',
+      'done action.use',
+      'done braced.end',
+      'done action.use',
+    ]);
+    expect(await rules(second)).toEqual([]);
+  });
+});
+
+test('sans MJ, en manuel : la règle est annoncée chez le joueur, qui la déclenche', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  const uuid = await gm.page.evaluate(async (name) => {
+    const [brace] = await game.actors
+      .getName(name)
+      .createEmbeddedDocuments('Item', [
+        { name: 'Brace', type: 'action', system: { id: 'brace' } },
+      ]);
+    return brace.uuid as string;
+  }, WORLD.character);
+  await withoutGM({ browser, gm, player }, async (second) => {
+    await player.page.evaluate((id) => {
+      const g = globalThis as any;
+      Hooks.once(`${id}.rule`, (event: any) => (g.__request = event.request));
+    }, MODULE_ID);
+    await use(player.page, uuid);
+    await settled(player.page, second);
+    expect(await rules(player.page)).toEqual(['due action.use']);
+    expect(await rules(second)).toEqual([]);
+    expect((await read(second)).states).toEqual([]);
+    // Le bouton d'une carte.
+    await player.page.evaluate(
+      (id) => game.modules.get(id).api.rules.run((globalThis as any).__request),
+      MODULE_ID,
+    );
+    await expect.poll(async () => (await read(second)).states).toEqual(['braced']);
+  });
+});
+
+/** Le repos long, par le bouton de la fiche puis son dialogue. */
+async function longRest(page: Page) {
+  const id = await page.evaluate(async (name) => {
+    const { sheet } = game.actors.getName(name);
+    await sheet.render(true);
+    return sheet.id as string;
+  }, WORLD.character);
+  await page.locator(`[id="${id}"] [data-action="long-rest"]`).click();
+  const dialog = page.locator('.application.dialog-v2, dialog.application').last();
+  await dialog.locator('[data-action="continue"]').click();
+  await expect(dialog).toHaveCount(0);
+  await page.evaluate((name) => game.actors.getName(name).sheet.close(), WORLD.character);
+}
+
+test('sans MJ, repos long et santé à 0 du personnage du joueur : une seule écriture', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  const setHealth = (page: Page, value: number) =>
+    page.evaluate(
+      ({ character, value }) =>
+        game.actors.getName(character).update({ 'system.resources.hea.value': value }),
+      { ...WORLD, value },
+    );
+  await setHealth(gm.page, 5);
+  await automate(gm.page);
+  await gm.page.evaluate(async ({ id, character }) => {
+    const { states } = game.modules.get(id).api;
+    const actor = game.actors.getName(character);
+    await states.apply(actor, 'exhausted', { levels: 2 });
+    await states.apply(actor, 'empowered');
+    await states.apply(actor, 'focused', { duration: { expiry: `${id}.rest` } });
+  }, names);
+
+  await withoutGM({ browser, gm, player }, async (second) => {
+    const pages = [player.page, second];
+    const by = (list: string[]) => list.map((line) => `${line} ${WORLD.player}`);
+
+    await longRest(player.page);
+    await expect.poll(async () => (await read(second)).states).toEqual(['exhausted']);
+    await settled(...pages);
+    for (const page of pages) {
+      const seen = await changes(page);
+      expect(seen.slice(0, 2)).toEqual(
+        by(['level exhausted exhausted.longRest', 'removed empowered empowered.rest']),
+      );
+      // La fin de Focused : supprimé en V13, expiré en V14.
+      expect(seen).toHaveLength(3);
+      expect(seen[2]).toContain('focused duration');
+    }
+
+    await setHealth(player.page, 0);
+    await expect
+      .poll(async () => (await read(second)).states)
+      .toEqual(['exhausted', 'prone', 'unconscious']);
+    await settled(...pages);
+    await setHealth(player.page, 3);
+    await expect.poll(async () => (await read(second)).states).toEqual(['exhausted', 'prone']);
+    await settled(...pages);
+    for (const page of pages) {
+      expect(await changes(page)).toEqual(
+        by([
+          'applied unconscious health.zero',
+          'applied prone health.zero',
+          'removed unconscious health.recover',
+        ]),
+      );
+    }
+    expect(await rules(player.page)).toEqual([
+      'done exhausted.longRest',
+      'done empowered.rest',
+      'done health.zero',
+      'done health.recover',
+    ]);
+    expect(await rules(second)).toEqual([]);
   });
 });
 
@@ -281,4 +416,60 @@ test('sans MJ, une action agit sur les personnages du joueur, et laisse les autr
       ),
     ).toBeNull();
   });
+});
+
+test('avec un MJ, une action qui vise le personnage d’un autre passe par lui, et n’est annoncée que là', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page);
+  const uuid = await gm.page.evaluate(async ({ id, character }) => {
+    const [item] = await game.actors
+      .getName(character)
+      .createEmbeddedDocuments('Item', [
+        { name: 'Cri d’essai', type: 'action', system: { id: 'cri-essai' } },
+      ]);
+    await item.createEmbeddedDocuments(
+      'ActiveEffect',
+      [
+        {
+          _id: foundry.utils.randomID(),
+          name: 'Ralenti',
+          statuses: ['slowed'],
+          transfer: false,
+          flags: { [id]: { apply: { target: 'targets', on: 'use' } } },
+        },
+      ],
+      { keepId: true },
+    );
+    return item.uuid as string;
+  }, names);
+  const pages = [gm.page, player.page];
+  await settled(...pages);
+  for (const page of pages) await listen(page);
+  try {
+    const aim = (name: string) =>
+      player.page.evaluate(
+        (name) =>
+          canvas.tokens.placeables
+            .find((token: any) => token.name === name)
+            .setTarget(true, { releaseOthers: true }),
+        name,
+      );
+    for (const [name, writer] of [
+      [WORLD.adversary, gm.page],
+      [WORLD.ally, player.page],
+    ] as const) {
+      await aim(name);
+      await use(player.page, uuid);
+      await expect.poll(async () => (await read(gm.page, name)).states).toEqual(['slowed']);
+      await settled(player.page, gm.page);
+      for (const page of pages) {
+        expect(await rules(page)).toEqual(page === writer ? ['done action.use'] : []);
+        expect(await changes(page)).toHaveLength(1);
+      }
+    }
+  } finally {
+    for (const page of pages) await unlisten(page);
+  }
 });

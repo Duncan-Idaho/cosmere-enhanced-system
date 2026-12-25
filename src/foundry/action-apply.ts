@@ -1,6 +1,6 @@
 // Le traitement général de `action.use` (docs/api.md, § 7) : les états retirés et les effets posés, d'après ce que rend
-// `catalog.find`. La demande est faite chez qui utilise l'action ; elle est jouée chez le MJ actif, ou
-// sans lui chez qui utilise l'action, sur les seuls personnages où il a des droits.
+// `catalog.find`. Jouée chez qui utilise l'action, ou chez le MJ actif s'il faut écrire sur un personnage que ce joueur
+// ne possède pas ; sans MJ actif, ces personnages-là sont laissés.
 import type {
   ActionRule,
   EffectTemplate,
@@ -268,6 +268,19 @@ function recipientsOf(where: 'self' | 'targets', actor: ActorDocument, targets: 
       return [];
     }
   });
+}
+
+/** Les personnages visés, si ce que la demande retient de l'action agit sur eux. */
+export function reachOf({ item: uuid, targets = [], only }: ApplyData): string[] {
+  const item = resolve(uuid) as unknown as ItemDocument | null;
+  const rule = item && (catalogApi.find(item as never) as Rule | null);
+  if (!item || !rule) return [];
+  const parts = partsOf(rule, item);
+  const { applies, removes } = only ? parts[only] : union(parts);
+  const aims =
+    applies.some((index) => rule.applies![index]!.target === 'targets') ||
+    removes.some((index) => rule.removes![index]!.from === 'targets');
+  return aims ? targets : [];
 }
 
 /** Fait ce que dit la demande ; `null` : plus rien n'est à faire. */

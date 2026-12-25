@@ -3,20 +3,12 @@ import type { RuleRequest, StateChange } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { endsEmpowered, restedExhausted, type RestType } from '../rules/recovery';
 import { choice } from '../settings/choices';
-import { actorOf, config, hooks, logError, translate } from './environment';
+import { actorOf, hooks, logError, translate } from './environment';
 import { expire } from './expiry';
 import { summarize } from './read';
 import { registerRule, trigger } from './rules';
 import type { ActorDocument } from './types';
 import { write } from './write';
-
-const QUERY = `${MODULE_ID}.rest`;
-
-/** Un repos, tel qu'il voyage vers le MJ actif. */
-interface Rest {
-  actor: string;
-  rest: RestType;
-}
 
 const exhausted = (actor: string) =>
   restedExhausted(summarize(actorOf(actor), 'exhausted').instances);
@@ -66,18 +58,10 @@ export function registerRest(): void {
     },
   });
 
-  config().queries[QUERY] = ({ actor, rest }: Rest) => afterRest(actorOf(actor), rest);
   // Annoncé par le système chez le seul client qui repose le personnage, une fois le dialogue confirmé : la suite est
-  // au MJ actif. Sans lui, rien.
+  // à lui.
   hooks().on('cosmere-rpg.rest', (actor: ActorDocument, rest: RestType) => {
-    const gm = game.users!.activeGM as unknown as {
-      isSelf: boolean;
-      query(name: string, data: Rest, options: object): Promise<unknown>;
-    } | null;
-    const done = gm?.isSelf
-      ? afterRest(actor, rest)
-      : gm?.query(QUERY, { actor: actor.uuid, rest }, { timeout: 60_000 });
-    done?.catch((error: unknown) => logError(`rest of ${actor.name}`, error));
+    afterRest(actor, rest).catch((error: unknown) => logError(`rest of ${actor.name}`, error));
   });
 }
 

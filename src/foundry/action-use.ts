@@ -6,7 +6,7 @@ import { talentStance, takesStance } from '../rules/stance-use';
 import { automation } from '../settings/settings';
 import { choice } from '../settings/choices';
 import { STANCE_MODALITY } from '../stances/definitions';
-import { planApply, playApply } from './action-apply';
+import { type ApplyData, planApply, playApply, reachOf } from './action-apply';
 import { actorOf, hooks, logError, translate } from './environment';
 import { propose, registerRule, trigger } from './rules';
 import type { ActorDocument, ItemDocument } from './types';
@@ -68,7 +68,10 @@ const gather = (plans: (Plan | null)[], side: keyof Plan) => {
 };
 
 export function registerActionUse(): void {
-  registerRule('action.use', { play });
+  registerRule('action.use', {
+    reach: ({ data }) => reachOf(data as unknown as ApplyData),
+    play,
+  });
   hooks().on(
     'cosmere-rpg.useItem',
     (used: ItemDocument & { actor?: ActorDocument | null; uuid: string }) => {

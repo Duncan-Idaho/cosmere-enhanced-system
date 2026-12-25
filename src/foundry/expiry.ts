@@ -30,7 +30,7 @@ function reached(effect: EffectDocument): boolean {
 
 /**
  * Fait finir, sur ces personnages, les effets dont la durée nomme cet événement. L'effet d'un objet n'est jamais
- * touché. À appeler chez un seul client, qui a le droit d'écrire (le MJ actif). Rend les changements d'état annoncés.
+ * touché. À appeler chez un seul client, qui a le droit d'écrire. Rend les changements d'état annoncés.
  */
 export async function expire(
   actors: Iterable<ActorDocument>,

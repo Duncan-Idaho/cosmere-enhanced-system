@@ -8,13 +8,17 @@ const request = (actor = 'Actor.a', data: Record<string, unknown> = {}): RuleReq
   data,
 });
 
-function setup(mode: RuleMode, gm: ReturnType<RuleEnvironment['activeGM']> = 'self', owns = true) {
+function setup(
+  mode: RuleMode,
+  gm: ReturnType<RuleEnvironment['activeGM']> = 'self',
+  owns: boolean | string[] = true,
+) {
   const announced: RuleEvent[] = [];
   const forwarded: RuleCall[] = [];
   const errors: unknown[] = [];
   const engine = createEngine({
     activeGM: () => gm,
-    owns: () => owns,
+    owns: (actor) => (typeof owns === 'boolean' ? owns : owns.includes(actor)),
     forward: async (call) => {
       forwarded.push(call);
       return null;
@@ -53,11 +57,12 @@ describe('moteur de règles', () => {
       expect(announced).toEqual([]);
     });
 
-    it('en manuel, reste annoncée chez le MJ actif', async () => {
-      const { engine, forwarded } = setup('manual', 'other');
+    it('en manuel, est annoncée chez lui', async () => {
+      const { engine, announced, forwarded } = setup('manual', 'other');
       engine.register('surprised.turnEnd', clicked);
-      await engine.trigger(request(), 'à faire');
-      expect(forwarded.map(({ type }) => type)).toEqual(['trigger']);
+      expect(await engine.trigger(request(), 'x')).toMatchObject({ phase: 'due' });
+      expect(announced).toHaveLength(1);
+      expect(forwarded).toEqual([]);
     });
   });
 
@@ -108,7 +113,7 @@ describe('moteur de règles', () => {
   });
 
   it('transmet au MJ actif, et ne fait rien sans lui ni droits sur le personnage', async () => {
-    const other = setup('auto', 'other');
+    const other = setup('auto', 'other', false);
     other.engine.register('surprised.turnEnd', { play: async () => ({ label: 'fait' }) });
     await other.engine.trigger(request(), 'à faire');
     await other.engine.run(request());
@@ -120,6 +125,37 @@ describe('moteur de règles', () => {
     expect(await none.engine.trigger(request(), 'à faire')).toBeNull();
     expect(await none.engine.run(request())).toBeNull();
     expect(none.forwarded).toEqual([]);
+  });
+
+  it('un geste se joue et s’annonce chez son auteur, même avec un MJ ; `run` va au MJ', async () => {
+    const { engine, announced, forwarded } = setup('auto', 'other');
+    engine.register('surprised.turnEnd', { play: async () => ({ label: 'fait' }) });
+    expect(await engine.trigger(request(), 'x')).toMatchObject({ phase: 'done' });
+    expect(await engine.propose(request(), 'x')).toMatchObject({ phase: 'due' });
+    expect(announced).toHaveLength(2);
+    expect(forwarded).toEqual([]);
+    await engine.run(request());
+    expect(forwarded.map(({ type }) => type)).toEqual(['run']);
+  });
+
+  it('va au MJ quand la règle écrirait sur un personnage sans droits ; l’annoncer reste ici', async () => {
+    const rule = {
+      reach: ({ data }: RuleRequest) => data.targets as string[],
+      play: async () => ({ label: 'fait' }),
+    };
+    const aim = (target: string) => request('Actor.a', { targets: [target] });
+    const { engine, forwarded } = setup('auto', 'other', ['Actor.a', 'Actor.b']);
+    engine.register('surprised.turnEnd', rule);
+    expect(await engine.trigger(aim('Actor.b'), 'x')).toMatchObject({ phase: 'done' });
+    expect(await engine.propose(aim('Actor.c'), 'x')).toMatchObject({ phase: 'due' });
+    expect(forwarded).toEqual([]);
+    await engine.trigger(aim('Actor.c'), 'x');
+    expect(forwarded).toHaveLength(1);
+
+    // Sans MJ, la règle fait ce qu'elle peut.
+    const alone = setup('auto', 'none', ['Actor.a']);
+    alone.engine.register('surprised.turnEnd', rule);
+    expect(await alone.engine.trigger(aim('Actor.c'), 'x')).toMatchObject({ phase: 'done' });
   });
 
   it('sans MJ actif, joue la règle chez qui a des droits sur le personnage', async () => {
