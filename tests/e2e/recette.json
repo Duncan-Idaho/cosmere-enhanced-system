@@ -3,27 +3,27 @@
   "issue": "https://github.com/Duncan-Idaho/cosmere-enhanced-system/issues/12",
   "version": "98b797b",
   "changements": "Le module seul, avant la release 1.0.0. Ce qui n'a pas été essayé en jeu : la reprise des données avec les vrais modules d'origine (tests unitaires seulement pour les cartes et les sphères). Sauvegarder le monde avant de l'installer. « Soigner » ne rend pas de santé sans module de cartes : le MJ juge le test.",
-  "enPlace": "Scène « Recette » : « Héros » (joueur) avec les trois actions du module, et « Adversaire » loin de lui. Tout est en auto.",
+  "enPlace": "Scène « Recette » : « Héros » (joueur) avec les trois actions du module, et « Adversaire » à 30 pieds. Tout est en auto. Ouvrir le MJ dans une fenêtre et le joueur dans une fenêtre privée, les deux en même temps. L'interface de Foundry est en anglais.",
   "points": [
     {
-      "geste": "Chez le joueur, ouvrir la fiche de « Héros », onglet des actions, et survoler « Se relever » (Stand Up)",
-      "attendu": "L'action est grisée, et l'infobulle dit pourquoi (il n'est pas Prone)"
+      "geste": "Chez le joueur, ouvrir la fiche de « Héros », onglet des actions (icône ▶▶▶ à droite), puis survoler le petit ▶ de la ligne « Stand Up »",
+      "attendu": "La ligne « Stand Up » est estompée, à la différence d'« Action d'essai » ; une bulle dit pourquoi (il n'est pas Prone)"
     },
     {
-      "geste": "Chez le MJ, poser Prone sur « Héros » par la palette du jeton, puis regarder la fiche chez le joueur",
-      "attendu": "« Se relever » n'est plus grisée ; la vitesse est divisée par deux et signalée comme modifiée, l'infobulle dit ce qui joue"
+      "geste": "Chez le MJ, clic droit sur le jeton de « Héros », icône des états, poser Prone ; puis regarder la fiche chez le joueur et survoler la vitesse (MOVE)",
+      "attendu": "« Stand Up » n'est plus estompée ; la vitesse passe de 25 à 13, en bleu avec un petit éclair, et la bulle dit ce qui joue"
     },
     {
-      "geste": "Ouvrir la fenêtre de vitesse de la fiche",
-      "attendu": "Elle part de la vitesse sans les états"
+      "geste": "Chez le joueur, cliquer la petite roue dentée à côté de MOVE, puis fermer la fenêtre sans rien changer",
+      "attendu": "La fenêtre affiche 25, la vitesse sans les états, et non 13"
     },
     {
       "geste": "Chez le joueur, cliquer « Se relever »",
       "attendu": "La carte d'action du système part au chat, Prone est retiré"
     },
     {
-      "geste": "Par la palette du jeton, cliquer Afflicted : ajouter deux montants (par exemple 1d4 vital et 2 energy), puis en retirer un",
-      "attendu": "La fenêtre demande la valeur, les cumule et laisse retirer celui qu'on coche"
+      "geste": "Chez le MJ, clic droit sur le jeton, icône des états, cliquer Afflicted : saisir 1d4 vital et ajouter ; recommencer avec 2 energy ; recliquer, cocher une ligne et retirer",
+      "attendu": "Chaque clic sur Afflicted ouvre une fenêtre qui demande la valeur, les cumule et laisse retirer la ligne cochée"
     },
     {
       "geste": "Chez le MJ, poser Disoriented sur « Héros » et regarder la scène chez le joueur",

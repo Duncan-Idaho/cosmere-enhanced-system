@@ -27,6 +27,8 @@ await recette(undefined, {
         },
       });
       await player.update({ character: hero.id });
+      // Un personnage neuf est à 0 de santé et de focus.
+      await hero.update({ 'system.resources.hea.value': 12, 'system.resources.foc.value': 4 });
       const documents = await game.packs.get(`${id}.actions`).getDocuments();
       await hero.createEmbeddedDocuments('Item', [
         ...documents.map((document) => document.toObject()),
@@ -41,12 +43,15 @@ await recette(undefined, {
         padding: 0,
         grid: { size: 100, distance: 5, units: 'ft' },
         tokenVision: false,
+        // Sans lumière ni fond, rien ne distingue ce qu'un Disoriented voit du reste.
+        environment: { globalLight: { enabled: true } },
+        backgroundColor: '#b8b0a0',
         initial: { x: 1500, y: 800, scale: 0.6 },
       });
       await scene.activate();
       await scene.createEmbeddedDocuments('Token', [
         { name: hero.name, actorId: hero.id, actorLink: true, x: 700, y: 700 },
-        { name: enemy.name, actorId: enemy.id, actorLink: true, x: 2500, y: 700 },
+        { name: enemy.name, actorId: enemy.id, actorLink: true, x: 1300, y: 700 },
       ]);
     }, MODULE);
   },
