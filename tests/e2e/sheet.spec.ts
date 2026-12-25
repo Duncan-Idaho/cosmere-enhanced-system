@@ -232,7 +232,6 @@ test('les actions impossibles sont grisées avec leur raison, et suivent les ét
     ).toBeLessThan(1);
     await standUp.locator('[data-action="use-item"]').hover();
     await expect(sheet.page().locator('#tooltip')).toContainText('Prone');
-    await sheet.page();
   }
 
   await toggle(gm.page, 'prone');
