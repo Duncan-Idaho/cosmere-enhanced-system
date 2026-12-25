@@ -101,7 +101,16 @@ test(
       await set('afflictedDamage', false);
       await set('disorientedVision', true);
       await set('afflictedBossTurns', 'both');
-      await page.evaluate((id) => game.settings.set(id, 'formatVersion', 0), MODULE_ID);
+      // Le départ d'un monde neuf, quoi qu'un essai précédent ait laissé : la reprise s'ajoute au réglage en place.
+      await page.evaluate(async (id) => {
+        await game.settings.set(id, 'takenOver', [
+          'cosmere-advanced-cards',
+          'cosmere-advanced-encounters',
+          'cosmere-stormlight-spheres',
+        ]);
+        await game.settings.set(id, 'automation', { default: 'manual', rules: {} });
+        await game.settings.set(id, 'formatVersion', 0);
+      }, MODULE_ID);
       await reload(page);
 
       const expected = {
