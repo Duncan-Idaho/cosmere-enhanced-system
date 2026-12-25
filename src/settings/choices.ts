@@ -35,13 +35,20 @@ export const CHOICES = [
   },
   /** La prise de posture par l'action d'un talent : suivre la règle, ou un choix contraire repris de l'ancien réglage. */
   { key: 'stanceOnUse', rule: 'action.use', options: STANCE_ON_USE, default: 'rule' },
+  /** Les états du catalogue et de la liste intégrée : suivre la règle, ou seulement les annoncer. */
+  { key: 'catalogApply', rule: 'action.use', options: ['rule', 'announce'], default: 'rule' },
   /** Le repli du catalogue : chercher dans le texte d'une action les états qu'elle pose. */
   { key: 'catalogText', rule: 'action.use', options: ['off', 'on'], default: 'off' },
 ] as const satisfies readonly Choice[];
 
-export type ChoiceKey = (typeof CHOICES)[number]['key'];
+/** Des réglages à choix que la fenêtre ne montre pas : ce que le MJ a déjà répondu. */
+const HIDDEN = [{ key: 'actionsOffered', options: ['no', 'yes'], default: 'no' }] as const;
+
+const ALL = [...CHOICES, ...HIDDEN];
+
+export type ChoiceKey = (typeof ALL)[number]['key'];
 export type ChoiceValue<K extends ChoiceKey> = Extract<
-  (typeof CHOICES)[number],
+  (typeof ALL)[number],
   { key: K }
 >['options'][number];
 
@@ -53,10 +60,10 @@ const settings = () =>
     set(module: string, key: string, value: unknown): Promise<unknown>;
   };
 
-const find = (key: ChoiceKey) => CHOICES.find((choice) => choice.key === key)!;
+const find = (key: ChoiceKey) => ALL.find((choice) => choice.key === key)!;
 
 export function registerChoices(): void {
-  for (const choice of CHOICES) {
+  for (const choice of ALL) {
     settings().register(MODULE_ID, choice.key, {
       scope: 'world',
       config: false,

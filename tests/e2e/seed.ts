@@ -5,6 +5,8 @@ import { WORLD } from './world';
 
 export async function seedWorld(page: Page): Promise<void> {
   await page.evaluate(async (names) => {
+    // La proposition d'ajouter les actions du pack est faite une fois par monde : déjà répondue ici.
+    await game.settings.set('cosmere-enhanced-system', 'actionsOffered', 'yes');
     // Créé par la mise en place du kit.
     const player = game.users.getName(names.player);
     const character = await Actor.create({

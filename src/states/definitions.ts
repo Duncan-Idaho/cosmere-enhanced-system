@@ -5,6 +5,8 @@ import type { Contributions, StateDefinition, StatusId } from '../api/types';
 const WHILE_UNCONSCIOUS = [
   '966c0e8a56a346ffe9748bee55014cf20af36a0a33479761928ed6a4900f328c',
   '63d88b3f35fda11a60273b2cffebd8b791eee95a5241df2d7d5207c745981308',
+  // « Reprendre conscience », action du socle (`ces-regain-consciousness`).
+  '8fb37c1ba142be23fe4b21cf51646bba18936483cdd74299152e28bdfda5e849',
 ];
 
 interface Options extends Partial<Pick<StateDefinition, 'valued' | 'stackable' | 'duration'>> {

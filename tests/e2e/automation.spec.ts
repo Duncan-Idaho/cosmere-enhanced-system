@@ -29,7 +29,7 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   const { page } = gm;
   expect(await read(page)).toEqual({
     automation: { default: 'manual', rules: {} },
-    format: 6,
+    format: 7,
     bossTurns: 'slow',
     messages: 0,
   });
@@ -39,8 +39,8 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   await configuration.locator(menuButton).click();
 
   const form = page.locator(`#${MODULE_ID}-automation`);
-  // Le choix général, les 14 règles et les 5 réglages à choix, chacun sous sa règle.
-  await expect(form.locator('select')).toHaveCount(20);
+  // Le choix général, les 14 règles et les 6 réglages à choix, chacun sous sa règle.
+  await expect(form.locator('select')).toHaveCount(21);
   const boss = form.locator('select[name="afflictedBossTurns"]');
   await expect(
     form.locator('.form-group:has(select[name="afflicted.turnEnd"]) + .form-group select'),

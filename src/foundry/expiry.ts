@@ -49,7 +49,12 @@ export async function expire(
         (effect) =>
           effect.active &&
           expiresOn(
-            { duration: readDuration(effect), start: readStart(effect), reached: reached(effect) },
+            {
+              duration: readDuration(effect),
+              start: readStart(effect),
+              reached: reached(effect),
+              statusless: effect.statuses.size === 0,
+            },
             event,
             { combat: context.combat?.id ?? null, combatant: context.combatant ?? null, bearer },
           ),

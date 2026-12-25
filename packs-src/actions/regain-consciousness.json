@@ -1,0 +1,52 @@
+{
+  "_id": "cesRegainConscio",
+  "_key": "!items!cesRegainConscio",
+  "name": "Regain Consciousness",
+  "type": "action",
+  "img": "icons/svg/waterfall.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-regain-consciousness",
+    "type": "basic",
+    "description": {
+      "value": "<p>Come back to your senses: you are no longer Unconscious. You stay on the ground.</p>",
+      "chat": "<p>Come back to your senses: you are no longer Unconscious. You stay on the ground.</p>",
+      "short": "<p>Come back to your senses: you are no longer Unconscious. You stay on the ground.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "fre"
+      },
+      "consumption": [],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "requires": {
+          "has": ["unconscious"]
+        },
+        "removes": [
+          {
+            "status": "unconscious",
+            "from": "self"
+          }
+        ]
+      }
+    }
+  }
+}

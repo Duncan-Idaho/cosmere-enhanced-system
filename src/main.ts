@@ -15,7 +15,10 @@ import { watchVision } from './foundry/vision';
 import { registerQuery, renameWithValue } from './foundry/write';
 import { migrate } from './migration';
 import { registerChoices } from './settings/choices';
+import { registerActions, offerOnce } from './foundry/actions';
 import { registerActionUse } from './foundry/action-use';
+import { registerLifeUse } from './foundry/life-use';
+import { registerRequirements } from './foundry/requirements';
 import { registerBracedEnd } from './foundry/braced-end';
 import { registerStanceEnd } from './foundry/stance-end';
 import { registerMenu } from './settings/menu';
@@ -40,7 +43,10 @@ Hooks.once('init', () => {
   registerInjury();
   registerInjurySurprised();
   watchStates();
+  registerActions();
+  registerRequirements();
   registerActionUse();
+  registerLifeUse();
   registerBracedEnd();
   registerStanceEnd();
   hooks().on('preUpdateActiveEffect', renameWithValue);
@@ -58,5 +64,5 @@ Hooks.once('init', () => {
 
 Hooks.once('ready', () => {
   // La vision des jetons se lit après la reprise des drapeaux d'Advanced Encounters.
-  void migrate().finally(watchVision);
+  void migrate().finally(watchVision).then(offerOnce);
 });

@@ -46,3 +46,14 @@ describe('fin d’un effet sur un événement', () => {
     }
   });
 });
+
+describe('fin d’une rencontre', () => {
+  const moment = { combat: 'c' };
+
+  it('finit un effet sans état compté en tours dans cette rencontre, et lui seul', () => {
+    const penalty = { ...effect('turnStart', { combat: 'c' }), statusless: true };
+    expect(expiresOn(penalty, 'combatEnd', moment)).toBe(true);
+    expect(expiresOn(penalty, 'combatEnd', { combat: 'autre' })).toBe(false);
+    expect(expiresOn({ ...penalty, statusless: false }, 'combatEnd', moment)).toBe(false);
+  });
+});

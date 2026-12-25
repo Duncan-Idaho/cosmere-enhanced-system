@@ -190,6 +190,14 @@
           "always": "Always",
           "never": "Never"
         }
+      },
+      "catalogApply": {
+        "Name": "Conditions of known actions",
+        "Hint": "For the actions of the system, the books and other modules that the module knows. Brace and what is written on the item always follow the rule.",
+        "Options": {
+          "rule": "Follow the rule",
+          "announce": "Only announce"
+        }
       }
     },
     "Done": {
@@ -216,7 +224,34 @@
       "StanceDue": "{name}: the stance can end",
       "StanceDone": "{name}: stance ended",
       "UseDue": "{name}: an action has effects to apply",
-      "UseDone": "{name}: effects of an action applied"
+      "UseDone": "{name}: effects of an action applied",
+      "ReviveDue": "{name}: a resuscitation was attempted, return to life if it succeeded"
+    },
+    "Pack": {
+      "standUp": {
+        "Name": "Stand Up",
+        "Description": "<p>Get back on your feet: you are no longer Prone. Until the start of your next turn, you move 5 feet less.</p>"
+      },
+      "regainConsciousness": {
+        "Name": "Regain Consciousness",
+        "Description": "<p>Come back to your senses: you are no longer Unconscious. You stay on the ground.</p>"
+      },
+      "treatMedicine": {
+        "Name": "Treat (Medicine)",
+        "Description": "<p>Tend to the wounds of a conscious ally within reach with a DC 15 Medicine test, paid with 2 focus. You need at least 1 rank in Medicine. On a success, they recover health equal to your Medicine ranks. You can treat yourself, with a disadvantage, by targeting your own token.</p>"
+      }
+    },
+    "Requires": {
+      "has": "{name} must be {status}.",
+      "lacks": "{name} cannot do this while {status}.",
+      "skillRank": "{name} needs at least {min} rank in {skill}."
+    },
+    "Offer": {
+      "Title": "Add the module’s actions",
+      "Open": "Add actions",
+      "Hint": "Adds Stand Up, Regain Consciousness and Treat (Medicine) to every character and adversary that lacks them.",
+      "Content": "<p>Add Stand Up, Regain Consciousness and Treat (Medicine) to every character and adversary of this world that lacks them? You can do it later from the module’s settings.</p>",
+      "Done": "Actions added to {count} characters and adversaries."
     }
   }
 }

@@ -1,0 +1,78 @@
+{
+  "_id": "cesTreatMedicine",
+  "_key": "!items!cesTreatMedicine",
+  "name": "Treat (Medicine)",
+  "type": "action",
+  "img": "icons/magic/life/cross-explosion-burst-green.webp",
+  "folder": null,
+  "system": {
+    "id": "ces-treat-medicine",
+    "type": "basic",
+    "description": {
+      "value": "<p>Tend to the wounds of a conscious ally within reach with a DC 15 Medicine test, paid with 2 focus. You need at least 1 rank in Medicine. On a success, they recover health equal to your Medicine ranks. You can treat yourself, with a disadvantage, by targeting your own token.</p>",
+      "chat": "<p>Tend to the wounds of a conscious ally within reach with a DC 15 Medicine test, paid with 2 focus. You need at least 1 rank in Medicine. On a success, they recover health equal to your Medicine ranks. You can treat yourself, with a disadvantage, by targeting your own token.</p>",
+      "short": "<p>Tend to the wounds of a conscious ally within reach with a DC 15 Medicine test, paid with 2 focus. You need at least 1 rank in Medicine. On a success, they recover health equal to your Medicine ranks. You can treat yourself, with a disadvantage, by targeting your own token.</p>"
+    },
+    "activation": {
+      "type": "skill_test",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "flavor": "",
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "foc",
+          "value": {
+            "min": 2,
+            "max": 2,
+            "actual": 2
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    },
+    "skillTest": {
+      "skill": "med",
+      "attribute": "default",
+      "plotDie": false,
+      "modifierFormula": "",
+      "opportunity": null,
+      "complication": null
+    }
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "requires": {
+          "skillRank": {
+            "skill": "med",
+            "min": 1
+          }
+        }
+      }
+    }
+  }
+}

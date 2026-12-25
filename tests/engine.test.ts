@@ -130,3 +130,16 @@ describe('moteur de règles', () => {
     expect(await engine.trigger(request(), '')).toMatchObject({ phase: 'done' });
   });
 });
+
+describe('proposer une règle', () => {
+  it('annonce `due` même en auto, sans jouer ; `run` la joue ensuite', async () => {
+    const { engine, announced } = setup('auto');
+    const play = vi.fn(async () => ({ label: 'fait' }));
+    engine.register('surprised.turnEnd', { play });
+    const event = await engine.propose(request(), 'à faire');
+    expect(play).not.toHaveBeenCalled();
+    expect(event).toMatchObject({ phase: 'due', mode: 'auto', label: 'à faire' });
+    expect(announced).toEqual([event]);
+    expect(await engine.run(event!.request)).toMatchObject({ phase: 'done' });
+  });
+});

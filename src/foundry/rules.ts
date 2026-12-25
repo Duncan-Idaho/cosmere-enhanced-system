@@ -31,6 +31,8 @@ const engine = createEngine({
 export const registerRule = engine.register;
 /** Une règle se déclenche : `due` en manuel, jouée puis `done` en auto ; transmise au MJ actif s'il est ailleurs. */
 export const trigger = engine.trigger;
+/** Annoncée `due` quel que soit le mode. */
+export const propose = engine.propose;
 /** Résolue quand aucune règle n'est plus en cours chez ce client. */
 export const rulesSettled = engine.settled;
 

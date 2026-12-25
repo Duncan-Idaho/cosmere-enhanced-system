@@ -60,7 +60,7 @@ function result(changes: StateChange[], status?: StatusId): StateResult {
 }
 
 /** La rencontre, le round, le tour en cours et le combattant du porteur. */
-function currentStart(actor: ActorDocument): StateStart {
+export function currentStart(actor: ActorDocument): StateStart {
   const combats = [game.combat, ...game.combats!].filter((combat) => combat?.started);
   const own = (combat: Combat.Implementation) =>
     combat.combatants.find(
