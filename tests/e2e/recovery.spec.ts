@@ -140,9 +140,9 @@ for (const who of ['gm', 'player'] as const) {
         'removed empowered empowered.rest',
       ]);
     }
-    // L'annonce de règle n'est faite que chez le MJ actif, et porte de quoi remettre l'état.
-    expect(await rules(player.page)).toEqual([]);
-    const undone = await gm.page.evaluate(async (id) => {
+    // L'annonce de règle n'est faite que chez qui se repose, et porte de quoi remettre l'état.
+    expect(await rules((page === gm.page ? player : gm).page)).toEqual([]);
+    const undone = await page.evaluate(async (id) => {
       const heard = (globalThis as any).__heard.rule;
       const { states } = game.modules.get(id).api;
       const undo = heard.flatMap((event: any) => event.undo);
@@ -150,7 +150,7 @@ for (const who of ['gm', 'player'] as const) {
       return undo.length as number;
     }, MODULE_ID);
     expect(undone).toBe(2);
-    expect(await rules(gm.page)).toEqual([
+    expect(await rules(page)).toEqual([
       'done exhausted.longRest level exhausted',
       'done empowered.rest removed empowered',
     ]);
@@ -169,10 +169,11 @@ test('repos en manuel : rien ne change, la règle est annoncée puis jouée à l
   expect(await states(gm.page)).toEqual(['empowered 1', 'exhausted 2']);
   expect(await messageCount(gm.page)).toBe(0);
 
-  const requests = await gm.page.evaluate(() =>
+  const requests = await player.page.evaluate(() =>
     (globalThis as any).__heard.rule.map((event: any) => event.request),
   );
-  expect(await rules(gm.page)).toEqual(['due exhausted.longRest ', 'due empowered.rest ']);
+  expect(await rules(gm.page)).toEqual([]);
+  expect(await rules(player.page)).toEqual(['due exhausted.longRest ', 'due empowered.rest ']);
   // Le clic d'une carte, chez le joueur.
   await player.page.evaluate(
     async ({ id, requests }) => {
@@ -247,11 +248,11 @@ for (const who of ['gm', 'player'] as const) {
     await typeHealth(page, 3);
     await expect.poll(() => states(player.page)).toEqual(['prone 1']);
     await settled(page, gm.page, player.page);
-    expect(await rules(gm.page)).toEqual([
+    expect(await rules(page)).toEqual([
       'done health.zero applied unconscious, applied prone',
       'done health.recover removed unconscious',
     ]);
-    expect(await rules(player.page)).toEqual([]);
+    expect(await rules((page === gm.page ? player : gm).page)).toEqual([]);
     expect(await messageCount(gm.page)).toBe(0);
   });
 }
@@ -264,7 +265,7 @@ test('santé à 0 : un jeton non lié tombe seul ; en manuel, la chute est seule
   await settled(gm.page, player.page);
   await typeHealth(player.page, 0);
   await settled(player.page, gm.page);
-  expect(await rules(gm.page)).toEqual(['due health.zero ']);
+  expect(await rules(player.page)).toEqual(['due health.zero ']);
   expect(await states(gm.page)).toEqual([]);
 
   await automate(gm.page, 'auto');
@@ -340,7 +341,7 @@ test('blessure en auto (joueur) : complétée, avec l’état tiré, qui part av
   await expect.poll(() => states(player.page)).toEqual(['exhausted 2']);
   expect(await injuries(player.page)).toEqual([['flesh_wound', true, 'exhausted']]);
   await settled(player.page, gm.page);
-  expect(await rules(gm.page)).toEqual(['done injury.state applied exhausted']);
+  expect(await rules(player.page)).toEqual(['done injury.state applied exhausted']);
   expect(await changes(player.page)).toEqual(['applied exhausted injury.state']);
   // Deux messages : la carte de blessure du système, et le tirage de sa table, visible comme elle.
   const messages = await player.page.evaluate((id) => {
@@ -388,8 +389,8 @@ test('blessure en manuel : celle du système telle quelle, puis complétée à l
   await settled(player.page, gm.page);
   expect((await injuries(gm.page))[0]![2]).toBe('');
   expect(await messageCount(gm.page)).toBe(1);
-  const request = await gm.page.evaluate(() => (globalThis as any).__heard.rule[0].request);
-  expect(await rules(gm.page)).toEqual(['due injury.state ']);
+  const request = await player.page.evaluate(() => (globalThis as any).__heard.rule[0].request);
+  expect(await rules(player.page)).toEqual(['due injury.state ']);
 
   await forceDice(player.page, 0.65);
   const again = await player.page.evaluate(

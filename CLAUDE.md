@@ -104,10 +104,10 @@ du travail est dans les issues GitHub.
   Les changer est sa décision.
 - Même traitement quelle que soit la source : un état agit pareil, posé sur le personnage ou venu d'un objet. Seule sa
   fin dépend de la source, et le socle ne supprime jamais l'effet d'un objet.
-- Les écritures automatiques sont faites par un seul client, le MJ actif. Exception (décision de l'humain du
-  2026-12-25) : la blessure est complétée, dé compris, chez qui clique sur sa carte, comme avec le module d'origine.
-  Sans MJ actif, la règle se joue et s'annonce chez qui fait le geste, s'il a des droits sur le personnage ; un déclencheur vu de tous
-  les clients choisit ce client par `writesAfter` (`src/foundry/environment.ts`).
+- **Qui écrit** (décisions de l'humain du 2026-12-25) : un seul client, toujours. Un geste se joue et s'annonce chez qui le
+  fait, avec ou sans MJ, s'il a des droits sur les personnages à écrire (`isAuthor`, `src/foundry/environment.ts`, quand le
+  déclencheur est vu de tous) ; le MJ actif fait le reste (tours, vision, personnages sans droits). `rules.run` va au MJ
+  actif, sauf la blessure, dont le dé est à qui clique. Détail : `docs/api.md`, § 6.
 
 ## Versions visées
 

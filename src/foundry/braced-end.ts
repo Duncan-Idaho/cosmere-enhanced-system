@@ -1,6 +1,6 @@
 // Règle `braced.end` : Braced finit au déplacement, à l'attaque et à la fin de la rencontre.
 import type { Reason, RuleRequest, StateChange } from '../api/types';
-import { actorOf, hooks, translate, writesAfter } from './environment';
+import { actorOf, hooks, translate, isAuthor } from './environment';
 import { expire } from './expiry';
 import { readDuration } from './read';
 import { isAttack } from './rolls';
@@ -60,15 +60,15 @@ export function registerBracedEnd(): void {
     play,
   });
   const { on } = hooks();
-  // Le déplacement d'un jeton est vu de tous : le MJ actif écrit, ou sans lui qui a déplacé le jeton.
+  // Le déplacement d'un jeton est vu de tous : la suite est à qui l'a déplacé.
   on(
     'updateToken',
     (token: TokenDocument, changes: Record<string, unknown>, _options: object, user: string) => {
-      if (!writesAfter(user)) return;
+      if (!isAuthor(user)) return;
       if ('x' in changes || 'y' in changes || 'elevation' in changes) void end(token.actor, 'move');
     },
   );
-  // L'usage n'est annoncé que chez qui utilise l'action : la demande va au MJ actif, s'il y en a un.
+  // L'usage n'est annoncé que chez qui utilise l'action.
   on('cosmere-rpg.useItem', (item: ItemDocument & { actor?: ActorDocument | null }) => {
     if (isAttack(item)) void end(item.actor, 'attack');
   });

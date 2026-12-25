@@ -42,11 +42,7 @@ async function withoutGM(
     await attendrePret(gm.page);
     await gm.page.waitForFunction(() => canvas.ready === true);
     await expect.poll(() => activeGM(player.page)).toBe(WORLD.gm);
-    await player.page.evaluate((id) => {
-      const g = globalThis as any;
-      for (const [name, hook] of g.__noGM) Hooks.off(`${id}.${name}`, hook);
-      delete g.__noGM;
-    }, MODULE_ID);
+    await unlisten(player.page);
   }
 }
 
@@ -68,6 +64,13 @@ const listen = (page: Page) =>
       ['stateChange', state],
       ['rule', rule],
     ];
+  }, MODULE_ID);
+
+const unlisten = (page: Page) =>
+  page.evaluate((id) => {
+    const g = globalThis as any;
+    for (const [name, hook] of g.__noGM ?? []) Hooks.off(`${id}.${name}`, hook);
+    delete g.__noGM;
   }, MODULE_ID);
 
 const changes = (page: Page): Promise<string[]> =>
@@ -413,4 +416,60 @@ test('sans MJ, une action agit sur les personnages du joueur, et laisse les autr
       ),
     ).toBeNull();
   });
+});
+
+test('avec un MJ, une action qui vise le personnage d’un autre passe par lui, et n’est annoncée que là', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page);
+  const uuid = await gm.page.evaluate(async ({ id, character }) => {
+    const [item] = await game.actors
+      .getName(character)
+      .createEmbeddedDocuments('Item', [
+        { name: 'Cri d’essai', type: 'action', system: { id: 'cri-essai' } },
+      ]);
+    await item.createEmbeddedDocuments(
+      'ActiveEffect',
+      [
+        {
+          _id: foundry.utils.randomID(),
+          name: 'Ralenti',
+          statuses: ['slowed'],
+          transfer: false,
+          flags: { [id]: { apply: { target: 'targets', on: 'use' } } },
+        },
+      ],
+      { keepId: true },
+    );
+    return item.uuid as string;
+  }, names);
+  const pages = [gm.page, player.page];
+  await settled(...pages);
+  for (const page of pages) await listen(page);
+  try {
+    const aim = (name: string) =>
+      player.page.evaluate(
+        (name) =>
+          canvas.tokens.placeables
+            .find((token: any) => token.name === name)
+            .setTarget(true, { releaseOthers: true }),
+        name,
+      );
+    for (const [name, writer] of [
+      [WORLD.adversary, gm.page],
+      [WORLD.ally, player.page],
+    ] as const) {
+      await aim(name);
+      await use(player.page, uuid);
+      await expect.poll(async () => (await read(gm.page, name)).states).toEqual(['slowed']);
+      await settled(player.page, gm.page);
+      for (const page of pages) {
+        expect(await rules(page)).toEqual(page === writer ? ['done action.use'] : []);
+        expect(await changes(page)).toHaveLength(1);
+      }
+    }
+  } finally {
+    for (const page of pages) await unlisten(page);
+  }
 });

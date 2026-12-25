@@ -29,10 +29,12 @@ export interface Rule {
    */
   applies?(request: RuleRequest): boolean;
   /**
-   * La règle suit le geste de qui clique : jouée chez ce client quand il a des droits sur le personnage, avec ou sans
-   * MJ actif, et non transmise.
+   * `run` aussi se joue chez qui clique, quand il a des droits sur le personnage, au lieu d'aller au MJ actif : la règle
+   * lance un dé, qui est à lui.
    */
   byClicker?: boolean;
+  /** Les autres personnages que la règle écrirait : sans droits sur tous, elle va au MJ actif. Absent : aucun. */
+  reach?(request: RuleRequest): string[];
   /** Joue la règle ; `null` : plus rien à faire, aucune annonce. */
   play(request: RuleRequest): Promise<RuleOutcome | null>;
 }
@@ -45,7 +47,7 @@ export interface RuleEnvironment {
   /** Fait jouer la demande chez le MJ actif. */
   forward(call: RuleCall): Promise<RuleEvent | null>;
   mode(rule: RuleId): RuleMode;
-  /** L'annonce `cosmere-enhanced-system.rule`, chez le MJ actif ; sans lui, chez ce client. */
+  /** L'annonce `cosmere-enhanced-system.rule`, chez ce client : celui qui joue la règle. */
   announce(event: RuleEvent): void;
   logError(context: string, error: unknown): void;
 }
@@ -61,14 +63,17 @@ export interface RuleEngine {
   has(id: RuleId): boolean;
   /**
    * Une règle se déclenche : annoncée `due` en manuel (avec `label`, ce qui attend), jouée et annoncée `done` en auto.
-   * Chez un autre client que le MJ actif, la demande lui est transmise ; sans MJ actif, elle est jouée ici si ce client a
-   * des droits sur le personnage, sinon rien. Un déclencheur vu de tous les clients ne doit donc appeler que chez un
-   * seul (`writesAfter`). Résolue une fois la règle réglée ; une erreur est écrite en console et rend `null`.
+   * Ici, si ce client a les droits qu'il faut ; sinon la demande va au MJ actif, et sans lui rien ne se fait. À appeler
+   * chez un seul client : celui du geste (`isAuthor` quand le déclencheur est vu de tous), ou le MJ actif pour ce qui
+   * n'en est pas un. Résolue une fois la règle réglée ; une erreur est écrite en console et rend `null`.
    */
   trigger(request: RuleRequest, label: string): Promise<RuleEvent | null>;
   /** Annonce `due` quel que soit le mode : ce que le socle ne peut ou ne doit pas faire seul. */
   propose(request: RuleRequest, label: string): Promise<RuleEvent | null>;
-  /** Joue une règle quel que soit son mode : le geste « à la main ». Chez le MJ actif, comme `trigger`. */
+  /**
+   * Joue une règle quel que soit son mode : le geste « à la main ». Chez le MJ actif (sauf `byClicker`), qui peut
+   * mettre à jour la carte d'où vient le clic ; sans lui, ici, avec des droits sur le personnage.
+   */
   run(request: RuleRequest): Promise<RuleEvent | null>;
   /** Chez le MJ actif : la demande reçue d'un autre client. */
   receive(call: RuleCall): Promise<RuleEvent | null>;
@@ -136,21 +141,23 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
     });
   }
 
-  /** Ce qui s'écrit se fait ici ; une règle en attente (`due`) s'annonce toujours chez le MJ actif. */
-  function here({ type, request }: RuleCall): boolean {
-    if (!rules.get(request.rule)?.byClicker) return false;
+  /** Ce client a-t-il les droits que demande la règle ? Annoncer une règle en attente ne demande que le personnage. */
+  function mine({ type, request }: RuleCall): boolean {
+    if (!environment.owns(request.actor)) return false;
     const writes =
       type === 'run' || (type === 'trigger' && environment.mode(request.rule) === 'auto');
-    return writes && environment.owns(request.actor);
+    const reached = (writes && rules.get(request.rule)?.reach?.(request)) || [];
+    return reached.every((actor) => environment.owns(actor));
   }
 
   function dispatch(call: RuleCall): Promise<RuleEvent | null> {
-    if (here(call)) return local(call);
+    const { type, request } = call;
     const gm = environment.activeGM();
-    // Sans MJ actif, qui a des droits sur le personnage joue la règle lui-même.
-    if (gm === 'none')
-      return environment.owns(call.request.actor) ? local(call) : Promise.resolve(null);
-    return gm === 'self' ? local(call) : environment.forward(call);
+    if (gm === 'self') return local(call);
+    // Sans MJ actif, la règle fait ce que les droits de ce client permettent.
+    if (gm === 'none') return environment.owns(request.actor) ? local(call) : Promise.resolve(null);
+    const stays = type !== 'run' || rules.get(request.rule)?.byClicker;
+    return stays && mine(call) ? local(call) : environment.forward(call);
   }
 
   const unfailing = (type: 'trigger' | 'propose', request: RuleRequest, label: string) =>

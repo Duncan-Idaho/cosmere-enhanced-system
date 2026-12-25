@@ -279,13 +279,15 @@ test(
         system: { id: 'ces-banc-pose', activation: { type: 'utility', cost: { type: 'act' } } },
       },
     ]);
-    await record(gm.page);
+    await record(player.page);
     try {
       await settled(gm.page, player.page);
       await use(player.page, 'ces-banc-pose');
       await expect.poll(async () => (await read(gm.page)).messages).toBe(1);
       await settled(gm.page, player.page);
-      await expect.poll(() => taken(gm.page)).toEqual([`rule action.use due ${WORLD.character}`]);
+      await expect
+        .poll(() => taken(player.page))
+        .toEqual([`rule action.use due ${WORLD.character}`]);
       expect((await read(gm.page)).states).toEqual([]);
       // Ce qui est écrit sur l'objet suit toujours la règle.
       await state(gm.page, 'prone');
@@ -298,7 +300,7 @@ test(
       await use(player.page, 'ces-banc-pose');
       await expect.poll(async () => (await read(gm.page)).states).toEqual(['determined']);
     } finally {
-      await stopRecording(gm.page);
+      await stopRecording(player.page);
     }
   },
 );

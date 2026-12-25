@@ -183,6 +183,8 @@ function askGM<T>(query: Query, otherwise: T): Promise<T> {
 }
 
 async function settled(combat: string | null): Promise<void> {
+  // Les règles que les gestes de ce client ont déclenchées, d'abord.
+  await rulesSettled();
   if (!isActiveGM()) return askGM({ type: 'settled', combat }, undefined);
   await queue.settled(combat ?? undefined);
   await rulesSettled();

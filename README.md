@@ -77,14 +77,14 @@ turns all of them off.
 An action a condition forbids (an Unconscious character) is greyed out but can still be used. The world setting "Refuse
 actions forbidden by a condition" (**off by default**) refuses it with a warning.
 
-Automatic writes are made by the active GM's client. The exception is an injury, completed by whoever clicks its card, as
-they have rights on the character.
+A rule started by someone's gesture (an action, a movement, a rest, a change of health, an injury card) is applied by that
+person's client, as they have rights on the characters it changes. The active GM's client applies everything else: turns and
+rounds, and what a player has no right to change.
 
 With no GM connected, players can still play the rules their own characters trigger: what an action does when used
 (Brace, a stance…), the end of Braced on an attack or a movement, rests, falling to 0 health and coming back, and a
-return to life. An action then only affects the
-targets that player owns. What still needs a GM: everything that follows turns and rounds, the end of combat, and the vision
-of a Disoriented character.
+return to life. An action then only affects the targets that player owns. What still needs a GM: everything that follows
+turns and rounds, the end of combat, and the vision of a Disoriented character.
 
 ## Automation levels
 

@@ -586,7 +586,7 @@ export interface RuleRequest {
 }
 
 /**
- * Annonce `cosmere-enhanced-system.rule`, chez un seul client : le MJ actif, ou sans lui celui qui joue la règle.
+ * Annonce `cosmere-enhanced-system.rule`, chez un seul client : celui qui joue la règle (docs/api.md, § 6).
  * `due` : une règle en manuel attend son déclenchement (`rules.run(request)`). `done` : la règle a agi.
  */
 export interface RuleEvent {

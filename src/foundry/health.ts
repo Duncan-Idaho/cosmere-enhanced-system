@@ -2,7 +2,7 @@
 import type { RuleRequest, StateChange, StatusId } from '../api/types';
 import { canFall, crossing } from '../rules/recovery';
 import { collectChanges } from './announce';
-import { actorOf, hooks, translate, writesAfter } from './environment';
+import { actorOf, hooks, translate, isAuthor } from './environment';
 import { summarize } from './read';
 import { registerRule, trigger } from './rules';
 import type { ActorDocument } from './types';
@@ -108,7 +108,7 @@ export function registerHealth(): void {
   });
   on('updateActor', (actor: ActorDocument, _data: object, options: HealthOptions, user: string) => {
     const before = options.cesHealth?.[actor.uuid];
-    if (before === undefined || !writesAfter(user)) return;
+    if (before === undefined || !isAuthor(user)) return;
     const crossed = crossing(before, healthOf(actor));
     if (!crossed) return;
     const rule = crossed === 'fall' ? 'health.zero' : 'health.recover';
