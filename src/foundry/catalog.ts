@@ -1,0 +1,98 @@
+// Ce que fait un objet à son usage (docs/api.md, § 7) : ce qui est écrit sur lui, puis le catalogue des modules, la
+// liste intégrée, et le texte si le réglage le demande. Rien n'est écrit sur l'objet.
+import type { ActionRule, CatalogApi, EffectApplication, EffectTemplate } from '../api/types';
+import { BUILTIN } from '../catalog/builtin';
+import { Catalog } from '../catalog/catalog';
+import { fingerprint } from '../catalog/fingerprint';
+import { computeFormula, readEffects, type Resolver } from '../catalog/read-text';
+import { checkRule } from '../catalog/validate';
+import { MODULE_ID } from '../constants';
+import { choice } from '../settings/choices';
+import { readContributions } from '../states/contributions';
+import { isValued } from '../states/values';
+import { logError, resolve } from './environment';
+import { changesOf, holder, readDuration, readInstance, statusesOf } from './read';
+import type { ActorDocument, EffectDocument, ItemDocument } from './types';
+
+const catalog = new Catalog(BUILTIN);
+
+/** Ce que l'effet rangé dans l'objet dit de lui, sous la forme d'une entrée du catalogue. */
+function template(effect: EffectDocument, apply: EffectApplication): EffectTemplate {
+  const [status] = statusesOf(effect);
+  const duration = readDuration(effect);
+  const changes = readContributions(changesOf(effect));
+  return {
+    ...apply,
+    ...(status ? { status } : { name: effect.name }),
+    ...(status && isValued(status) ? { value: readInstance(effect, status).value } : {}),
+    ...(duration.value !== null || duration.expiry ? { duration } : {}),
+    ...(Object.keys(changes).length ? { changes } : {}),
+  };
+}
+
+function written(item: ItemDocument): ActionRule | null {
+  const flag = item.flags?.[MODULE_ID]?.action;
+  const applies = [...(item.effects ?? [])].flatMap((effect) => {
+    const apply = effect.flags[MODULE_ID]?.apply as EffectApplication | undefined;
+    return apply && !effect.transfer ? [template(effect, apply)] : [];
+  });
+  if (!flag && !applies.length) return null;
+  const rule = { ...(flag as object | undefined), ...(applies.length ? { applies } : {}) };
+  try {
+    checkRule(rule, item.uuid);
+  } catch (error) {
+    logError('catalog', error);
+    return null;
+  }
+  return structuredClone(rule);
+}
+
+function resolverOf(actor: ActorDocument | null): Resolver {
+  const number = (found: unknown) => {
+    const value = (found as { value?: unknown } | undefined)?.value ?? found;
+    return typeof value === 'number' ? value : undefined;
+  };
+  return {
+    skill(id) {
+      const skill = actor?.system.skills?.[id];
+      return skill && { rank: skill.rank ?? 0, mod: number(skill.mod) ?? 0 };
+    },
+    data: (path) =>
+      actor ? number(foundry.utils.getProperty(actor.getRollData(), path)) : undefined,
+  };
+}
+
+/** Un montant écrit avec des références `@…` se calcule chez qui a l'objet. */
+function computed(rule: ActionRule, resolver: Resolver): ActionRule {
+  for (const { value } of rule.applies ?? []) {
+    if (value && 'formula' in value && value.formula.includes('@')) {
+      value.formula = computeFormula(value.formula, resolver) ?? value.formula;
+    }
+  }
+  return rule;
+}
+
+function fromText(item: ItemDocument, resolver: Resolver): ActionRule | null {
+  if (item.type !== 'action' || choice('catalogText') !== 'on') return null;
+  const { description, activation, damage } = item.system;
+  const rolled = activation?.type === 'skill_test' || !!damage?.formula;
+  const applies = readEffects({ html: description?.value ?? '', rolled }, resolver);
+  return applies.length ? { applies } : null;
+}
+
+export const catalogApi: CatalogApi = Object.freeze({
+  register: (module, entries) => catalog.register(module, entries),
+  fingerprint,
+  find(ref) {
+    const item = resolve(ref) as unknown as ItemDocument | null;
+    if (item?.documentName !== 'Item') return null;
+    const own = written(item);
+    if (own) return { ...own, from: 'item' };
+    const resolver = resolverOf(holder(item));
+    const { id, description } = item.system;
+    const found = id ? catalog.find(id, description?.value ?? '') : null;
+    if (found) return { ...computed(found, resolver), from: found.from };
+    const read = fromText(item, resolver);
+    return read && { ...read, from: 'text' };
+  },
+} satisfies CatalogApi);

@@ -173,6 +173,9 @@ Ce dépôt est public et MIT : ni texte, ni image, ni capture des livres ou des 
 désigne dans le catalogue par l'empreinte de son identifiant, comme le fait déjà le fork d'Advanced Encounters. Les bancs
 se servent d'objets fictifs.
 
+La liste intégrée (`src/catalog/builtin.ts`) est générée hors du dépôt : la source, avec les identifiants en clair, est dans
+le cache du poste (`catalogue-socle/gen.mjs`). Ne pas la modifier à la main.
+
 ## Connaissances nouvelles
 
 Ce qui servirait au-delà de ce module (Foundry, système, modules tiers) s'écrit dans une section « Pour le pilote » de

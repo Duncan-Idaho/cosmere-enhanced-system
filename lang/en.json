@@ -158,6 +158,14 @@
           "both": "Both"
         }
       },
+      "catalogText": {
+        "Name": "Conditions read from an action's text",
+        "Hint": "For an action the module does not know: looks in its English text for the conditions it applies.",
+        "Options": {
+          "off": "No",
+          "on": "Yes"
+        }
+      },
       "empoweredRest": {
         "Name": "Empowered: which rest",
         "Hint": "The rest that ends Empowered.",

@@ -14,6 +14,7 @@ import type {
 import { MODULE_ID } from '../constants';
 import { addChange } from '../states/contributions';
 import { DEFINITIONS, isStatusId } from '../states/definitions';
+import { validDuration, wholeDuration } from '../states/expiry';
 import { buildValue, isValued, type ValueData } from '../states/values';
 import { collectChanges } from './announce';
 import { describeDuration } from './describe';
@@ -73,20 +74,6 @@ function currentStart(actor: ActorDocument): StateStart {
     turn: combat?.turn ?? null,
     time: game.time!.worldTime,
   };
-}
-
-const EXPIRIES = () => [
-  ...['combatStart', 'combatEnd', 'roundStart', 'roundEnd', 'turnStart', 'turnEnd'],
-  ...['rest', 'longRest', 'moveOrAttack'].map((event) => `${MODULE_ID}.${event}`),
-];
-const UNITS = ['rounds', 'turns', 'seconds', 'minutes', 'hours', 'days', 'months', 'years'];
-
-function validDuration({ value, units, expiry }: StateDuration): boolean {
-  return (
-    (value === null || (Number.isInteger(value) && value >= 0)) &&
-    UNITS.includes(units) &&
-    (expiry === null || EXPIRIES().includes(expiry))
-  );
 }
 
 /** Vrai si l'instance dit déjà la même chose : même fin, comptée sur le même combattant. */
@@ -157,9 +144,7 @@ async function apply(
   if (definition.valued && !value) return refuse('invalid');
   if (!Number.isInteger(levels) || levels < 1) return refuse('invalid');
   const asked = options.duration ?? definition.duration;
-  const duration: StateDuration | null = asked
-    ? { value: null, units: 'seconds', expiry: null, ...asked }
-    : null;
+  const duration: StateDuration | null = asked ? wholeDuration(asked) : null;
   if (duration && !validDuration(duration)) return refuse('invalid');
   if (actor.system.immunities?.condition?.[status]) return refuse('immune');
 

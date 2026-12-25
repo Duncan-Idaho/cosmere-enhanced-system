@@ -1,7 +1,7 @@
 # API et format des données : proposition
 
 **Statut : validé par l'humain le 2026-12-24 (issue #3) ; c'est le contrat que suivent les sous-issues du jalon. En place :
-`version`, `states`, `data`, `usable` (états seulement), `rolls`, `positions`, `stance`, `stateChange`, le réglage
+`version`, `states`, `data`, `usable` (états seulement), `catalog`, `rolls`, `positions`, `stance`, `stateChange`, le réglage
 `automation`, `rules` avec l'annonce `rule`, et `turns` avec l'annonce `turn`.** Changer cette API
 ou ce format est une décision de l'humain. Les types sont dans
 `src/api/types.ts` ; les exemples de ce document sont compilés par `tests/api-examples.test.ts`.
@@ -590,6 +590,26 @@ retour à la vie, les dégâts d'Afflicted.
 - Les formes à code du fork (`compute`, `regex`) n'entrent pas dans une entrée : ses 46 entrées intégrées ne s'en
   servent pas.
 
+Précisions de l'implémentation du catalogue (#9) :
+
+- `catalog.find` décrit, sans rien poser ni écrire ; `null` : rien de connu. Quand `from` vaut `item`, `applies` décrit les
+  effets rangés dans l'objet : pour les poser, copier ces effets eux-mêmes, qui peuvent porter plus (une vitesse −5).
+- `catalog.register` s'appelle dans `cosmere-enhanced-system.init`, chez chaque client. Une entrée mal écrite lève une erreur
+  qui dit où, et rien de l'appel n'est inscrit. Pour un même identifiant, le dernier inscrit l'emporte ; `{}` dit « cette
+  action ne fait rien » et coupe la liste intégrée et le texte.
+- `texts` : SHA-256 de la description sans balises, espaces réduits, en minuscules ; 12 caractères au moins.
+- Montant d'Afflicted : une formule peut citer `@…` ; `find` la calcule chez le personnage qui a l'objet.
+- Exhausted à plusieurs niveaux : la même entrée, répétée.
+- `movement` avec `distance: { feet: 0 }` et `ask` : le texte ne dit pas de montant, la demande part d'un champ vide.
+- **Liste intégrée** (`src/catalog/builtin.ts`) : les déplacements du fork d'Advanced Encounters, et les états posés **à coup
+  sûr**, à l'usage ou à la touche. N'y sont pas : un état au choix, contre une dépense, après un test de la cible ou par
+  l'attaque d'une autre action. Un état qui dure « jusqu'à la fin de la scène » ou jusqu'à un geste n'a pas de `duration` :
+  il se retire à la main.
+- **Repli par le texte** : réglage `catalogText` (`off` par défaut, `on`), sous `action.use`. Il lit les textes anglais des
+  actions. Afflicted se lit même quand il est au choix du lanceur, sans `value` si le montant ou le type manque ; les
+  autres états seulement dans une phrase sans condition ni choix. C'est une supposition : une règle `from: 'text'` est à
+  proposer (`due`), jamais à appliquer seule, même en auto.
+
 ### Braced
 
 Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
@@ -637,6 +657,7 @@ de cartes les calcule avec `positions`.
 | Drapeau de combattant `cosmere-advanced-encounters.standUpSpeedPenalty` | l'effet de vitesse du socle                      |
 | Réglages des quatre modules                                   | réglage `automation` du socle (#4)                         |
 | Réglage `cosmere-advanced-encounters.afflictedBossTurns`      | réglage `afflictedBossTurns` du socle                      |
+| Réglage `cosmere-advanced-cards.afflictedButton`              | réglage `catalogText` du socle                             |
 | Drapeau de jeton `cosmere-advanced-encounters.disorientedVision` | `cosmere-enhanced-system.disorientedVision`             |
 
 - La migration est faite une fois, par le MJ actif, au premier lancement, puis à chaque version qui change le format

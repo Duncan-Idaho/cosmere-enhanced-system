@@ -95,6 +95,10 @@ export const longRestOnly = (world: OldWorld): boolean =>
 export const surprisedAtCombat = (world: OldWorld): boolean =>
   world.active(CARDS) && world.stored(`${CARDS}.injurySurprised`) === 'combat';
 
+/** Le module de cartes lisait Afflicted dans le texte d'un pouvoir, pour un bouton (`afflictedButton`, actif d'origine). */
+export const readsText = (world: OldWorld): boolean =>
+  world.active(CARDS) && world.stored(`${CARDS}.afflictedButton`) !== false;
+
 /** Les réglages d'un module qui ne les déclare plus ne se lisent que dans le stockage du monde. */
 function storedSetting(key: string): unknown {
   const storage = game.settings!.storage.get('world') as unknown as {
@@ -239,6 +243,10 @@ const STEPS: Record<number, () => Promise<void>> = {
   },
   // La vision réduite d'un Disoriented, gardée dans un drapeau du jeton (#6).
   5: convertTokens,
+  // La lecture du texte d'un pouvoir (#9).
+  6: async () => {
+    if (readsText(oldWorld())) await setChoice('catalogText', 'on');
+  },
 };
 
 /** Le format des données que ce socle écrit. */

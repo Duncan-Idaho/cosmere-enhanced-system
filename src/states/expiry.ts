@@ -1,5 +1,28 @@
 // Un effet finit-il sur cet événement ? Sans Foundry (docs/api.md, § 3, « Durée et fin »).
 import type { ExpiryEvent, StateDuration, StateStart } from '../api/types';
+import { MODULE_ID } from '../constants';
+
+const EVENTS: readonly string[] = [
+  ...['combatStart', 'combatEnd', 'roundStart', 'roundEnd', 'turnStart', 'turnEnd'],
+  ...['rest', 'longRest', 'moveOrAttack'].map((event) => `${MODULE_ID}.${event}`),
+];
+const UNITS = ['rounds', 'turns', 'seconds', 'minutes', 'hours', 'days', 'months', 'years'];
+
+/** Une durée donnée en partie, complétée. */
+export const wholeDuration = (given: Partial<StateDuration>): StateDuration => ({
+  value: null,
+  units: 'seconds',
+  expiry: null,
+  ...given,
+});
+
+export function validDuration({ value, units, expiry }: StateDuration): boolean {
+  return (
+    (value === null || (Number.isInteger(value) && value >= 0)) &&
+    UNITS.includes(units) &&
+    (expiry === null || EVENTS.includes(expiry))
+  );
+}
 
 export interface Expirable {
   duration: StateDuration;

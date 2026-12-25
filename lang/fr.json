@@ -158,6 +158,14 @@
           "both": "Les deux"
         }
       },
+      "catalogText": {
+        "Name": "États lus dans le texte d'une action",
+        "Hint": "Pour une action que le module ne connaît pas : cherche dans son texte, en anglais, les états qu'elle pose.",
+        "Options": {
+          "off": "Non",
+          "on": "Oui"
+        }
+      },
       "empoweredRest": {
         "Name": "Empowered : quel repos",
         "Hint": "Le repos qui finit Empowered.",

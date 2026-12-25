@@ -35,6 +35,8 @@ export const CHOICES = [
   },
   /** La prise de posture par l'action d'un talent : suivre la règle, ou un choix contraire repris de l'ancien réglage. */
   { key: 'stanceOnUse', rule: 'action.use', options: STANCE_ON_USE, default: 'rule' },
+  /** Le repli du catalogue : chercher dans le texte d'une action les états qu'elle pose. */
+  { key: 'catalogText', rule: 'action.use', options: ['off', 'on'], default: 'off' },
 ] as const satisfies readonly Choice[];
 
 export type ChoiceKey = (typeof CHOICES)[number]['key'];

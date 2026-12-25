@@ -5,6 +5,7 @@ import {
   stanceTakeover,
   takeover,
   longRestOnly,
+  readsText,
   surprisedAtCombat,
   untouched,
 } from '../src/migration';
@@ -163,5 +164,15 @@ describe('reprise du réglage des postures', () => {
   it('la garde quand la règle reste en manuel', () => {
     const off = { [`${CARDS}.conditions`]: false, [`${CARDS}.standUp`]: false };
     expect(take([CARDS], off)).toBe('always');
+  });
+});
+
+describe('reprise de la lecture du texte', () => {
+  it('suit le bouton Afflicted du module de cartes, actif d’origine', () => {
+    const reads = (active: string[], stored: Record<string, unknown> = {}) =>
+      readsText({ active: (id) => active.includes(id), stored: (key) => stored[key] });
+    expect(reads([CARDS])).toBe(true);
+    expect(reads([CARDS], { [`${CARDS}.afflictedButton`]: false })).toBe(false);
+    expect(reads([])).toBe(false);
   });
 });
