@@ -325,9 +325,11 @@ await ces.scene.end(); // scène active et personnages des joueurs
 await ces.scene.end([token]); // ces personnages (acteurs ou jetons) seulement
 ```
 
-- Retire Empowered, Determined et Focused, et fait finir tout effet du personnage dont la durée nomme
+- Retire Empowered, que les règles lient à la scène, et fait finir tout effet du personnage dont la durée nomme
   `cosmere-enhanced-system.sceneEnd` : n'importe quel effet peut avoir cette fin. L'effet d'un objet n'est jamais
-  touché.
+  touché. Determined et Focused ne partent que s'ils ont cette durée (décision de l'humain du 2026-12-25).
+- La fin de scène est annoncée aux modules, chez le MJ qui l'a demandée, après le retrait des états et même quand rien
+  n'est levé : `Hooks.on('cosmere-enhanced-system.sceneEnd', ({ actors, changes }) => …)`.
 - Sans cibles : les jetons de la scène Foundry active et les personnages qu'un joueur possède, même sans jeton.
 - Chaque retrait est annoncé par `stateChange`, avec la raison `scene.end`. Un état de scène retiré peut être remis
   (`undo`). Un autre effet à durée `sceneEnd` finit comme à tout événement (§ 6) : en V14 il reste, marqué expiré.
@@ -547,13 +549,14 @@ Repos, santé à 0, blessures et retour à la vie (#7) :
 | `empowered.rest`     | repos d'un personnage joueur                      | retire l'Empowered posé sur le personnage                                              | `{ rest }`                         |
 | `health.zero`        | la santé passe de plus de 0 à 0                   | pose Unconscious et Prone, sauf immunité                                               | `{}`                               |
 | `health.recover`     | la santé repasse au-dessus de 0, Unconscious posé | retire Unconscious ; Prone reste                                                       | `{}`                               |
-| `injury.state`       | la carte de blessure du système ajoute sa blessure | complète la blessure (type, durée, icône), tire son effet et range l'état dedans       | `{ injury, message, type, img }`   |
+| `injury.state`       | la carte de blessure du système ajoute sa blessure | complète la blessure (type, durée, icône), tire son effet et range l'état dedans       | `{ injury, message, type, img, user }` |
 | `life.return`        | jamais d'elle-même : par `rules.run`              | retire Dead, désactive celui de la blessure mortelle, le combattant n'est plus vaincu | `{}`                               |
 
 - `health.zero` et `health.recover` valent pour les personnages et les adversaires, quelle que soit la voie (dégâts, soin,
   fiche, barre du jeton). Des dégâts reçus à 0 ne déclenchent rien : le système les annonce (`cosmere-rpg.applyDamage`).
 - `injury.state` : le tirage est celui de la table du système, et son message celui de Foundry pour une table, visible par
-  les mêmes personnes que la carte de blessure ; il est dans `messages` de l'annonce.
+  les mêmes personnes que la carte de blessure ; il est dans `messages` de l'annonce. Il est signé par `user`, qui a cliqué
+  sur la carte, même lancé chez le MJ actif ; sans `user`, par le MJ.
 - `empoweredRest` (`rest` par défaut, `long`) : le repos qui finit Empowered.
 - `injurySurprised` (`injury` par défaut, `combat`) : Surprised tant que dure la blessure, ou du début de chaque rencontre
   à la fin du premier tour. Hors de ces moments, l'effet de la blessure est désactivé ; chaque changement est annoncé par

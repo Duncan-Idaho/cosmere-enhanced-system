@@ -29,7 +29,8 @@ du travail est dans les issues GitHub.
   ajouté sans son accord.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
-- **Fin de scène** : un bouton du MJ lève les états de scène (Empowered, Determined, Focused), dès le premier jalon.
+- **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.
+  Determined et Focused ne sont pas liés à la scène (décision de l'humain du 2026-12-25).
 
 ## Principe
 

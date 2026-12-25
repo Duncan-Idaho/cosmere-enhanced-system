@@ -691,7 +691,7 @@ export interface PositionsApi {
 
 export interface SceneApi {
   /**
-   * Geste du MJ : lève Empowered, Determined et Focused, et fait finir les effets dont la durée nomme
+   * Geste du MJ : lève Empowered et fait finir les effets dont la durée nomme
    * `cosmere-enhanced-system.sceneEnd`, chez ces personnages (acteurs ou jetons). Sans cibles : les jetons de la scène
    * active et les personnages des joueurs, même sans jeton. L'effet d'un objet n'est jamais touché. Rend les changements
    * d'état annoncés ; `null` chez un joueur : rien n'est fait.
@@ -722,6 +722,13 @@ export interface CosmereEnhancedSystemApi {
   stance(actor: Ref): string | null;
 }
 
+/** La scène est finie : ses états sont levés. */
+export interface SceneEndEvent {
+  /** UUID des personnages visés. */
+  actors: string[];
+  changes: StateChange[];
+}
+
 /** Les annonces, par `Hooks.on`. */
 export interface Announcements {
   /** À la fin de l'`init` du socle : le moment d'inscrire catalogue et travaux de tour. */
@@ -732,6 +739,8 @@ export interface Announcements {
   'cosmere-enhanced-system.rule': (event: RuleEvent) => void;
   /** Chez le MJ actif, une fois l'étape entièrement réglée (règles du socle et travaux inscrits). */
   'cosmere-enhanced-system.turn': (event: TurnEvent) => void;
+  /** Chez le MJ qui met fin à la scène, même quand aucun état n'est levé. */
+  'cosmere-enhanced-system.sceneEnd': (event: SceneEndEvent) => void;
 }
 
 /** Les drapeaux du socle (portée `cosmere-enhanced-system`), publics au même titre que l'API. */

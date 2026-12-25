@@ -59,8 +59,8 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
   that). A catalogue of what other actions and talents do, which modules can extend.
 - *Treat (Medicine)* only makes the system's test: without a cards module, the GM judges it and restores the health by hand.
-- **End of scene:** a GM button in the token controls lifts Empowered, Determined and Focused (and every effect that lasts
-  until then) from the selected tokens, or from the active scene and the players' characters. It does not ask for
+- **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts
+  until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for
   confirmation.
 
 On the system's sheet and token palette, it only adds what is needed to see and enter this data:
