@@ -49,6 +49,7 @@ export function registerExpiryEvents(): void {
   add('cosmere-enhanced-system.rest', 'Rest');
   add('cosmere-enhanced-system.longRest', 'LongRest');
   add('cosmere-enhanced-system.moveOrAttack', 'MoveOrAttack');
+  add('cosmere-enhanced-system.sceneEnd', 'SceneEnd');
 }
 
 /**

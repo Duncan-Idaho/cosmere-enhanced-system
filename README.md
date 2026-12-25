@@ -19,6 +19,9 @@ Settings → Cosmere Enhanced System → Automation (GM only): a general choice 
 changed. Everything starts manual. On first launch, the settings of the modules that used to apply these rules are taken
 over once; only modules enabled in the world count.
 
+A GM button in the token controls ends the scene: it lifts Empowered, Determined and Focused, and every effect that
+lasts until then, from the selected tokens, or from the active scene and the players' characters.
+
 On the system's sheet and token palette, it only adds what is needed to see and enter this data:
 
 - clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, and lets you add several or remove them;

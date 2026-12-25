@@ -146,7 +146,8 @@
       "TurnEnd": "à la fin du tour",
       "Rest": "au repos",
       "LongRest": "au repos long",
-      "MoveOrAttack": "au déplacement ou à l'attaque"
+      "MoveOrAttack": "au déplacement ou à l'attaque",
+      "SceneEnd": "à la fin de la scène"
     },
     "Choices": {
       "afflictedBossTurns": {
@@ -277,6 +278,11 @@
         "NoTable": "La table des blessures de Shardblade du Stormlight Handbook est introuvable.",
         "Failed": "Le jet de blessure de Shardblade a échoué (voir la console)."
       }
+    },
+    "Scene": {
+      "End": "Fin de scène",
+      "Ended": "Fin de scène",
+      "Done": "Fin de scène : {count} état(s) levé(s)."
     }
   }
 }

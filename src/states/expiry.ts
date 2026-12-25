@@ -4,7 +4,7 @@ import { MODULE_ID } from '../constants';
 
 const EVENTS: readonly string[] = [
   ...['combatStart', 'combatEnd', 'roundStart', 'roundEnd', 'turnStart', 'turnEnd'],
-  ...['rest', 'longRest', 'moveOrAttack'].map((event) => `${MODULE_ID}.${event}`),
+  ...['rest', 'longRest', 'moveOrAttack', 'sceneEnd'].map((event) => `${MODULE_ID}.${event}`),
 ];
 const UNITS = ['rounds', 'turns', 'seconds', 'minutes', 'hours', 'days', 'months', 'years'];
 
