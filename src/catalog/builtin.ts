@@ -792,7 +792,7 @@ export const BUILTIN: Entries = {
       {
         status: 'surprised',
         target: 'targets',
-        on: 'hit',
+        on: 'graze',
         duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
         turnOf: 'origin',
       },

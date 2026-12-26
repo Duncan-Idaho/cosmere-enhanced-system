@@ -658,7 +658,7 @@ Une action se décrit avec ces briques :
 
 | Brique                                   | Où, dans un objet que l'on peut modifier                               |
 | ---------------------------------------- | ---------------------------------------------------------------------- |
-| Les effets posés à l'usage               | des effets rangés dans l'action, non transférés, avec le drapeau `apply` (sur soi ou sur les cibles, à l'usage ou à la touche) |
+| Les effets posés à l'usage               | des effets rangés dans l'action, non transférés, avec le drapeau `apply` (sur soi ou sur les cibles, à l'usage, à la touche, ou à la touche ou à l'effleurement) |
 | Les conditions retirées à l'usage        | drapeau `action` de l'objet : `removes`                                |
 | Ce qu'il faut pour l'utiliser            | drapeau `action` de l'objet : `requires` (conditions exigées, interdites, rang de compétence ; `targets` : conditions de chaque cible) |
 | Permise malgré un état                   | drapeau `action` de l'objet : `allowedWhile`                           |
@@ -742,6 +742,18 @@ Hooks.once('cosmere-enhanced-system.init', (ces) => {
 });
 ```
 
+**Quand l'effet se pose** (`on`) :
+
+| Valeur  | Sens                                                            |
+| ------- | --------------------------------------------------------------- |
+| `use`   | à l'usage                                                       |
+| `hit`   | sur les cibles touchées seulement                               |
+| `graze` | sur les cibles touchées ou effleurées (*hit or graze*, depuis la 1.7.0) |
+
+`hit` et `graze` sont toujours proposés (`due`), jamais joués d'office : le socle ne connaît pas l'issue de l'attaque. Un
+module qui lit `on` traite une valeur qu'il ne connaît pas comme une condition à laisser juger au joueur, sans dire que
+l'état ne s'applique pas.
+
 ### La chaîne, de l'usage à la fin
 
 1. Le joueur utilise l'action ; le système fait sa carte et annonce l'usage (`cosmere-rpg.useItem`).
@@ -778,7 +790,7 @@ Précisions de l'implémentation du catalogue (#9) :
 - Exhausted à plusieurs niveaux : la même entrée, répétée.
 - `movement` avec `distance: { feet: 0 }` et `ask` : le texte ne dit pas de montant, la demande part d'un champ vide.
 - **Liste intégrée** (`src/catalog/builtin.ts`) : les déplacements du fork d'Advanced Encounters, et les états posés **à coup
-  sûr**, à l'usage ou à la touche. N'y sont pas : un état au choix, contre une dépense, après un test de la cible ou par
+  sûr**, à l'usage, à la touche, ou à la touche ou à l'effleurement. N'y sont pas : un état au choix, contre une dépense, après un test de la cible ou par
   l'attaque d'une autre action. Un état qui dure « jusqu'à la fin de la scène » finit à `sceneEnd`. Celui qui dure jusqu'à un geste n'a pas de
   `duration` : il se retire à la main.
 - **Repli par le texte** : réglage `catalogText` (`off` par défaut, `on`), sous `action.use`. Il lit les textes anglais des
@@ -792,7 +804,7 @@ Précisions de l'implémentation des actions (#10) :
 - Actions du socle (compendium `cosmere-enhanced-system.actions`) : `ces-stand-up`, `ces-regain-consciousness`,
   `ces-treat-medicine`. Données avec « Basic Actions Pack » du système, ou à tous les personnages et adversaires par le MJ
   (proposé une fois, puis menu des réglages).
-- En auto, ce qui suit la règle est joué (`done`), et le reste annoncé à part (`due`) : effets `on: 'hit'`, montant
+- En auto, ce qui suit la règle est joué (`done`), et le reste annoncé à part (`due`) : effets `on: 'hit'` ou `'graze'`, montant
   illisible, texte, et, sous le réglage `catalogApply` (`rule` par défaut, `announce`), les entrées du catalogue et de la
   liste intégrée, sauf *Brace*. En manuel, une seule annonce. `request.data` : `{ item, targets, only? }`.
 - Un effet sans état compté en tours (le −5 de « Se relever ») n'est posé qu'en rencontre, et finit aussi avec elle.

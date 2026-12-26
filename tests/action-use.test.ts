@@ -53,6 +53,18 @@ describe('ce qui suit la règle et ce qui est seulement proposé', () => {
     expect(offered.applies).toEqual([0, 1]);
   });
 
+  it('propose seulement ce qui attend la touche ou l’effleurement, en manuel comme en auto', () => {
+    const rule: ActionRule = { applies: [{ status: 'prone', target: 'targets', on: 'graze' }] };
+    for (const from of ['item', 'module', 'builtin'] as const) {
+      for (const announce of [false, true]) {
+        expect(part(rule, from, announce)).toEqual({
+          follow: { applies: [], removes: [] },
+          offered: { applies: [0], removes: [] },
+        });
+      }
+    }
+  });
+
   it('propose un montant vide, lu d’un effet qui ne le dit pas', () => {
     const rule: ActionRule = {
       applies: [
