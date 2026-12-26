@@ -258,3 +258,39 @@ test('en auto, à la fin d’une rencontre lancée, les travaux et l’annonce v
     }, MODULE_ID);
   }
 });
+
+test('dupliquer un personnage en posture n’écrit aucune erreur', async ({ gm }) => {
+  const { page } = gm;
+  await equip(page);
+  await brace(page);
+  await setStance(page);
+  await page.evaluate(() => {
+    ui.sidebar.toggleExpanded(true);
+    ui.sidebar.changeTab('actors', 'primary');
+  });
+  const id = await page.evaluate((name) => game.actors.getName(name).id as string, WORLD.character);
+  await page.locator(`#actors [data-entry-id="${id}"]`).click({ button: 'right' });
+  await page
+    .locator('.context-item')
+    .filter({ hasText: /Duplicate|Dupliquer/ })
+    .click();
+
+  const copy = () =>
+    page.evaluate(
+      ({ id, original }) => {
+        const actors = [...game.actors].filter((actor: any) => actor.name.startsWith(original));
+        /** Ce que la posture change, sans les identifiants, propres à chaque personnage. */
+        const values = (actor: any) => {
+          const { rolls = [], costs = [] } = actor.flags[id] ?? {};
+          return [...rolls, ...costs].map((entry: any) => ({ ...entry, id: null, source: null }));
+        };
+        return actors.map(values);
+      },
+      { id: MODULE_ID, original: WORLD.character },
+    );
+  await expect.poll(async () => (await copy()).length).toBe(2);
+  await settled(page);
+  const [first, second] = await copy();
+  expect(first!.length).toBeGreaterThan(0);
+  expect(second).toEqual(first);
+});

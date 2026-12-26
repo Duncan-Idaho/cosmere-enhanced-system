@@ -35,7 +35,7 @@ export function publish(actor: ActorDocument): ActorData {
     rates.map(([mode, rate]) => [mode, rate?.value ?? 0]),
   ) as Record<MovementMode, number>;
   const effects = appliedEffects(actor);
-  const stance = stanceEffect(actor, effects);
+  const stance = stanceEffect(actor);
   const data = computeActorData(stance ? [...effects, stance] : effects, speeds, translate);
   actor.flags[MODULE_ID] = { ...actor.flags[MODULE_ID], ...data };
   if (ruleMode(automation(), 'speed.net') === 'auto') {
