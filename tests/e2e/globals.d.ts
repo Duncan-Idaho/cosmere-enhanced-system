@@ -3,6 +3,7 @@
 declare const game: any;
 declare const canvas: any;
 declare const CONST: any;
+declare const Setting: any;
 declare const User: any;
 declare const Actor: any;
 declare const Scene: any;

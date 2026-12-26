@@ -8,7 +8,6 @@ const AUTOMATION = 'automation';
 export const AUTOMATION_KEY = `${MODULE_ID}.${AUTOMATION}`;
 const FORMAT = 'formatVersion';
 export const SHEET = 'sheet';
-export const ASK_END = 'askEnd';
 const TAKEN_OVER = 'takenOver';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
@@ -16,7 +15,6 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
     'cosmere-enhanced-system.automation': object;
     'cosmere-enhanced-system.formatVersion': number;
     'cosmere-enhanced-system.sheet': boolean;
-    'cosmere-enhanced-system.askEnd': boolean;
     'cosmere-enhanced-system.takenOver': object;
   }
 }
@@ -54,10 +52,6 @@ export const setTakenOver = (value: string[]) =>
 
 /** Les greffes sur la fiche du système sont-elles permises ? */
 export const sheetEnabled = (): boolean => game.settings!.get(MODULE_ID, SHEET);
-
-/** Demander la fin d'un état posé à la main ? Foundry 14 seulement : la 13 ne compte pas les durées. */
-export const askEndEnabled = (): boolean =>
-  game.release!.generation >= 14 && game.settings!.get(MODULE_ID, ASK_END);
 
 export const automation = (): AutomationSetting =>
   normalize(game.settings!.get(MODULE_ID, AUTOMATION));

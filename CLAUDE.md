@@ -85,7 +85,9 @@ du travail est dans les issues GitHub.
   étapes d'une rencontre sont au socle (`src/foundry/native-expiry.ts`) : Foundry se trompe de tour. Compter en tours d'un
   combattant se range en rounds (`src/states/turn-count.ts`).
 - **Retenu par défaut, pas choisi par l'humain** (#44), à garder facile à changer : un état fini par sa durée est retiré
-  (`removed`, `src/foundry/expiry.ts`) ; la pose à la main demande la fin (réglage `askEnd`, `src/sheet/end-choice.ts`).
+  (`removed`, `src/foundry/expiry.ts`).
+- **Poser un état à la main est un interrupteur** (décision de l'humain du 2026-12-26, #49) : seule la valeur se demande.
+  Une durée appartient à l'effet qui maintient l'état (un pouvoir, un effet créé dans la fenêtre de Foundry), pas à l'état.
 - **Braced** : identifiant `braced`, dans la palette du jeton, sans être une condition complète du système ; il finit
   au déplacement, à l'attaque et à la fin de la rencontre.
 - **Tours sans Advanced Encounters** : un tour finit quand le suivant commence, quand le round change ou quand la

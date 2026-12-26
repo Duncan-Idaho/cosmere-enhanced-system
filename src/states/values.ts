@@ -5,7 +5,7 @@ export type ValuedStatusId = keyof StateValues;
 
 export const VALUED = ['afflicted', 'enhanced', 'diminished', 'depleted'] as const;
 
-export const isValued = (status: StatusId): status is ValuedStatusId =>
+export const isValued = (status: string): status is ValuedStatusId =>
   (VALUED as readonly string[]).includes(status);
 
 /** Les attributs et les types de dégâts du système : identifiant → libellé traduit. */

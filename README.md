@@ -54,7 +54,8 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   changes of its effect, where you can read and edit it.
 - **Durations (Foundry 14):** a condition that has a duration is removed by itself at the right moment, whatever the order of
   play, fast and slow turns included, with or without Advanced Encounters. One carried by an item is never deleted, only
-  suspended. On Foundry 13, counted durations do not run out by themselves.
+  suspended. Applying a condition by hand never asks for a duration: enter one in Foundry's own effect window if you want it to
+  run out. On Foundry 13, counted durations do not run out by themselves.
 - **Situations:** start and end of turns, rests, health at 0, injuries, stances, end of scene.
 - **Actions:** a compendium with *Stand Up*, *Regain Consciousness* and *Treat (Medicine)*, added along with the system's
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
@@ -67,9 +68,6 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
 On the system's sheet and token palette, it only adds what is needed to see and enter this data:
 
 - clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, and lets you add several or remove them;
-- on Foundry 14, applying a condition during a combat asks when it ends (end of the current turn, start or end of someone's
-  next turn, end of the combat, of the scene, a rest); the world setting "Ask when a condition applied by hand ends" (**on by
-  default**) turns it off;
 - actions the character cannot take are greyed out, with the reason as a tooltip;
 - a speed changed by a condition or an effect is marked like a modified attribute, and the speed window starts from the
   speed without them;

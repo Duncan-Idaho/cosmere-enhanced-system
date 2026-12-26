@@ -269,7 +269,8 @@ if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.u
 #### Poser à la main, depuis un module d'interface
 
 Ajouté par la décision de l'humain du 2026-12-26 (issue #46). `states.manage` est le geste de la fiche et de la palette du
-jeton : même fenêtre (valeur, fin en Foundry 14, effets à retirer), mêmes réglages, même écriture.
+jeton : même fenêtre (valeur, effets à retirer), même réglage, même écriture. Depuis la 1.4.0 (issue #49), elle ne demande plus
+la fin : poser un état sans valeur est un interrupteur, une durée appartient à l'effet qui maintient l'état.
 
 ```ts
 // Un clic sur un état ; `overlay` : en surimpression du jeton, comme le clic droit de la palette (facultatif)
@@ -281,9 +282,8 @@ if (!(await ces.states.manage(actor, status, { overlay }))) {
 - `true` : le socle a pris le geste, l'appelant ne fait rien de plus. La promesse attend la fermeture de la fenêtre, validée
   ou annulée ; elle ne dit pas si un état a changé (`stateChange` l'annonce). Aussi `true` : l'immunité vient d'être dite à
   l'utilisateur, ou cette fenêtre est déjà ouverte.
-- `false`, tout de suite et sans rien faire : l'appelant garde son clic. Ni valeur ni fin à demander (état simple hors
-  rencontre, déjà posé, ou qui a sa propre fin), réglage `sheet` coupé, état inconnu du socle, ou utilisateur qui n'est pas
-  propriétaire du personnage. `askEnd` coupé, seuls les états à valeur ouvrent encore la fenêtre, sans y demander la fin.
+- `false`, tout de suite et sans rien faire : l'appelant garde son clic. État sans valeur (tous sauf Afflicted, Enhanced,
+  Diminished et Depleted) ou inconnu du socle, réglage `sheet` coupé, ou utilisateur qui n'est pas propriétaire du personnage.
 - Pour poser sans rien demander : `states.apply`.
 
 #### Choisir la fin (Foundry 14)
@@ -366,9 +366,11 @@ Précisions de la V14 (#44) :
   tôt un round après la pose.
 - Sans MJ actif, aucune étape de rencontre n'est traitée (§ 5) : rien n'expire en rencontre.
 - Système seul, boss : ses deux tours comptent pour un (§ 5).
-- **Pose à la main** : pendant une rencontre, un clic sur un état dans la fiche ou la palette du jeton demande quand il finit
-  (réglage du monde `askEnd`, actif par défaut, coupé avec les greffes). La fenêtre d'un état à valeur le demande toujours.
-  Prone, Unconscious et les autres états qui ont leur propre fin (`src/sheet/end-choice.ts`) ne demandent rien.
+- **Pose à la main** : l'état est posé sans durée, et rien n'est demandé. Pour lui en donner une, la saisir dans la fenêtre
+  d'effet de Foundry, onglet « Durée ».
+- **Durée saisie dans la fenêtre d'effet de Foundry** (#49), ou écrite par une macro ou un autre module sans `start` : les tours
+  comptés sont ceux du combattant qui joue à ce moment, sinon ceux du porteur. Donnée à un effet qui n'en avait pas, ou
+  redonnée en tours, elle se compte à partir de la saisie, pas de la pose. Des tours sans événement finissent à la fin du tour.
 
 Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà automatisées par les modules d'origine.
 

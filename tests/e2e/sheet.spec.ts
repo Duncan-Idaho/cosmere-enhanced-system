@@ -1,8 +1,9 @@
 // Les greffes sur la fiche du système et la palette du jeton, à la souris, en MJ et en joueur : états à valeur, actions
 // grisées, vitesse modifiée et sa fenêtre, blessure de Shardblade ; coupées par le réglage, et sans effet sur les règles.
 import type { Locator, Page } from '@playwright/test';
+import { FOE, seat } from './combat';
 import { expect, test } from './fixtures';
-import { settled } from './foundry';
+import { reload, settled } from './foundry';
 import { MODULE_ID, WORLD } from './world';
 
 const names = { id: MODULE_ID, ...WORLD };
@@ -189,6 +190,74 @@ test('palette du jeton : la valeur est demandée ; une saisie invalide revient ;
   expect(await messages(gm.page)).toBe(0);
 });
 
+test('pendant une rencontre, un clic pose l’état sans fenêtre ; les états à valeur ne demandent qu’elle', async ({
+  gm,
+  player,
+}) => {
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await combat.activate(gm.page, FOE);
+  const simple = ['determined', 'stunned', 'slowed'];
+  const valued = {
+    afflicted: ['formula', 'damageType'],
+    enhanced: ['amount', 'attribute'],
+    diminished: ['amount', 'attribute'],
+    depleted: ['power'],
+  };
+  for (const { page } of [player, gm]) {
+    const sheet = await openSheet(page, 'effects');
+    const dialog = valueDialog(page);
+    for (const status of simple) {
+      for (const posed of [1, 0]) {
+        await condition(sheet, status).click();
+        await expect.poll(async () => (await effects(gm.page, status)).length).toBe(posed);
+      }
+    }
+    await settled(page);
+    await expect(dialog).toHaveCount(0);
+    for (const [status, asked] of Object.entries(valued)) {
+      await condition(sheet, status).click();
+      await expect(dialog).toBeVisible();
+      const fields = await dialog
+        .locator('.ces-state-value [name]')
+        .evaluateAll((fields) => fields.map((field) => field.getAttribute('name')));
+      expect(fields).toEqual(asked);
+      await dialog.locator('[data-action="cancel"]').click();
+      await expect(dialog).toHaveCount(0);
+    }
+    await closeSheet(page);
+
+    const hud = await openPalette(page);
+    for (const status of simple) {
+      for (const posed of [1, 0]) {
+        await hud.locator(`.status-effects [data-status-id="${status}"]`).click();
+        await expect.poll(async () => (await effects(gm.page, status)).length).toBe(posed);
+      }
+    }
+    await settled(page);
+    await expect(dialog).toHaveCount(0);
+    await page.evaluate(() => canvas.tokens.hud.close());
+  }
+});
+
+test('un monde qui a gardé l’ancien réglage de fin s’ouvre sans erreur', async ({ gm }) => {
+  const key = `${MODULE_ID}.askEnd`;
+  await gm.page.evaluate((key) => Setting.create({ key, value: 'false' }), key);
+  await reload(gm.page);
+  const state = await gm.page.evaluate(
+    ({ id, key }) => ({
+      stored: game.settings.storage.get('world').some((setting: any) => setting.key === key),
+      ready: !!game.modules.get(id).api,
+    }),
+    { id: MODULE_ID, key },
+  );
+  expect(state).toEqual({ stored: true, ready: true });
+  await gm.page.evaluate(async (key) => {
+    const settings = game.settings.storage.get('world');
+    await settings.find((setting: any) => setting.key === key).delete();
+  }, key);
+});
+
 test('API : un module ouvre la même fenêtre, ou garde son clic', async ({ gm, player }) => {
   type Asked = { status: string; options?: { overlay?: boolean }; name?: string };
   /** Lance le geste sans attendre la fenêtre ; `answer` attend ce qu'il rend. */
@@ -242,7 +311,7 @@ test('API : un module ouvre la même fenêtre, ou garde son clic', async ({ gm, 
       await expect.poll(() => effects(gm.page, 'enhanced')).toEqual([]);
     }
 
-    // Rien à demander : hors rencontre, ou état que le socle ne connaît pas.
+    // Rien à demander : état sans valeur, ou que le socle ne connaît pas.
     for (const status of ['prone', 'slowed', 'etat-inconnu']) {
       await manage(page, { status });
       expect(await answer(page)).toBe(false);

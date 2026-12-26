@@ -66,30 +66,67 @@ export function anchor<S extends StateStart>(
   return countInRounds(duration, start, seatingOf(combat, actor));
 }
 
-/** V14 : la même chose pour un effet créé sans le socle (glissé, écrit par une macro ou un autre module). */
-function anchorCreated(effect: EffectDocument): void {
+type Partials = { duration?: Partial<StateDuration>; start?: Partial<StateStart> };
+
+const lasts = ({ value, expiry }: StateDuration): boolean => value !== null || expiry !== null;
+
+/**
+ * V14 : la durée et le départ d'un effet écrit sans le socle (fenêtre d'effet de Foundry, glisser, macro, autre module). Les
+ * tours comptés sont ceux du combattant qui joue, comme Foundry le veut et le montre, mais le vrai : avec le système seul,
+ * Foundry prend le premier de la liste. Entre deux tours, ceux du porteur. Des tours sans événement finissent avec eux.
+ */
+function anchored(actor: ActorDocument, duration: StateDuration, given?: StateStart): Partials {
+  const own = currentStart(actor, duration.expiry);
+  const combat = game.combats!.get(own.combat ?? '') as unknown as CombatDocument | undefined;
+  const combatant = (combat && runningCombatant(combat)) ?? own.combatant;
+  const start = given
+    ? { ...given, combatant: given.combatant ?? own.combatant }
+    : { ...own, combatant };
+  const event = duration.units === 'turns' ? (duration.expiry ?? 'turnEnd') : duration.expiry;
+  const done = anchor({ ...duration, expiry: event }, start);
+  return {
+    // Rien à ranger (hors rencontre) : la durée reste telle qu'elle est écrite.
+    duration: done.duration.units === duration.units ? duration : done.duration,
+    start: done.start,
+  };
+}
+
+function anchorCreated(effect: EffectDocument, data: Partials): void {
   if (effect.parent?.documentName !== 'Actor') return;
+  const duration = readDuration(effect);
+  if (!lasts(duration)) return;
+  // Un départ donné fait foi, même sans combattant (`null` : les tours du porteur) ; sinon Foundry vient d'écrire le sien.
+  const given = data.start?.combatant !== undefined;
+  if (given && duration.units !== 'turns') return;
+  effect.updateSource(anchored(effect.parent, duration, given ? readStart(effect) : undefined));
+}
+
+/**
+ * Une durée donnée à un effet qui n'en avait pas, ou redonnée en tours, se compte à partir de maintenant : Foundry la
+ * compterait depuis la pose. Une durée seulement corrigée garde son départ.
+ */
+function anchorUpdated(effect: EffectDocument, changes: Partials): void {
+  if (effect.parent?.documentName !== 'Actor' || !changes.duration || changes.start) return;
   const before = readDuration(effect);
-  if (before.units !== 'turns' || before.value === null) return;
-  const own = currentStart(effect.parent, before.expiry);
-  const given = readStart(effect);
-  const start = given.combatant ? given : { ...given, combatant: own.combatant };
-  const anchored = anchor(before, start);
-  if (anchored.duration === before) return;
-  const { value, units } = anchored.duration;
-  effect.updateSource({
-    duration: { value, units },
-    start: { combatant: anchored.start.combatant },
-  });
+  const { value, units, expiry } = { ...before, ...changes.duration };
+  const same = value === before.value && units === before.units && expiry === before.expiry;
+  if (same || !lasts({ value, units, expiry }) || (lasts(before) && units !== 'turns')) return;
+  const { duration, start } = anchored(effect.parent, { value, units, expiry });
+  Object.assign(changes.duration, duration);
+  changes.start = start;
 }
 
 export function registerAnchor(): void {
   if (generation() < 14) return;
-  hooks().on('preCreateActiveEffect', (effect: EffectDocument) => {
-    try {
-      anchorCreated(effect);
-    } catch (error) {
-      logError(`duration of ${effect.name}`, error);
-    }
-  });
+  const guard =
+    (write: (effect: EffectDocument, data: Partials) => void) =>
+    (effect: EffectDocument, data: Partials) => {
+      try {
+        write(effect, data);
+      } catch (error) {
+        logError(`duration of ${effect.name}`, error);
+      }
+    };
+  hooks().on('preCreateActiveEffect', guard(anchorCreated));
+  hooks().on('preUpdateActiveEffect', guard(anchorUpdated));
 }
