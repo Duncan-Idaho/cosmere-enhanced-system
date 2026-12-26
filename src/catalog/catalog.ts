@@ -16,6 +16,15 @@ export function selectRule(rules: readonly ActionRule[], description: string): A
 
 const isEmpty = (rule: ActionRule) => Object.keys(rule).every((key) => key === 'texts');
 
+/**
+ * Ce qu'une source tient de la suivante quand elle n'en dit rien : une action d'un livre que l'on décrit sur l'objet ou
+ * dans un module reste permise sous Unconscious, et propose toujours le retour à la vie.
+ */
+export function inherited(rule: ActionRule | null): Pick<ActionRule, 'allowedWhile' | 'offers'> {
+  const { allowedWhile, offers } = rule ?? {};
+  return { ...(allowedWhile ? { allowedWhile } : {}), ...(offers ? { offers } : {}) };
+}
+
 export class Catalog {
   /** Par identifiant : le module qui l'a inscrit, et ses règles. */
   private readonly modules = new Map<string, readonly ActionRule[]>();
@@ -45,11 +54,14 @@ export class Catalog {
 
   /** Une copie : l'appelant peut la modifier. */
   find(id: string, description: string): (ActionRule & { from: 'module' | 'builtin' }) | null {
-    const own = this.modules.get(id);
-    if (own) return { ...structuredClone(selectRule(own, description)), from: 'module' };
     const given = this.builtin[fingerprint(id)];
-    if (!given) return null;
-    const rule = selectRule(Array.isArray(given) ? given : [given], description);
+    const rule = given ? selectRule(Array.isArray(given) ? given : [given], description) : null;
+    const own = this.modules.get(id);
+    if (own) {
+      const merged = { ...inherited(rule), ...selectRule(own, description) };
+      return { ...structuredClone(merged), from: 'module' };
+    }
+    if (!rule) return null;
     // Un identifiant partagé, dont ce texte-ci n'est pas connu : la liste ne sait rien de cet objet.
     return isEmpty(rule) ? null : { ...structuredClone(rule), from: 'builtin' };
   }

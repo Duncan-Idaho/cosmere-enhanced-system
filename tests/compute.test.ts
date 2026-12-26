@@ -127,17 +127,30 @@ describe('donnée calculée', () => {
 });
 
 describe('actions permises', () => {
-  it('ne reste à un Unconscious que celles de la liste', () => {
-    const [allowed] = DEFINITIONS.unconscious.changes.actions![0]!.only!;
+  const refused = { allowed: false, by: { source: { status: 'unconscious' } } };
+
+  it('ne reste à un Unconscious que celles qui se disent permises', () => {
     const effects = [state('unconscious')];
-    expect(computeUsable(effects, allowed!, t)).toEqual({ allowed: true, by: null });
     for (const action of ['autre', null]) {
-      expect(computeUsable(effects, action, t)).toMatchObject({
-        allowed: false,
-        by: { source: { status: 'unconscious' } },
+      expect(computeUsable(effects, action, ['unconscious'], t)).toEqual({
+        allowed: true,
+        by: null,
       });
+      expect(computeUsable(effects, action, [], t)).toMatchObject(refused);
+      expect(computeUsable(effects, action, ['stunned'], t)).toMatchObject(refused);
     }
-    expect(computeUsable([state('prone')], null, t).allowed).toBe(true);
+    expect(computeUsable([state('prone')], null, [], t).allowed).toBe(true);
+  });
+
+  it('lit encore la liste d’un effet posé avant', () => {
+    const old: AppliedEffect = {
+      ...state('unconscious'),
+      defined: true,
+      own: { actions: [{ fastTurn: false, only: ['permise'] }] },
+    };
+    expect(computeUsable([old], 'permise', [], t).allowed).toBe(true);
+    expect(computeUsable([old], 'autre', ['unconscious'], t).allowed).toBe(true);
+    expect(computeUsable([old], 'autre', [], t)).toMatchObject(refused);
   });
 });
 

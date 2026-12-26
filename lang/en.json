@@ -247,6 +247,8 @@
       "has": "{name} must be {status}.",
       "lacks": "{name} cannot do this while {status}.",
       "skillRank": "{name} needs at least {min} rank in {skill}.",
+      "noTarget": "{item}: choose a target first.",
+      "targetLacks": "{name} must not be {status}.",
       "forbidden": "{name} cannot do that. {reason}"
     },
     "Migration": {

@@ -1,8 +1,8 @@
 // Ce qu'il faut pour utiliser une action (`requires`, docs/api.md, § 7) : sinon l'usage est refusé, avec un
 // avertissement, et `usable` dit la même chose sans utiliser l'action.
-import type { ActionRule, UsableAnswer } from '../api/types';
+import type { ActionRule, StatusId, UsableAnswer } from '../api/types';
 import { MODULE_ID } from '../constants';
-import { unmetRequirement } from '../rules/action-use';
+import { unmetRequirement, unmetTarget } from '../rules/action-use';
 import { catalogApi } from './catalog';
 import { config, hooks, translate } from './environment';
 import { summarize } from './read';
@@ -56,6 +56,28 @@ export function refusal(actor: ActorDocument, item: ItemDocument): string | null
       });
 }
 
+/** La phrase qui refuse l'usage à cause des cibles de ce client, ou `null`. */
+function targetRefusal(item: ItemDocument): string | null {
+  const rule = catalogApi.find(item as never) as ActionRule | null;
+  const targets = [...game.user!.targets].flatMap(({ name, actor }) =>
+    actor
+      ? [
+          {
+            name,
+            has: (status: StatusId) => summarize(actor as unknown as ActorDocument, status).active,
+          },
+        ]
+      : [],
+  );
+  const unmet = rule && unmetTarget(rule, targets);
+  if (!unmet) return null;
+  if (unmet === 'none') return translate('CES.Requires.noTarget', { item: item.name });
+  return translate(unmet.kind === 'has' ? 'CES.Requires.has' : 'CES.Requires.targetLacks', {
+    name: unmet.target.name,
+    status: statusName(unmet.status),
+  });
+}
+
 export function usableByRequirements(actor: ActorDocument, item: ItemDocument): UsableAnswer {
   const label = refusal(actor, item);
   return label
@@ -76,7 +98,7 @@ export function registerRequirements(): void {
     item: ItemDocument & { actor?: ActorDocument | null },
     { actor = item.actor }: { actor?: ActorDocument | null } = {},
   ) => {
-    const label = actor && (refusal(actor, item) ?? forbidden(actor, item));
+    const label = actor && (refusal(actor, item) ?? forbidden(actor, item) ?? targetRefusal(item));
     if (!label) return true;
     ui.notifications!.warn(label);
     return false;

@@ -72,8 +72,9 @@ du travail est dans les issues GitHub.
   liste de **changements de son effet** (clés `flags.cosmere-enhanced-system.rolls`, `.grants`, `.costs`, `.speed`,
   `.actions`, valeur en JSON), que le socle écrit en complétant les définitions des conditions du système ; n'importe
   quel effet peut porter les mêmes, avec ou sans condition. Une action se décrit par des **effets rangés dedans** (non
-  transférés, posés à l'usage), des conditions retirées et des conditions exigées. Reste du code : un jet avec sa
-  difficulté, une blessure, le retour à la vie, les dégâts d'Afflicted.
+  transférés, posés à l'usage), des conditions retirées, des conditions exigées (de soi, des cibles), les états
+  malgré lesquels elle est permise et la règle qu'elle propose (#50) : aucune empreinte d'action dans le code. Reste du
+  code : un jet avec sa difficulté, une blessure, le retour à la vie, les dégâts d'Afflicted.
 - **Le contenu qu'on ne peut pas modifier** (système, livres) se décrit de la même façon dans la liste intégrée du socle
   et le catalogue des modules. Le socle cherche ce que fait un objet **à son usage**, sans rien écrire dessus : ce qui est
   écrit sur l'objet d'abord, puis le catalogue, la liste intégrée, le texte. Jamais de règle d'objet à notre type.

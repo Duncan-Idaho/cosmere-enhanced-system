@@ -2,7 +2,7 @@
 // liste intégrée, et le texte si le réglage le demande. Rien n'est écrit sur l'objet.
 import type { ActionRule, CatalogApi, EffectApplication, EffectTemplate } from '../api/types';
 import { BUILTIN } from '../catalog/builtin';
-import { Catalog } from '../catalog/catalog';
+import { Catalog, inherited } from '../catalog/catalog';
 import { fingerprint } from '../catalog/fingerprint';
 import { computeFormula, readEffects, type Resolver } from '../catalog/read-text';
 import { checkRule } from '../catalog/validate';
@@ -90,11 +90,11 @@ export const catalogApi: CatalogApi = Object.freeze({
   find(ref) {
     const item = resolve(ref) as unknown as ItemDocument | null;
     if (item?.documentName !== 'Item') return null;
-    const own = written(item);
-    if (own) return { ...own, from: 'item' };
-    const resolver = resolverOf(holder(item));
     const { id, description } = item.system;
     const found = id ? catalog.find(id, description?.value ?? '') : null;
+    const own = written(item);
+    if (own) return { ...inherited(found), ...own, from: 'item' };
+    const resolver = resolverOf(holder(item));
     if (found) return { ...computed(found, resolver), from: found.from };
     const read = fromText(item, resolver);
     return read && { ...read, from: 'text' };

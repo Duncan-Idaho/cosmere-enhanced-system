@@ -38,30 +38,46 @@ function checkEffect(effect: unknown, fail: (what: string) => never): void {
   readContributions(contributionChanges(changes, 14), () => fail('invalid changes'));
 }
 
+function checkStatuses(given: unknown, path: string, fail: (what: string) => never): Fields {
+  if (!isObject(given)) return fail(`${path} must be an object`);
+  for (const key of ['has', 'lacks']) {
+    if (given[key] !== undefined && !isList(given[key], isStatusId)) {
+      fail(`${path}.${key} must be a list of statuses`);
+    }
+  }
+  return given;
+}
+
+const isOffer = (entry: unknown) =>
+  isObject(entry) &&
+  entry.rule === 'life.return' &&
+  (entry.talent === undefined || (typeof entry.talent === 'string' && entry.talent !== ''));
+
 /** Lève une erreur si la règle est mal écrite. */
 export function checkRule(rule: unknown, path: string): asserts rule is ActionRule {
   const fail = (what: string): never => {
     throw new Error(`${path}: ${what}`);
   };
   if (!isObject(rule)) return fail('must be an object');
-  const { texts, requires, removes, applies, movement, cost } = rule;
+  const { texts, requires, allowedWhile, offers, removes, applies, movement, cost } = rule;
   if (texts !== undefined && !isList(texts, isPrint)) {
     fail('texts must be SHA-256 fingerprints (12 characters or more, lower case)');
   }
   if (requires !== undefined) {
-    if (!isObject(requires)) return fail('requires must be an object');
-    for (const key of ['has', 'lacks']) {
-      if (requires[key] !== undefined && !isList(requires[key], isStatusId)) {
-        fail(`requires.${key} must be a list of statuses`);
-      }
-    }
-    const rank = requires.skillRank;
+    const { skillRank: rank, targets } = checkStatuses(requires, 'requires', fail);
+    if (targets !== undefined) checkStatuses(targets, 'requires.targets', fail);
     if (
       rank !== undefined &&
       !(isObject(rank) && typeof rank.skill === 'string' && isAmount(rank.min))
     ) {
       fail('requires.skillRank needs a skill and a min');
     }
+  }
+  if (allowedWhile !== undefined && !isList(allowedWhile, isStatusId)) {
+    fail('allowedWhile must be a list of statuses');
+  }
+  if (offers !== undefined && !isList(offers, isOffer)) {
+    fail('offers must list { rule: life.return, talent? }');
   }
   if (
     removes !== undefined &&

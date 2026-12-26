@@ -1,10 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import en from '../lang/en.json';
-import { fingerprint } from '../src/catalog/fingerprint';
 import { checkRule } from '../src/catalog/validate';
 import { ACTIONS } from '../src/foundry/actions';
-import { DEFINITIONS } from '../src/states/definitions';
 
 interface Doc {
   _id: string;
@@ -55,7 +53,7 @@ describe('le pack d’actions', () => {
   });
 
   it('« Reprendre conscience » est permise à un Unconscious', () => {
-    const [only] = DEFINITIONS.unconscious.changes.actions!.map((change) => change.only);
-    expect(only).toContain(fingerprint('ces-regain-consciousness'));
+    const { action } = byId['ces-regain-consciousness']!.flags['cosmere-enhanced-system']!;
+    expect(action).toMatchObject({ allowedWhile: ['unconscious'] });
   });
 });

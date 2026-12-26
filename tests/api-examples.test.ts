@@ -153,6 +153,19 @@ const standUp: ItemFlags = {
 /** Le drapeau de l'effet « vitesse −5 » rangé dans l'action. */
 const standUpEffect: EffectFlags = { apply: { target: 'self', on: 'use' } };
 
+/** Une action fictive qui dit tout d'elle-même (docs/api.md, § 7). */
+const secondWind: ItemFlags = {
+  action: {
+    requires: {
+      skillRank: { skill: 'med', min: 1 },
+      targets: { has: ['dead'] },
+    },
+    removes: [{ status: 'focused', from: 'self' }],
+    allowedWhile: ['unconscious'],
+    offers: [{ rule: 'life.return', talent: 'mon-talent' }],
+  },
+};
+
 /** Brace, action du système : décrite dans la liste intégrée. */
 const brace: ActionRule = {
   applies: [{ status: 'braced', target: 'self', on: 'use' }],
@@ -179,6 +192,7 @@ describe('exemples de la proposition d’API', () => {
       setting,
       standUp,
       standUpEffect,
+      secondWind,
       brace,
       definitions,
     ]) {

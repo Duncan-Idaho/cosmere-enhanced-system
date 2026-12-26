@@ -1,6 +1,6 @@
 // Ce qu'une action fait, trié : ce qui suit la règle `action.use` et ce qui est seulement proposé (`due`, même en auto) ;
 // et ce qu'il faut pour l'utiliser. Fonctions pures.
-import type { ActionRule, StatusId } from '../api/types';
+import type { ActionRule, StatusId, StatusRequirement } from '../api/types';
 import { isValued } from '../states/values';
 
 export type RuleSource = 'item' | 'module' | 'builtin' | 'text';
@@ -50,14 +50,43 @@ export interface Requirer {
   rank(skill: string): number;
 }
 
-export type Unmet =
-  { kind: 'has' | 'lacks'; status: StatusId } | { kind: 'skillRank'; skill: string; min: number };
+export type UnmetStatus = { kind: 'has' | 'lacks'; status: StatusId };
+export type Unmet = UnmetStatus | { kind: 'skillRank'; skill: string; min: number };
+
+type Bearer = Pick<Requirer, 'has'>;
+
+function unmetStatus({ has, lacks }: StatusRequirement, actor: Bearer): UnmetStatus | null {
+  const forbidden = lacks?.find((status) => actor.has(status));
+  if (forbidden) return { kind: 'lacks', status: forbidden };
+  const missing = has?.find((status) => !actor.has(status));
+  return missing ? { kind: 'has', status: missing } : null;
+}
 
 export function unmetRequirement({ requires }: ActionRule, actor: Requirer): Unmet | null {
-  const forbidden = requires?.lacks?.find((status) => actor.has(status));
-  if (forbidden) return { kind: 'lacks', status: forbidden };
-  const missing = requires?.has?.find((status) => !actor.has(status));
-  if (missing) return { kind: 'has', status: missing };
-  const rank = requires?.skillRank;
+  if (!requires) return null;
+  const unmet = unmetStatus(requires, actor);
+  if (unmet) return unmet;
+  const rank = requires.skillRank;
   return rank && actor.rank(rank.skill) < rank.min ? { kind: 'skillRank', ...rank } : null;
 }
+
+/** La première cible qui ne convient pas ; `none` : il en faut une. Toutes doivent convenir. */
+export function unmetTarget<T extends Bearer>(
+  { requires }: ActionRule,
+  targets: readonly T[],
+): 'none' | (UnmetStatus & { target: T }) | null {
+  const wanted = requires?.targets;
+  if (!wanted?.has?.length && !wanted?.lacks?.length) return null;
+  if (!targets.length) return 'none';
+  for (const target of targets) {
+    const unmet = unmetStatus(wanted, target);
+    if (unmet) return { ...unmet, target };
+  }
+  return null;
+}
+
+/** Les états malgré lesquels l'action se dit permise : exiger un état, c'est aussi être permise sous cet état. */
+export const allowedStatuses = (rule: ActionRule | null): StatusId[] => [
+  ...(rule?.allowedWhile ?? []),
+  ...(rule?.requires?.has ?? []),
+];

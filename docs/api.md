@@ -645,13 +645,15 @@ Repos, santé à 0, blessures et retour à la vie (#7) :
 
 **Révisé après relecture.** Tout ce qui se décrit est une donnée visible ; le code ne garde que la logique.
 
-Une action se décrit avec trois briques :
+Une action se décrit avec ces briques :
 
 | Brique                                   | Où, dans un objet que l'on peut modifier                               |
 | ---------------------------------------- | ---------------------------------------------------------------------- |
 | Les effets posés à l'usage               | des effets rangés dans l'action, non transférés, avec le drapeau `apply` (sur soi ou sur les cibles, à l'usage ou à la touche) |
 | Les conditions retirées à l'usage        | drapeau `action` de l'objet : `removes`                                |
-| Ce qu'il faut pour l'utiliser            | drapeau `action` de l'objet : `requires` (conditions exigées, interdites, rang de compétence) |
+| Ce qu'il faut pour l'utiliser            | drapeau `action` de l'objet : `requires` (conditions exigées, interdites, rang de compétence ; `targets` : conditions de chaque cible) |
+| Permise malgré un état                   | drapeau `action` de l'objet : `allowedWhile`                           |
+| Une règle proposée à l'usage             | drapeau `action` de l'objet : `offers` (`life.return`, au besoin avec un talent) |
 
 « Se relever », action du socle, sans code :
 
@@ -663,6 +665,50 @@ Une action se décrit avec trois briques :
 //   changement : system.movement.walk.rate.bonus, ajouter, -5
 //   durée : { expiry: 'turnStart' }, drapeau apply : { target: 'self', on: 'use' }
 ```
+
+Un objet complet (#50), fictif : il ne vise que des morts, propose leur retour à la vie à qui a un certain talent, se fait
+même Unconscious, et coûte à qui l'utilise son état Focused et sa vitesse. C'est la donnée d'un objet, telle qu'une macro la crée ou qu'un compendium la garde.
+
+```ts
+await actor.createEmbeddedDocuments('Item', [{
+  name: 'Second souffle',
+  type: 'action',
+  system: {
+    id: 'mon-second-souffle',
+    activation: { type: 'utility', cost: { type: 'act', value: 2 },
+                  consumption: [{ type: 'resource', resource: 'foc', value: { min: 1, max: 1, actual: 1 },
+                                 matchDocument: { steps: [{ target: 'ancestor', documentType: 'Actor',
+                                                            matchBy: 'document-type' }] } }] },
+  },
+  flags: { 'cosmere-enhanced-system': { action: {
+    // qui l'utilise a un rang de Médecine ; chaque cible est Dead
+    requires: { skillRank: { skill: 'med', min: 1 }, targets: { has: ['dead'] } },
+    removes: [{ status: 'focused', from: 'self' }],
+    allowedWhile: ['unconscious'],
+    offers: [{ rule: 'life.return', talent: 'mon-talent' }],
+  } } },
+  // posé sur soi à l'usage
+  effects: [{ name: 'Essoufflé', transfer: false, statuses: ['slowed'],
+              flags: { 'cosmere-enhanced-system': { apply: { target: 'self', on: 'use' } } } }],
+}]);
+```
+
+Une action qui réveille autrui s'écrit de même : `requires: { targets: { has: ['unconscious'] } }` et
+`removes: [{ status: 'unconscious', from: 'targets' }]`.
+
+- **`requires.targets`** : les cibles sont celles que vise l'utilisateur au moment du clic. **Toutes** doivent convenir ;
+  sinon l'usage est refusé avant toute dépense, et l'avertissement nomme la première qui ne convient pas
+  (rien n'est fait à moitié). **Sans cible, l'usage est refusé** aussi. `usable` n'en juge pas
+  (la fiche ne grise pas une action selon les cibles) : un module qui veut le montrer lit `catalog.find(item).requires`.
+- **`allowedWhile`** : les états malgré lesquels l'action reste permise, quand leur effet ne laisse que quelques actions
+  (`only`, § 3). Un état de `requires.has` l'est d'office : exiger d'être Unconscious, c'est être permise à un
+  Unconscious. La liste `only` d'un effet garde son sens (des empreintes) ; celle d'Unconscious est maintenant vide, et
+  un effet posé avant garde la sienne.
+- **`offers`** : `life.return` est proposée (`due`, même en auto) pour chaque cible *Dead*. `talent` : seulement si qui
+  l'utilise a ce talent, dit par son `system.id` ou par l'empreinte de celui-ci (liste intégrée).
+- **Ce qui est écrit l'emporte**, et tout le reste est remplacé d'un bloc, sauf `allowedWhile` et `offers` : absents de
+  l'objet (ou de l'entrée d'un module), ils viennent de la source suivante, pour qu'une action d'un livre que l'on décrit
+  soi-même ne les perde pas. Une liste vide (`[]`) les coupe.
 
 **Le contenu que l'on ne peut pas modifier** (système, livres) se décrit de la même façon, mais dans une liste : celle
 du socle, où une action d'un livre est désignée par l'empreinte de son identifiant, ou le catalogue qu'un module
@@ -696,8 +742,8 @@ Hooks.once('cosmere-enhanced-system.init', (ces) => {
 6. À la préparation de l'acteur, les changements de l'effet sont publiés dans ses données (§ 4).
 7. À la fin dite par sa durée, le socle fait finir l'effet et l'annonce.
 
-Ce qui reste du code, retrouvé par l'identifiant de l'action : une blessure, le retour à la vie, les dégâts
-d'Afflicted. « Soigner » n'en est pas : le socle laisse le système faire le jet, le MJ (ou le module de cartes) juge le
+Ce qui reste du code : une blessure, ce que fait le retour à la vie, les dégâts d'Afflicted. Aucune action n'y est
+reconnue par son identifiant : elle dit elle-même ce qu'elle propose (`offers`). « Soigner » n'en est pas : le socle laisse le système faire le jet, le MJ (ou le module de cartes) juge le
 test et rend la santé (décision de l'humain, #12).
 
 - `requires` refuse l'usage avec un avertissement, par `cosmere-rpg.preUseItem` ; `ces.usable(actor, item)` donne la
@@ -713,7 +759,7 @@ Précisions de l'implémentation du catalogue (#9) :
   effets rangés dans l'objet : pour les poser, copier ces effets eux-mêmes, qui peuvent porter plus (une vitesse −5).
 - `catalog.register` s'appelle dans `cosmere-enhanced-system.init`, chez chaque client. Une entrée mal écrite lève une erreur
   qui dit où, et rien de l'appel n'est inscrit. Pour un même identifiant, le dernier inscrit l'emporte ; `{}` dit « cette
-  action ne fait rien » et coupe la liste intégrée et le texte.
+  action ne fait rien » et coupe la liste intégrée et le texte (sauf `allowedWhile` et `offers`, à vider par `[]`).
 - `texts` : SHA-256 de la description sans balises, espaces réduits, en minuscules ; 12 caractères au moins.
 - Montant d'Afflicted : une formule peut citer `@…` ; `find` la calcule chez le personnage qui a l'objet.
 - Exhausted à plusieurs niveaux : la même entrée, répétée.
@@ -742,7 +788,8 @@ Précisions de l'implémentation des actions (#10) :
 - « Soigner » : le rang de Médecine est exigé (`requires`) et le jet est celui du système ; la difficulté, le soin et le
   désavantage sur soi restent au module de cartes.
 - `life.return` est proposée (`due`, même en auto) à l'usage de *Resuscitation*, ou de *Field Medicine* avec ce talent,
-  sur une cible *Dead* : le test n'est pas jugé ici.
+  sur une cible *Dead* : le test n'est pas jugé ici. Depuis #50, c'est leur entrée de la liste intégrée qui le dit
+  (`offers`).
 
 ### Braced
 
@@ -839,3 +886,5 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
 
 13. Un geste se joue et s'annonce chez qui le fait, avec ou sans MJ ; le MJ actif garde le reste (2026-12-25, issue #39,
     § 6).
+14. Trois champs de plus dans la description d'une action (2026-12-26, issue #50, § 7) : condition de la cible, action
+    permise malgré un état, retour à la vie.

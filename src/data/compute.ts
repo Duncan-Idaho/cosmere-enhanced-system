@@ -191,15 +191,21 @@ export function computeActorData(
   };
 }
 
-/** Ce que les états permettent d'une action, désignée par son empreinte (`null` : elle n'a pas d'identifiant). */
+/**
+ * Ce que les états permettent d'une action, désignée par son empreinte (`null` : elle n'a pas d'identifiant). `despite` :
+ * les états malgré lesquels elle se dit permise.
+ */
 export function computeUsable(
   effects: AppliedEffect[],
   action: string | null,
+  despite: readonly StatusId[],
   t: Translate,
 ): UsableAnswer {
   for (const entry of collect(effects, 'actions')) {
     const { only } = entry.value;
     if (!only || (action !== null && only.includes(action))) continue;
+    const statuses = entry.status ? [entry.status] : entry.effect.statuses;
+    if (statuses.some((status) => despite.includes(status))) continue;
     const source = sourceOf(entry, t);
     return { allowed: false, by: { source, label: explain(source, t('CES.Actions.Only'), t) } };
   }
