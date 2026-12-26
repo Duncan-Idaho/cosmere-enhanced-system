@@ -136,6 +136,35 @@ describe('liste intégrée', () => {
     }
   });
 
+  it('dit les états posés à la touche par huit actions d’adversaires (#65)', () => {
+    const next = { duration: { value: 1, units: 'turns', expiry: 'turnEnd' } };
+    const hit = (status: string, more = {}) => ({
+      applies: [{ status, target: 'targets', on: 'hit', ...more }],
+    });
+    const vital = { value: { formula: '1d8', damageType: 'vital' } };
+    expect(BUILTIN).toMatchObject({
+      '497a48d99526cc76a56de9228b6cb400bd7282fb326a76aa419b5564a0a53923': [
+        {},
+        { texts: ['5756d65a9f19'], ...hit('slowed', { ...next, turnOf: 'origin' }) },
+      ],
+    });
+    const whole = {
+      efae9348547ab9f4a17b06e88255ed309b51207d688089d38d52ff409d0754c5: hit('afflicted', vital),
+      '9ca811dc2aff0f0b9fe79fadef592e531dbcdbd61ed4c82f2137684ccbfb5185': hit('exhausted'),
+      '1d110c9ad439c5c6135b6a7258819cb2a70c4634c0777b7c39cf4e890b336bbd': hit('disoriented', next),
+      '713e640d21280d6cae939555c307d198d8108e3852666ec285b25dcb8529c16c': hit('restrained', next),
+      '677beb58f8c052a05acdcfb4b7b62c8ce231351625a0b3452a18aac6fc3ee0fd': hit('prone'),
+      b163f431840f7b2c0da0fcd4b15322879b417709b7a9a3b8cfcd93b269b78259: hit('prone'),
+    };
+    for (const [key, rule] of Object.entries(whole)) expect(BUILTIN[key]).toEqual(rule);
+    // Identifiant partagé avec un déplacement : une règle de plus, les autres ne changent pas.
+    expect(BUILTIN.f0209ebd3e2af439aa729027dfcfcd7678ed815651ac6c2f481316e7400e7510).toEqual([
+      {},
+      { texts: ['4ff410ed39c4', '9a61ad822349'], movement: { distance: { feet: 10 }, ask: true } },
+      { texts: ['a20981be57f7'], ...hit('restrained') },
+    ]);
+  });
+
   it('pose Braced à l’usage de Brace', () => {
     expect(new Catalog(BUILTIN).find('brace', '')).toEqual({
       applies: [{ status: 'braced', target: 'self', on: 'use' }],

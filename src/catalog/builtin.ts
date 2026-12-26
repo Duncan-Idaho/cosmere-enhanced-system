@@ -144,6 +144,16 @@ export const BUILTIN: Entries = {
       },
     ],
   },
+  '1d110c9ad439c5c6135b6a7258819cb2a70c4634c0777b7c39cf4e890b336bbd': {
+    applies: [
+      {
+        status: 'disoriented',
+        target: 'targets',
+        on: 'hit',
+        duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+      },
+    ],
+  },
   '1d5616243c2747b670dde90a5d5e16d166d11599e0945237761ec83e15b8ada0': {
     texts: ['8a2c609eb999'],
     movement: { distance: { rate: 0.25 } },
@@ -292,6 +302,21 @@ export const BUILTIN: Entries = {
   '4868e5cf2a086e1c197ce0bbc29720db9e95527e1a64341c6a346ace2eaae8d2': {
     offers: [{ rule: 'life.return' }],
   },
+  '497a48d99526cc76a56de9228b6cb400bd7282fb326a76aa419b5564a0a53923': [
+    {},
+    {
+      texts: ['5756d65a9f19'],
+      applies: [
+        {
+          status: 'slowed',
+          target: 'targets',
+          on: 'hit',
+          duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+          turnOf: 'origin',
+        },
+      ],
+    },
+  ],
   '4ad5910e9dafb92df1358304678516ec2a2b4b10c3c38e248317a40608f1e945': {
     applies: [
       {
@@ -381,6 +406,9 @@ export const BUILTIN: Entries = {
       { status: 'exhausted', target: 'self', on: 'use' },
     ],
   },
+  '677beb58f8c052a05acdcfb4b7b62c8ce231351625a0b3452a18aac6fc3ee0fd': {
+    applies: [{ status: 'prone', target: 'targets', on: 'hit' }],
+  },
   '6796087b64d2bbe6c1da43ac6d12c1e83dfffbcca528e6052a067381250fd9e8': {
     texts: ['a4a707523ac7'],
     movement: { distance: { rate: 1 }, ask: true },
@@ -405,6 +433,16 @@ export const BUILTIN: Entries = {
   '6bf3850927b564cdd19f75012a70c318c9d87e3a42fdde013400a06cfe8bf4ef': {
     texts: ['f4383f169f2b', '45fdd19eac82', '712e41887531'],
     movement: { distance: { feet: 5 } },
+  },
+  '713e640d21280d6cae939555c307d198d8108e3852666ec285b25dcb8529c16c': {
+    applies: [
+      {
+        status: 'restrained',
+        target: 'targets',
+        on: 'hit',
+        duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+      },
+    ],
   },
   '71747126c0261a2ea4494794882f966e220c97ce32d220ecde418a326a54a4e8': {
     texts: ['41a0033f695b', 'c8c463fdb1d8', '717922a5058a'],
@@ -508,6 +546,9 @@ export const BUILTIN: Entries = {
   '9b2380476533c0b39016d0060ff06f4729db61574bb4886fea6ff7e78cfa9adf': {
     applies: [{ status: 'focused', target: 'targets', on: 'use' }],
   },
+  '9ca811dc2aff0f0b9fe79fadef592e531dbcdbd61ed4c82f2137684ccbfb5185': {
+    applies: [{ status: 'exhausted', target: 'targets', on: 'hit' }],
+  },
   '9cf660df133d901ff09a50455ed84656f816291a530b70c53dcd3fa9e7a82c76': {
     applies: [
       {
@@ -574,6 +615,9 @@ export const BUILTIN: Entries = {
     {},
     { texts: ['b2e8b98debe8'], movement: { distance: { rate: 1 }, ask: true } },
   ],
+  b163f431840f7b2c0da0fcd4b15322879b417709b7a9a3b8cfcd93b269b78259: {
+    applies: [{ status: 'prone', target: 'targets', on: 'hit' }],
+  },
   b36f8b19c72095f87b3ec70b6437937c3a3d0beee10ccc4cab51069875d1e383: {
     applies: [
       {
@@ -830,6 +874,16 @@ export const BUILTIN: Entries = {
       },
     ],
   },
+  efae9348547ab9f4a17b06e88255ed309b51207d688089d38d52ff409d0754c5: {
+    applies: [
+      {
+        status: 'afflicted',
+        target: 'targets',
+        on: 'hit',
+        value: { formula: '1d8', damageType: 'vital' },
+      },
+    ],
+  },
   eff49bac00bbc6b1dd3961bbc858ddc6ad4794ad4f724116f007878ad3cd8dff: [
     {},
     {
@@ -847,6 +901,7 @@ export const BUILTIN: Entries = {
   f0209ebd3e2af439aa729027dfcfcd7678ed815651ac6c2f481316e7400e7510: [
     {},
     { texts: ['4ff410ed39c4', '9a61ad822349'], movement: { distance: { feet: 10 }, ask: true } },
+    { texts: ['a20981be57f7'], applies: [{ status: 'restrained', target: 'targets', on: 'hit' }] },
   ],
   f2474d44ff453eeade8bbe5adbf3bc50e25f1af15c35f29879b0df4d5891aba2: {
     applies: [{ status: 'prone', target: 'self', on: 'use' }],
