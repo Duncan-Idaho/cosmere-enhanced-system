@@ -184,7 +184,7 @@ l'effet**, que l'on voit et que l'on modifie dans l'éditeur d'effets de Foundry
 | `flags.cosmere-enhanced-system.rolls`      | `{"kind":"disadvantage"}`                             | Restrained         |
 | `flags.cosmere-enhanced-system.rolls`      | `{"kind":"penalty","value":1,"perLevel":true}`        | Exhausted          |
 | `flags.cosmere-enhanced-system.grants`     | `{"kind":"advantage","attack":"melee","reach":true}`  | Prone              |
-| `flags.cosmere-enhanced-system.grants`     | `{"kind":"disadvantage","attack":true}`               | Braced             |
+| `flags.cosmere-enhanced-system.grants`     | `{"kind":"disadvantage","attack":true,"anyTarget":true}` | Braced             |
 | `flags.cosmere-enhanced-system.costs`      | `{"resource":"foc","delta":-1,"last":true}`           | Focused            |
 | `flags.cosmere-enhanced-system.speed`      | `{"kind":"half"}`, `{"kind":"fixedOnly"}`, `{"kind":"none"}` | Slowed, Restrained, Immobilized |
 | `flags.cosmere-enhanced-system.actions`    | `{"actionsLost":2,"reactionsLost":1}`, `{"fastTurn":false}` | Stunned, Surprised |
@@ -420,7 +420,7 @@ actor.flags['cosmere-enhanced-system'] = {
   actions: { actionsLost: 2, reactionsLost: 1, fastTurn: true,
              modifiers: [{ source: {…}, label: 'Stunned : 2 actions et 1 réaction en moins' }] },
   rolls:   [{ id: 'state:restrained', kind: 'disadvantage', source: {…}, label: 'Restrained' },
-            { id: 'state:exhausted',  kind: 'penalty', value: 2, source: {…}, label: 'Exhausted [2]' },
+            { id: 'state:exhausted',  kind: 'penalty', value: 2, source: {…}, label: 'Exhausted (2)' },
             { id: 'stance:flamestance', kind: 'advantage', skills: ['inm'], source: {…}, label: '…' }],
   grants:  [{ id: 'state:prone', kind: 'advantage', attack: 'melee', reach: true, source: {…}, label: 'Prone' }],
   costs:   [{ id: 'state:focused', resource: 'foc', delta: -1, last: true, source: {…}, label: 'Focused' }],
@@ -485,11 +485,18 @@ Hooks.on('cosmere-rpg.preAttackRollConfiguration', (options, item) => {
   roll.modifiers;  // l'explication, entrée par entrée :
   // [{ label: 'Prone', source: {…}, kind: 'advantage', target: 'Scene…Token…', outcome: 'applied' },
   //  { label: 'Restrained', source: {…}, kind: 'disadvantage', outcome: 'cancelled' },
-  //  { label: 'Exhausted [2]', source: {…}, kind: 'penalty', value: 2, outcome: 'applied' }]
+  //  { label: 'Exhausted (2)', source: {…}, kind: 'penalty', value: 2, outcome: 'applied' }]
 });
 ```
 
 - Une entrée donnée par une partie seulement des cibles est `partial` et ne compte pas ; un jeton caché ne donne rien.
+  Exception : une entrée `anyTarget` (Braced) compte dès qu'une cible la donne (décision de l'humain, #53). Elle reste
+  dite `partial`, avec sa `target`, pour qu'un module nomme les cibles : le résultat net (`d20`, `plot`, `bonus`…) la
+  comprend déjà, un module ne la rajoute pas.
+- Un attaquant sans jeton sur la scène n'a pas de place à mesurer : son attaque de mêlée est tenue à portée (Prone donne
+  l'avantage). Une cible sans jeton ne donne rien qui demande l'allonge.
+- `label` et `source.label` n'ont jamais de crochets (`Exhausted [-2]` devient `Exhausted (-2)`) : ils peuvent servir de
+  légende à un terme de jet. Le nom de l'effet ne change pas.
 - Une attaque dont le type n'est pas dit et dont le texte parle de portée sans dire d'allonge ne reçoit pas un avantage de
   mêlée : l'entrée est une `note`.
 - `outcome` dit ce que chaque entrée est devenue : `applied`, `cancelled` (annulée par une entrée contraire), `spare`
@@ -773,7 +780,8 @@ Précisions de l'implémentation du catalogue (#9) :
   l'attaque d'une autre action. Un état qui dure « jusqu'à la fin de la scène » finit à `sceneEnd`. Celui qui dure jusqu'à un geste n'a pas de
   `duration` : il se retire à la main.
 - **Repli par le texte** : réglage `catalogText` (`off` par défaut, `on`), sous `action.use`. Il lit les textes anglais des
-  actions. Afflicted se lit même quand il est au choix du lanceur, sans `value` si le montant ou le type manque ; les
+  actions. Afflicted se lit même quand il est au choix du lanceur, sans `value` si le montant ou le type manque : ce qui se
+  lit (`formula` ou `damageType`) est alors dans `partialValue`, à proposer dans la saisie ; les
   autres états seulement dans une phrase sans condition ni choix. C'est une supposition : une règle `from: 'text'` est à
   proposer (`due`), jamais à appliquer seule, même en auto.
 
@@ -811,7 +819,8 @@ le coupe tour à tour). Les états du socle le remplacent : le socle le suspend 
 
 Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
 n'est pas déclaré comme condition complète du système (l'immunité n'y servirait à rien). Son effet porte lui-même
-« désavantage à qui l'attaque ». Ses fins restent celles d'aujourd'hui : déplacement, attaque, fin de la rencontre (règle `braced.end`). En V13 comme en
+« désavantage à qui l'attaque », qui compte dès qu'une seule cible visée est Braced (`anyTarget`, § 4 ; définition 2 :
+un Braced posé par une version d'avant ne compte, jusqu'à sa fin, que si toutes les cibles le sont). Ses fins restent celles d'aujourd'hui : déplacement, attaque, fin de la rencontre (règle `braced.end`). En V13 comme en
 V14, le déplacement d'un jeton est suivi par qui l'a déplacé et l'attaque par qui utilise l'action.
 
 ### Postures : fin et prise
