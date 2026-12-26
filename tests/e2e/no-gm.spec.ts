@@ -418,6 +418,43 @@ test('sans MJ, une action agit sur les personnages du joueur, et laisse les autr
   });
 });
 
+test('sans MJ, le joueur pose un état à valeur par la fenêtre que l’API ouvre', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await withoutGM({ browser, gm, player }, async (second) => {
+    const { page } = player;
+    await page.evaluate(({ id, character }) => {
+      (globalThis as any).__managed = game.modules
+        .get(id)
+        .api.states.manage(game.actors.getName(character), 'afflicted', { overlay: true });
+    }, names);
+    const dialog = page.locator('.application.dialog:has(.ces-state-value)');
+    await dialog.locator('input[name="formula"]').fill('1d6');
+    await dialog.locator('[data-action="add"]').click();
+    expect(await page.evaluate(async () => (await (globalThis as any).__managed) as boolean)).toBe(
+      true,
+    );
+    await expect(dialog).toHaveCount(0);
+    await expect
+      .poll(() =>
+        second.evaluate(
+          (name) =>
+            game.actors
+              .getName(name)
+              .effects.map((effect: any) => [effect.name, effect.getFlag('core', 'overlay')]),
+          WORLD.character,
+        ),
+      )
+      .toEqual([['Afflicted [1d6 vital]', true]]);
+    await settled(page, second);
+    for (const seen of [page, second]) {
+      expect(await changes(seen)).toEqual([`applied afflicted manual ${WORLD.player}`]);
+    }
+  });
+});
+
 test('avec un MJ, une action qui vise le personnage d’un autre passe par lui, et n’est annoncée que là', async ({
   gm,
   player,

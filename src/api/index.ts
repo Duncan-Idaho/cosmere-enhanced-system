@@ -13,6 +13,7 @@ import { stanceOf } from '../foundry/stance';
 import { turnsApi } from '../foundry/turns';
 import { rulesApi } from '../foundry/rules';
 import { write } from '../foundry/write';
+import { manageState } from '../sheet/valued-states';
 import { DEFINITIONS, isStatusId } from '../states/definitions';
 import type { ActorData, CosmereEnhancedSystemApi, Ref, StatesApi, StatusId } from './types';
 
@@ -33,6 +34,7 @@ const states: StatesApi = {
     write({ type: 'apply', actor: uuidOf(actor), status: known(status), options }),
   remove: async (actor, target, options = {}) =>
     write({ type: 'remove', actor: uuidOf(actor), target, options }),
+  manage: async (actor, status, options) => manageState(actorOf(actor), status, options),
   restore: async (undo) => write({ type: 'restore', undo }),
 };
 

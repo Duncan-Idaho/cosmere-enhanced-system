@@ -44,6 +44,8 @@ export const examples = {
 
     const removed = await ces.states.remove(actor, 'prone', { reason: { rule: 'prone.standUp' } });
     if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.undo);
+
+    if (!(await ces.states.manage(actor, 'slowed', { overlay: true }))) return null;
     return { read, immune };
   },
 
