@@ -153,3 +153,58 @@ test('Prone et Braced sur la cible jouent sur la frappe, à portée pour Prone',
   expect((await read(gm.page, items)).strike).toEqual(braced.strike);
   expect(braced.messages).toBe(near.messages);
 });
+
+test('un jet : Braced sur une seule des cibles, attaquant sans jeton, libellés sans crochets', async ({
+  gm,
+  player,
+}) => {
+  const pages = [gm.page, player.page];
+  await place(gm.page, 0);
+  const items = await equip(gm.page);
+  await gm.page.evaluate(
+    async ({ id, character, adversary }) => {
+      const { states } = game.modules.get(id).api;
+      await states.apply(game.actors.getName(adversary), 'braced');
+      await states.apply(game.actors.getName(character), 'exhausted', { levels: 2 });
+    },
+    { ...names },
+  );
+  const strike = (page: Page, alone = false, attacker: string = names.character) =>
+    page.evaluate(
+      ({ id, adversary, ally, item, alone, attacker }) => {
+        const token = (name: string) => canvas.scene.tokens.getName(name)?.uuid as string;
+        const roll = game.modules.get(id).api.rolls.resolve({
+          actor: game.actors.getName(attacker),
+          item,
+          targets: (alone ? [adversary] : [adversary, ally]).map(token),
+        });
+        return {
+          d20: roll.d20,
+          penalty: roll.penalty,
+          modifiers: roll.modifiers.map(({ label, outcome }: any) => `${label} ${outcome}`),
+        };
+      },
+      { ...names, item: items['frappe-essai']!, alone, attacker },
+    );
+  await settled(...pages);
+  const braced = await strike(player.page);
+  expect(braced).toMatchObject({ d20: 'disadvantage', penalty: 2 });
+  expect(braced.modifiers.filter((line: string) => line.endsWith(' partial'))).toHaveLength(1);
+  expect(braced.modifiers.join()).toContain('Exhausted (');
+  expect(braced.modifiers.join()).not.toMatch(/[[\]]/);
+  expect(await strike(gm.page)).toEqual(braced);
+
+  // Un attaquant sans jeton sur la scène : son attaque de mêlée garde l'avantage contre Prone.
+  await gm.page.evaluate(
+    async ({ id, adversary }) => {
+      const { states } = game.modules.get(id).api;
+      await states.remove(game.actors.getName(adversary), 'braced');
+      await states.apply(game.actors.getName(adversary), 'prone');
+      await Actor.create({ name: 'Sans jeton d’essai', type: 'character' });
+    },
+    { ...names },
+  );
+  await settled(...pages);
+  const away = await strike(gm.page, true, 'Sans jeton d’essai');
+  expect(away.d20).toBe('advantage');
+});

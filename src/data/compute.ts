@@ -83,11 +83,14 @@ function once<N extends ContributionName>(entries: Entry<N>[]): Entry<N>[] {
 function sourceOf({ effect, status }: Entry<ContributionName>, t: Translate): Source {
   const { uuid, name, item } = effect;
   const label = item && item !== name ? t('CES.Source.Item', { effect: name, item }) : name;
-  return { uuid, label, ...(status ? { status } : {}) };
+  return { uuid, label: caption(label), ...(status ? { status } : {}) };
 }
 
+/** Un libellé sert de légende à un terme de jet, où un crochet casse la formule : « Exhausted (-2) ». */
+const caption = (text: string) => text.replaceAll('[', '(').replaceAll(']', ')');
+
 const explain = (source: Source, text: string, t: Translate) =>
-  t('CES.Source.Explained', { source: source.label, text });
+  caption(t('CES.Source.Explained', { source: source.label, text }));
 
 /** `state:prone`, `effect:<uuid>` ; un suffixe distingue les entrées suivantes de même origine. */
 function identifiers() {

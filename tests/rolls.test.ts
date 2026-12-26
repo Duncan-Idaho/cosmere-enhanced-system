@@ -109,6 +109,22 @@ describe('jet résolu', () => {
     expect(resolveRoll([], test(), [target('a', [braced])]).modifiers).toEqual([]);
   });
 
+  it('compte pour toute l’attaque une entrée `anyTarget` qu’une seule cible donne', () => {
+    const any = entry({ kind: 'disadvantage', attack: true, anyTarget: true }, 'braced');
+    const some = resolveRoll([], melee, [target('a', [any]), target('b', [])]);
+    expect(some.d20).toBe('disadvantage');
+    expect(some.modifiers).toMatchObject([{ target: 'a', outcome: 'partial' }]);
+    // Elle annule un avantage, et reste dite partielle : le module nomme les cibles.
+    const empowered = entry({ kind: 'advantage' }, 'empowered');
+    const cancelled = resolveRoll([empowered], melee, [target('a', [any]), target('b', [])]);
+    expect(cancelled.d20).toBe('none');
+    expect(outcomes(cancelled)).toEqual(['empowered cancelled', 'braced partial']);
+    // Toutes les cibles : rien de partiel.
+    const all = resolveRoll([], melee, [target('a', [any]), target('b', [any])]);
+    expect(outcomes(all)).toEqual(['braced applied', 'braced applied']);
+    expect(resolveRoll([], melee, [target('a', [any], { hidden: true })]).d20).toBe('none');
+  });
+
   it('ne compte que ce que toutes les cibles donnent', () => {
     const some = resolveRoll([], melee, [target('a', [braced]), target('b', [])]);
     expect(some.d20).toBe('none');
