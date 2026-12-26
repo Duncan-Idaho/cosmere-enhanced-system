@@ -4,10 +4,9 @@ import type { Page } from '@playwright/test';
 import { ALLY, FOE, HERO, record, seat, stopRecording, taken } from './combat';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
-import { MODULE_ID, WORLD } from './world';
+import { MODULE_ID } from './world';
 
 const V14 = process.env.E2E_GENERATION === '14';
-const names = { id: MODULE_ID, ...WORLD };
 
 test.afterEach(async ({ gm }) => stopRecording(gm.page));
 
@@ -210,125 +209,159 @@ test('hors rencontre, une durée en minutes finit avec le temps du monde ; remis
   expect(await states(gm.page)).toEqual(['slowed']);
 });
 
-test('pose à la main pendant une rencontre : la fenêtre demande la fin', async ({ gm, player }) => {
-  const combat = await seat(gm.page, player.page);
-  const open = (page: Page) =>
-    page.evaluate(async (name) => {
-      const { sheet } = game.actors.getName(name);
-      await sheet.render(true);
-      sheet.setPosition({ left: 0, top: 0 });
-      return sheet.id as string;
-    }, HERO);
-  const condition = async (page: Page, status: string) => {
-    const sheet = page.locator(`[id="${await open(page)}"]`);
-    await sheet.locator('nav [data-tab="effects"]').first().click();
-    await sheet
-      .locator(`.conditions-set [data-id="${status}"] [data-action="cycle-condition"]`)
-      .click();
+interface Typed {
+  value?: string;
+  units?: string;
+  expiry?: string;
+}
+
+/** Pose l'état d'un clic, puis saisit sa durée dans la fenêtre d'effet de Foundry ; `posed` : il l'est déjà. */
+async function type(page: Page, status: string, typed: Typed, posed = false) {
+  const id = await page.evaluate(
+    async ({ name, status, posed }) => {
+      const actor = game.actors.getName(name);
+      if (!posed) await actor.toggleStatusEffect(status, { active: true });
+      const effect = actor.effects.find((effect: any) => effect.statuses.has(status));
+      // La fenêtre de Foundry, pas celle qu'un système pourrait lui préférer.
+      await effect.sheet.render(true);
+      return effect.sheet.id as string;
+    },
+    { name: HERO, status, posed },
+  );
+  const sheet = page.locator(`[id="${id}"]`);
+  await sheet.locator('[data-action="tab"][data-tab="duration"]').click();
+  if (typed.value) await sheet.locator('[name="duration.value"]').fill(typed.value);
+  if (typed.units) await sheet.locator('[name="duration.units"]').selectOption(typed.units);
+  if (typed.expiry) await sheet.locator('[name="duration.expiry"]').selectOption(typed.expiry);
+  await sheet.locator('button[type="submit"]').click();
+  await expect(sheet).toHaveCount(0);
+}
+
+/** Des durées saisies dans la fenêtre de Foundry : à chaque étape, les états qui finissent. */
+async function typedDurations(gm: Page, player: Page) {
+  const combat = await seat(gm, player);
+  const over: Record<string, string[]> = {};
+  const step = async (name: string, gesture: Promise<void>) => {
+    await gesture;
+    over[name] = ended(await taken(gm))
+      .filter((line) => line.includes(' removed duration '))
+      .map((line) => line.split(' ')[1]!)
+      .sort();
   };
-  const dialog = (page: Page) => page.locator('.application.dialog:has(.ces-state-value)').last();
-  const { page } = player;
-
-  // Rencontre pas lancée : le clic du système.
-  await condition(page, 'immobilized');
-  await expect.poll(() => states(gm.page)).toEqual(['immobilized']);
-  await expect(dialog(page)).toHaveCount(0);
-  await condition(page, 'immobilized');
-  await expect.poll(() => states(gm.page)).toEqual([]);
-
   await combat.start();
-  await combat.activate(gm.page, FOE);
-  if (!V14) {
-    await condition(page, 'slowed');
-    await expect.poll(() => states(gm.page)).toEqual(['slowed']);
-    await expect(dialog(page)).toHaveCount(0);
-    await page.evaluate((name) => game.actors.getName(name).sheet.close(), HERO);
-    return;
-  }
+  // L'adversaire joue ; il n'est pas le premier de la liste. Les tours comptés sont les siens, comme la fenêtre le dit.
+  await combat.activate(gm, FOE);
+  await type(gm, 'slowed', { expiry: 'turnEnd' });
+  await type(gm, 'stunned', { value: '1', units: 'turns', expiry: 'turnEnd' });
+  await type(gm, 'immobilized', { value: '1', units: 'turns', expiry: 'turnStart' });
+  await type(gm, 'restrained', { value: '1', units: 'rounds', expiry: 'turnEnd' });
+  await type(gm, 'disoriented', { value: '1', units: 'rounds' });
+  await type(gm, 'blind', { expiry: 'roundEnd' });
+  await type(gm, 'flying', { value: '1', units: 'rounds', expiry: 'roundStart' });
+  await type(gm, 'determined', { expiry: 'combatEnd' });
+  // Sans événement : ses deux prochains tours. Il ne jouera pas au round 3 : finit avec ce round.
+  await type(gm, 'prone', { value: '2', units: 'turns' });
+  // Posé maintenant ; sa durée viendra plus tard.
+  await gm.evaluate(
+    (name) => game.actors.getName(name).toggleStatusEffect('focused', { active: true }),
+    HERO,
+  );
+  await settled(gm, player);
+  await record(gm);
 
-  // Annulée : rien. Puis jusqu'à la fin du tour de l'adversaire, proposé d'abord car c'est son tour.
-  await condition(page, 'slowed');
-  await dialog(page).locator('[data-action="cancel"]').click();
-  await expect(dialog(page)).toHaveCount(0);
-  await condition(page, 'slowed');
-  await dialog(page).locator('select[name="end"]').selectOption('thisTurn');
-  await dialog(page).locator('[data-action="add"]').click();
-  await expect.poll(() => states(gm.page)).toEqual(['slowed']);
-  await expect(dialog(page)).toHaveCount(0);
+  await step('1 joueur', combat.activate(player, HERO));
+  await step('1 allié', combat.activate(gm, ALLY));
+  await step('round 2', combat.nextRound());
+  await step('2 joueur', combat.activate(player, HERO));
+  // Saisie par le joueur pendant son tour, sur un état posé au round d'avant : comptée d'ici.
+  await type(player, 'focused', { value: '1', units: 'turns', expiry: 'turnEnd' }, true);
+  await type(player, 'hidden', { value: '2', units: 'rounds' });
+  await step('2 adversaire', combat.activate(gm, FOE));
+  await step('2 allié', combat.activate(gm, ALLY));
+  await step('round 3', combat.nextRound());
+  await step('3 joueur', combat.activate(player, HERO));
+  await step('3 allié', combat.activate(gm, ALLY));
+  await step('round 4', combat.nextRound());
+  await step('fin', combat.end());
+  expect(over).toEqual({
+    '1 joueur': ['slowed'],
+    '1 allié': [],
+    'round 2': ['blind', 'disoriented', 'flying'],
+    '2 joueur': [],
+    '2 adversaire': ['immobilized'],
+    '2 allié': ['restrained', 'stunned'],
+    'round 3': [],
+    '3 joueur': [],
+    '3 allié': ['focused'],
+    'round 4': ['hidden', 'prone'],
+    fin: ['determined'],
+  });
+}
 
-  // Un état à valeur demande les deux ; compté sur le tour du porteur.
-  await condition(page, 'afflicted');
-  await expect(dialog(page).locator('select[name="turnOf"] option:checked')).toHaveText(FOE);
-  await dialog(page).locator('select[name="end"]').selectOption('nextTurnEnd');
-  await dialog(page).locator('select[name="turnOf"]').selectOption({ label: HERO });
-  await dialog(page).locator('[data-action="add"]').click();
-  await expect.poll(() => states(gm.page)).toEqual(['afflicted', 'slowed']);
-  await expect(dialog(page)).toHaveCount(0);
-  expect(
-    await gm.page.evaluate(({ character }) => {
-      const effects = game.actors.getName(character).effects;
-      return effects.map((effect: any) => effect.description as string).sort();
-    }, names),
-  ).toEqual([
-    `<p>Ends: at the end of the turn (${FOE}), round 1</p>`,
-    `<p>Ends: at the end of the turn (${HERO}), round 1</p>`,
-  ]);
-
-  // Un état qui a sa propre fin ne demande rien ; réglage coupé, aucun.
-  await condition(page, 'prone');
-  await expect.poll(() => states(gm.page)).toEqual(['afflicted', 'prone', 'slowed']);
-  await expect(dialog(page)).toHaveCount(0);
-  await gm.page.evaluate((id) => game.settings.set(id, 'askEnd', false), MODULE_ID);
-  await settled(gm.page, page);
-  await condition(page, 'stunned');
-  await expect.poll(() => states(gm.page)).toContain('stunned');
-  await expect(dialog(page)).toHaveCount(0);
-  await page.evaluate((name) => game.actors.getName(name).sheet.close(), HERO);
-
-  await combat.activate(page, HERO);
-  await combat.activate(gm.page, ALLY);
-  expect(await states(gm.page)).toEqual(['prone', 'stunned']);
-});
-
-test('API pendant une rencontre : la fenêtre demande la fin d’un état simple, en Foundry 14', async ({
+test('système seul : une durée saisie dans la fenêtre de Foundry finit au bon moment', async ({
   gm,
   player,
 }) => {
-  const combat = await seat(gm.page, player.page);
-  await combat.start();
-  await combat.activate(gm.page, FOE);
-  const { page } = player;
-  const manage = () =>
-    page.evaluate(
-      ({ id, character }) => {
-        (globalThis as any).__managed = game.modules
-          .get(id)
-          .api.states.manage(game.actors.getName(character), 'slowed');
-      },
-      { id: MODULE_ID, character: HERO },
-    );
-  const answer = () => page.evaluate(async () => (await (globalThis as any).__managed) as boolean);
-  const dialog = page.locator('.application.dialog:has(.ces-state-value)');
-
-  await manage();
-  if (V14) {
-    await dialog.locator('select[name="end"]').selectOption('thisTurn');
-    await dialog.locator('[data-action="add"]').click();
-    expect(await answer()).toBe(true);
-    await expect.poll(() => states(gm.page)).toEqual(['slowed']);
-    await expect(dialog).toHaveCount(0);
-    // Déjà posé, sans valeur : le clic de l'appelant le retire.
-    await manage();
-  }
-  expect(await answer()).toBe(false);
-  await expect(dialog).toHaveCount(0);
-  if (!V14) return;
-
-  await combat.activate(page, HERO);
-  await expect.poll(() => states(gm.page)).toEqual([]);
-  await gm.page.evaluate((id) => game.settings.set(id, 'askEnd', false), MODULE_ID);
-  await settled(gm.page, page);
-  await manage();
-  expect(await answer()).toBe(false);
-  await expect(dialog).toHaveCount(0);
+  test.skip(!V14, 'durées comptées : Foundry 14');
+  await typedDurations(gm.page, player.page);
 });
+
+test(
+  'Advanced Encounters : une durée saisie dans la fenêtre de Foundry finit au bon moment',
+  { tag: '@encounters' },
+  async ({ gm, player }) => {
+    test.skip(!V14, 'durées comptées : Foundry 14');
+    await typedDurations(gm.page, player.page);
+  },
+);
+
+test(
+  'Advanced Encounters : durées saisies, tours rapides et lents',
+  { tag: '@encounters' },
+  async ({ gm, player }) => {
+    test.skip(!V14, 'durées comptées : Foundry 14');
+    await gm.page.evaluate(
+      (name) => game.actors.getName(name).update({ 'system.role': 'boss' }),
+      FOE,
+    );
+    const combat = await seat(gm.page, player.page);
+    await expect(gm.page.locator('#combat li.combatant').filter({ hasText: FOE })).toHaveCount(2);
+    const speed = async (wanted: 'fast' | 'slow') => {
+      await gm.page.evaluate(
+        async ({ name, wanted }) => {
+          const combatant = game.combat.combatants.find((other: any) => other.name === name);
+          if (combatant.turnSpeed !== wanted) await combatant.toggleTurnSpeed();
+        },
+        { name: HERO, wanted },
+      );
+      await combat.wait();
+    };
+    await combat.start();
+    await speed('fast');
+
+    // Le joueur, pendant son tour rapide : son prochain tour sera lent, après ceux du boss.
+    await combat.activate(player.page, HERO);
+    await type(player.page, 'slowed', { value: '1', units: 'turns', expiry: 'turnEnd' });
+    await type(player.page, 'immobilized', { value: '1', units: 'rounds', expiry: 'turnStart' });
+    // Pendant le tour rapide du boss : son prochain est le lent, puis le rapide du round suivant.
+    await combat.activate(gm.page, FOE, 0);
+    await type(gm.page, 'stunned', { value: '1', units: 'turns', expiry: 'turnEnd' });
+    await type(gm.page, 'restrained', { value: '2', units: 'turns', expiry: 'turnEnd' });
+    await combat.activate(gm.page, FOE, 1);
+    expect(await states(gm.page)).toEqual(['immobilized', 'restrained', 'slowed', 'stunned']);
+    await combat.activate(gm.page, ALLY);
+    expect(await states(gm.page)).toEqual(['immobilized', 'restrained', 'slowed']);
+
+    await combat.nextRound();
+    await speed('slow');
+    await combat.activate(gm.page, FOE, 0);
+    expect(await states(gm.page)).toEqual(['immobilized', 'restrained', 'slowed']);
+    await combat.activate(gm.page, FOE, 1);
+    expect(await states(gm.page)).toEqual(['immobilized', 'slowed']);
+    await combat.activate(player.page, HERO);
+    expect(await states(gm.page)).toEqual(['slowed']);
+    await combat.endTurn(player.page);
+    expect(await states(gm.page)).toEqual([]);
+    await combat.end();
+  },
+);

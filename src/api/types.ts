@@ -307,9 +307,9 @@ export interface StatesApi {
   remove(actor: Ref, target: StatusId | string, options?: RemoveStateOptions): Promise<StateResult>;
   /**
    * Le geste « poser ou retirer cet état à la main » de la fiche et de la palette du jeton, pour un module d'interface :
-   * la fenêtre qui demande la valeur et, en Foundry 14, la fin. `true` : le socle a pris le geste (rendu à la fermeture de
+   * la fenêtre qui demande la valeur. `true` : le socle a pris le geste (rendu à la fermeture de
    * la fenêtre, validée ou annulée, ou après un refus dit à l'utilisateur) ; l'appelant ne fait rien de plus. `false`, tout
-   * de suite : rien à demander, réglage `sheet` coupé, état inconnu ou personnage d'un autre ; l'appelant garde son clic.
+   * de suite : état sans valeur, réglage `sheet` coupé, état inconnu ou personnage d'un autre ; l'appelant garde son clic.
    */
   manage(actor: Ref, status: StatusId, options?: ManageStateOptions): Promise<boolean>;
   /** Annule : remet l'état retiré, rend le niveau. Sans effet si l'état est déjà revenu. */

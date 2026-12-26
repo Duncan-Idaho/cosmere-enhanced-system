@@ -1,9 +1,8 @@
-// La fenêtre d'un état posé à la main : sa valeur s'il en a une, sa fin en Foundry 14 et, quand le personnage porte déjà un
-// état à valeur, ses effets à retirer. Fermée ou annulée, rien ne change.
-import type { StateValues, StatusId } from '../api/types';
+// La fenêtre d'un état à valeur posé à la main : sa valeur et, quand le personnage le porte déjà, ses effets à retirer.
+// Fermée ou annulée, rien ne change.
+import type { StateValues } from '../api/types';
 import { translate, vocabulary } from '../foundry/environment';
-import { isValued, type ValuedStatusId } from '../states/values';
-import { endsFor } from './end-choice';
+import type { ValuedStatusId } from '../states/values';
 
 /** Ce qui est saisi, tel quel : la fenêtre revient avec quand la valeur n'est pas valide. */
 export type Input = Record<string, string>;
@@ -13,16 +12,6 @@ export type Answer = { action: 'add'; input: Input } | { action: 'remove'; effec
 export interface Existing {
   uuid: string;
   name: string;
-}
-
-/** Ce que la fenêtre sait des tours, pour proposer une fin. */
-export interface EndContext {
-  /** Le combattant dont c'est le tour. */
-  running: string | null;
-  /** Les combattants à proposer, celui du personnage compris ; vide hors rencontre. */
-  combatants: { id: string; name: string }[];
-  /** Celui proposé d'abord. */
-  chosen: string | null;
 }
 
 interface Dialog {
@@ -99,18 +88,6 @@ function fields(status: ValuedStatusId, input: Input): HTMLElement[] {
   ];
 }
 
-function endFields({ running, combatants, chosen }: EndContext, input: Input): HTMLElement[] {
-  const ends = endsFor(combatants.length > 0, running);
-  const name = combatants.find(({ id }) => id === running)?.name ?? '';
-  const labels = Object.fromEntries(
-    ends.map(({ id }) => [id, translate(`CES.Sheet.End.${id}`, { name })]),
-  );
-  const end = field('End', select('end', labels, input.end ?? 'none'));
-  if (!combatants.length) return [end];
-  const names = Object.fromEntries(combatants.map((combatant) => [combatant.id, combatant.name]));
-  return [end, field('TurnOf', select('turnOf', names, input.turnOf ?? chosen ?? undefined))];
-}
-
 function existingList(existing: readonly Existing[]): HTMLElement {
   const list = document.createElement('fieldset');
   const legend = document.createElement('legend');
@@ -144,19 +121,16 @@ const checked = (form: HTMLFormElement): string[] =>
     ({ value }) => value,
   );
 
-/** `end` : `null` pour ne pas demander de fin. */
-export async function askState(
+export async function askValue(
   title: string,
-  status: StatusId,
+  status: ValuedStatusId,
   existing: readonly Existing[],
   input: Input,
-  end: EndContext | null,
 ): Promise<Answer | null> {
   const content = document.createElement('div');
   content.className = 'ces-state-value';
   if (existing.length) content.append(existingList(existing));
-  if (isValued(status)) content.append(...fields(status, input));
-  if (end) content.append(...endFields(end, input));
+  content.append(...fields(status, input));
 
   type Button = { form: HTMLFormElement };
   const add = {
