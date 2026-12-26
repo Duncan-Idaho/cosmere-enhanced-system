@@ -60,6 +60,10 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
 - **Actions:** a compendium with *Stand Up*, *Regain Consciousness* and *Treat (Medicine)*, added along with the system's
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
   that). A catalogue of what other actions and talents do, which modules can extend.
+- When an action of a book carries its own switched bonus, the conditions of this module replace it instead
+  of adding to it: one bonus, with its duration, and using the action again extends it. With the rule manual, this happens
+  when the rule is applied; until then the action works as in the book's module. On Foundry 13, remove the condition by hand
+  when it ends.
 - *Treat (Medicine)* only makes the system's test: without a cards module, the GM judges it and restores the health by hand.
 - **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts
   until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for

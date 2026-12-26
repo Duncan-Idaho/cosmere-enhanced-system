@@ -78,6 +78,8 @@ du travail est dans les issues GitHub.
 - **Le contenu qu'on ne peut pas modifier** (système, livres) se décrit de la même façon dans la liste intégrée du socle
   et le catalogue des modules. Le socle cherche ce que fait un objet **à son usage**, sans rien écrire dessus : ce qui est
   écrit sur l'objet d'abord, puis le catalogue, la liste intégrée, le texte. Jamais de règle d'objet à notre type.
+- **L'effet qu'une action d'un livre porte déjà** (#57) : s'il donne le même bonus que les états de son entrée, il est suspendu
+  en mémoire (`src/foundry/duplicates.ts`), sans champ de plus dans le format ni écriture sur l'objet.
 - **Modificateur** (`modifiers`) : le même mot partout pour ce qui change une valeur calculée, avec sa source et un
   libellé affichable tel quel ; il se comprend seul. `rolls.resolve` rend le résultat net d'un jet et, par modificateur,
   ce qu'il est devenu. Le socle ne touche pas à la fenêtre de jet : un module d'interface applique et affiche.
