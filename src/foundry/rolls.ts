@@ -54,7 +54,8 @@ function resolveContext(context: RollContext) {
       uuid: target?.uuid ?? actorOf(ref).uuid,
       grants: actorData(actorOf(ref)).grants,
       hidden: target?.hidden ?? false,
-      inReach: token && target ? distanceBetween(token, target) <= reach : null,
+      // Sans jeton, l'attaquant n'a pas de place à mesurer : qui l'attaque au corps à corps est tenu à portée.
+      inReach: target ? !token || distanceBetween(token, target) <= reach : null,
     };
   });
   return resolveRoll(actorData(actor).rolls, subjectOf(context, item), targets);

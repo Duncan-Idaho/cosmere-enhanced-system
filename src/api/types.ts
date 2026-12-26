@@ -413,6 +413,11 @@ export interface RollModifierData extends RollScope {
   die?: 'd20' | 'plot' | 'damage';
   /** Texte libre, pour `note` ou pour préciser. */
   text?: string;
+  /**
+   * Donnée à qui attaque (`grants`) : compte dès qu'une des cibles visées la donne, sans attendre qu'elles la donnent
+   * toutes (Braced).
+   */
+  anyTarget?: true;
 }
 
 /** Une entrée publiée : ce que l'auteur a écrit, plus d'où elle vient. */
@@ -480,7 +485,10 @@ export type ModifierOutcome =
   | 'cancelled'
   /** Avantage ou désavantage en trop pour le d20 : au joueur de le placer sur un autre dé. */
   | 'spare'
-  /** Une partie des cibles seulement la donne : à montrer, pas à appliquer. */
+  /**
+   * Une partie des cibles seulement la donne : à montrer, pas à appliquer, sauf une entrée `anyTarget`, déjà comptée
+   * dans le résultat net.
+   */
   | 'partial'
   /** Rappel sans effet chiffré. */
   | 'note';
@@ -653,6 +661,11 @@ export interface EffectTemplate extends EffectApplication {
   /** L'état posé ; absent : un effet sans état. */
   status?: StatusId;
   value?: StateValue;
+  /**
+   * Ce qui se lit d'un montant d'Afflicted incomplet (le texte ne dit que la formule ou que le type) : à proposer dans la
+   * saisie. Jamais avec `value`, qui reste un montant complet.
+   */
+  partialValue?: Partial<StateValues['afflicted']>;
   /** Nom de l'effet, s'il n'a pas d'état. */
   name?: string;
   duration?: Partial<StateDuration>;

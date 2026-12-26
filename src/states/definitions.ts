@@ -16,7 +16,11 @@ const define = (
 const LIST: StateDefinition[] = [
   define('afflicted', {}, { valued: true }),
   define('blind'),
-  define('braced', { grants: [{ kind: 'disadvantage', attack: true }] }),
+  define(
+    'braced',
+    { grants: [{ kind: 'disadvantage', attack: true, anyTarget: true }] },
+    { version: 2 },
+  ),
   define('burrowing'),
   define('dead'),
   define('depleted', {}, { valued: true }),

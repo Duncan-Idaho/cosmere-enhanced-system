@@ -37,8 +37,18 @@ describe('Afflicted', () => {
 
   it('reste sans valeur quand le texte ne dit pas tout, et ne se répète pas', () => {
     expect(read('Make it Afflicted [1d8]. Then it is Afflicted [1d8].')).toEqual([
-      { status: 'afflicted', ...hit },
+      { status: 'afflicted', ...hit, partialValue: { formula: '1d8' } },
     ]);
+  });
+
+  it('rend à part ce qui se lit d’un montant incomplet', () => {
+    expect(read('The target is Afflicted [1d8].')).toEqual([
+      { status: 'afflicted', ...hit, partialValue: { formula: '1d8' } },
+    ]);
+    expect(read('The target is Afflicted [vital].')).toMatchObject([
+      { partialValue: { damageType: 'vital' } },
+    ]);
+    expect(read('Afflicted [1d4]. Then Afflicted [1d6].')).toHaveLength(2);
   });
 
   it('ne se lit pas quand le texte le retire ou le mentionne', () => {

@@ -22,7 +22,7 @@ export interface Target {
   grants: RollModifier[];
   /** Un jeton caché ne donne rien que les joueurs puissent lire. */
   hidden: boolean;
-  /** Le lanceur est-il à portée de mêlée de cette cible ? `null` : on ne sait pas (pas de jeton). */
+  /** Le lanceur est-il à portée de mêlée de cette cible ? `null` : on ne sait pas (cible sans jeton). */
   inReach: boolean | null;
 }
 
@@ -47,9 +47,14 @@ interface Group {
   /** Compte dans le résultat net. */
   counted: boolean;
   outcome: ModifierOutcome | null;
+  /** Donnée par une partie seulement des cibles : c'est ce qui est dit d'elle, qu'elle compte ou non. */
+  partial?: boolean;
 }
 
-/** Les entrées des cibles, par effet identique : `partial` quand une partie seulement la donne. */
+/**
+ * Les entrées des cibles, par effet identique : `partial` quand une partie seulement la donne. Elle ne compte alors pas,
+ * sauf celle qui se dit `anyTarget` (Braced : une seule cible suffit à pénaliser l'attaque).
+ */
 function fromTargets(subject: RollSubject, targets: Target[]): Group[] {
   const groups = new Map<string, Group & { targets: Set<string> }>();
   if (!subject.attack) return [];
@@ -70,7 +75,10 @@ function fromTargets(subject: RollSubject, targets: Target[]): Group[] {
     }
   }
   return [...groups.values()].map(({ targets: given, ...group }) => {
-    if (given.size < targets.length) return { ...group, counted: false, outcome: 'partial' };
+    if (given.size < targets.length) {
+      const counted = group.entries.some(({ anyTarget }) => anyTarget);
+      return { ...group, counted, partial: true };
+    }
     const doubtful = subject.doubtful && group.entries.some(({ attack }) => attack === 'melee');
     return doubtful ? { ...group, counted: false, outcome: 'note' } : group;
   });
@@ -153,10 +161,10 @@ export function resolveRoll(
     penalty: sum('penalty'),
     opportunity: extreme('opportunity', Math.min),
     complication: extreme('complication', Math.max),
-    modifiers: unique.flatMap(({ entries, outcome }) =>
+    modifiers: unique.flatMap(({ entries, outcome, partial }) =>
       entries.map((entry) => ({
         ...entry,
-        outcome: outcome ?? (entry.kind === 'note' ? 'note' : 'applied'),
+        outcome: partial ? 'partial' : (outcome ?? (entry.kind === 'note' ? 'note' : 'applied')),
       })),
     ),
   };

@@ -53,6 +53,20 @@ describe('ce qui suit la règle et ce qui est seulement proposé', () => {
     expect(offered.applies).toEqual([0, 1]);
   });
 
+  it('propose un montant vide, lu d’un effet qui ne le dit pas', () => {
+    const rule: ActionRule = {
+      applies: [
+        {
+          status: 'afflicted',
+          target: 'targets',
+          on: 'use',
+          value: { formula: '', damageType: '' },
+        },
+      ],
+    };
+    expect(part(rule, 'item').offered.applies).toEqual([0]);
+  });
+
   it('propose tout ce qui vient du texte', () => {
     expect(part({ applies: [slowed] }, 'text').offered.applies).toEqual([0]);
   });

@@ -24,6 +24,18 @@ const state = (status: StatusId, over: Partial<AppliedEffect> = {}): AppliedEffe
 const compute = (...effects: AppliedEffect[]) => computeActorData(effects, speeds, t);
 
 describe('donnée calculée', () => {
+  it('n’a pas de crochets dans ses libellés, qui servent de légende à un terme de jet', () => {
+    const { rolls, speed } = compute(
+      state('exhausted', { name: 'Exhausted [-2]', level: 2 }),
+      state('restrained', { name: 'Restrained', item: 'Filet [lourd]' }),
+    );
+    expect(rolls[0]).toMatchObject({
+      label: 'Exhausted (-2)',
+      source: { label: 'Exhausted (-2)' },
+    });
+    for (const { label } of [...rolls, ...speed.walk.modifiers]) expect(label).not.toMatch(/[[\]]/);
+  });
+
   it('est neutre sans effet', () => {
     const speed = (system: number) => ({
       value: system,

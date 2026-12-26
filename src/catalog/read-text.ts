@@ -189,8 +189,14 @@ function readAfflicted(text: string, on: EffectTemplate['on'], resolver: Resolve
       status: 'afflicted',
       target: 'targets',
       on,
-      // Un montant ou un type que le texte ne dit pas : sans valeur, à demander.
-      ...(formula && damageType ? { value: { formula, damageType } } : {}),
+      // Un montant ou un type que le texte ne dit pas : sans valeur, à demander ; ce qui se lit est rendu à part.
+      ...(formula && damageType
+        ? { value: { formula, damageType } }
+        : formula
+          ? { partialValue: { formula } }
+          : damageType
+            ? { partialValue: { damageType } }
+            : {}),
       ...readDuration(after, 'targets'),
     });
   }
@@ -292,7 +298,10 @@ export function readEffects({ html, rolled }: PowerText, resolver: Resolver): Ef
   const text = plain(html);
   const on = rolled ? 'hit' : 'use';
   const afflicted = new Map(
-    readAfflicted(text, on, resolver).map((effect) => [JSON.stringify(effect.value), effect]),
+    readAfflicted(text, on, resolver).map((effect) => [
+      JSON.stringify(effect.value ?? effect.partialValue),
+      effect,
+    ]),
   );
   return [...afflicted.values(), ...readPlain(text, on)];
 }

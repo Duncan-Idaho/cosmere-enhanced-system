@@ -68,6 +68,7 @@ const ROLL = {
   value: isNumber,
   perLevel: oneOf(true),
   die: oneOf('d20', 'plot', 'damage'),
+  anyTarget: oneOf(true),
   text: isText,
 };
 const validRoll = (data: Fields) =>

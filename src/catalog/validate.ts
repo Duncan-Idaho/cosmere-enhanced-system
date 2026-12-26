@@ -28,6 +28,8 @@ function checkEffect(effect: unknown, fail: (what: string) => never): void {
     fail('needs a known status, or a name');
   }
   if (value !== undefined && value !== null && !isObject(value)) fail('value must be an object');
+  const { partialValue } = effect as unknown as EffectTemplate;
+  if (partialValue !== undefined && !isObject(partialValue)) fail('partialValue must be an object');
   if (duration !== undefined && !(isObject(duration) && validDuration(wholeDuration(duration)))) {
     fail('invalid duration');
   }

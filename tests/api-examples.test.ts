@@ -118,7 +118,7 @@ const published: Pick<ActorData, 'rolls' | 'grants' | 'costs'> = {
       kind: 'penalty',
       value: 2,
       source: { uuid: null, label: 'Exhausted', status: 'exhausted' },
-      label: 'Exhausted [2]',
+      label: 'Exhausted (2)',
     },
   ],
   grants: [
