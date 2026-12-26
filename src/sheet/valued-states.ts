@@ -1,14 +1,14 @@
 // Un clic à la main sur Afflicted, Enhanced, Diminished ou Depleted, dans la fiche ou la palette du jeton, demande la
 // valeur, et sa fin en Foundry 14 ; pendant une rencontre, les états qui peuvent durer demandent la leur aussi (réglage
-// `askEnd`). Seuls ces deux gestes sont pris : une macro, un objet ou un autre module posent leurs états comme avant. Le clic
-// est arrêté avant le système et Foundry, qui ne savent poser qu'un effet par état.
+// `askEnd`). Un module d'interface obtient la même fenêtre par `states.manage` ; une macro, un objet ou un module qui ne
+// l'appelle pas posent leurs états comme avant. Le clic est arrêté avant le système et Foundry, qui ne savent poser qu'un effet par état.
 import { generation, logError, resolve, translate } from '../foundry/environment';
 import { statusName } from '../foundry/requirements';
 import { combatFor, currentStart, seatsOf } from '../foundry/start';
 import { runningCombatant } from '../foundry/turns';
 import type { ActorDocument, EffectDocument } from '../foundry/types';
 import { write } from '../foundry/write';
-import type { StatusId } from '../api/types';
+import type { ManageStateOptions, StatusId } from '../api/types';
 import { isStatusId } from '../states/definitions';
 import { isValued } from '../states/values';
 import { askEndEnabled, sheetEnabled } from '../settings/settings';
@@ -79,7 +79,14 @@ const asksEndOf = (actor: ActorDocument, status: StatusId): boolean =>
 /** Une seule fenêtre à la fois par personnage et par état. */
 const open = new Set<string>();
 
-async function manage(actor: ActorDocument, status: StatusId, overlay: boolean) {
+/** Le socle prend-il ce geste ? Sinon, qui l'a reçu pose ou retire l'état comme sans lui. */
+const takes = (actor: ActorDocument, status: string): status is StatusId =>
+  isStatusId(status) &&
+  actor.isOwner &&
+  sheetEnabled() &&
+  (isValued(status) || asksEndOf(actor, status));
+
+async function manage(actor: ActorDocument, status: StatusId, overlay: boolean): Promise<void> {
   const names = { actor: actor.name, condition: statusName(status) };
   if (actor.system.immunities?.condition?.[status] && !existing(actor, status).length) {
     ui.notifications!.warn(translate('GENERIC.Warning.ActorConditionImmune', names));
@@ -109,6 +116,17 @@ async function manage(actor: ActorDocument, status: StatusId, overlay: boolean) 
   } finally {
     open.delete(key);
   }
+}
+
+/** `states.manage` : le geste de la fiche, pour un autre module ; faux s'il n'est pas pris. */
+export async function manageState(
+  actor: ActorDocument,
+  status: StatusId,
+  { overlay = false }: ManageStateOptions = {},
+): Promise<boolean> {
+  if (!takes(actor, status)) return false;
+  await manage(actor, status, overlay);
+  return true;
 }
 
 interface Surface {
@@ -149,8 +167,7 @@ function listen(application: Application, surface: Surface): void {
     const status = control && surface.status(control);
     // Relus à chaque clic : le réglage, et le personnage (la palette passe d'un jeton à l'autre).
     const { actor } = application;
-    if (!status || !isStatusId(status) || !actor?.isOwner || !sheetEnabled()) return;
-    if (!isValued(status) && !asksEndOf(actor, status)) return;
+    if (!status || !actor || !takes(actor, status)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     manage(actor, status, event.type === right).catch((error: unknown) =>

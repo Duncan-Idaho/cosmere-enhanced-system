@@ -289,3 +289,46 @@ test('pose à la main pendant une rencontre : la fenêtre demande la fin', async
   await combat.activate(gm.page, ALLY);
   expect(await states(gm.page)).toEqual(['prone', 'stunned']);
 });
+
+test('API pendant une rencontre : la fenêtre demande la fin d’un état simple, en Foundry 14', async ({
+  gm,
+  player,
+}) => {
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await combat.activate(gm.page, FOE);
+  const { page } = player;
+  const manage = () =>
+    page.evaluate(
+      ({ id, character }) => {
+        (globalThis as any).__managed = game.modules
+          .get(id)
+          .api.states.manage(game.actors.getName(character), 'slowed');
+      },
+      { id: MODULE_ID, character: HERO },
+    );
+  const answer = () => page.evaluate(async () => (await (globalThis as any).__managed) as boolean);
+  const dialog = page.locator('.application.dialog:has(.ces-state-value)');
+
+  await manage();
+  if (V14) {
+    await dialog.locator('select[name="end"]').selectOption('thisTurn');
+    await dialog.locator('[data-action="add"]').click();
+    expect(await answer()).toBe(true);
+    await expect.poll(() => states(gm.page)).toEqual(['slowed']);
+    await expect(dialog).toHaveCount(0);
+    // Déjà posé, sans valeur : le clic de l'appelant le retire.
+    await manage();
+  }
+  expect(await answer()).toBe(false);
+  await expect(dialog).toHaveCount(0);
+  if (!V14) return;
+
+  await combat.activate(page, HERO);
+  await expect.poll(() => states(gm.page)).toEqual([]);
+  await gm.page.evaluate((id) => game.settings.set(id, 'askEnd', false), MODULE_ID);
+  await settled(gm.page, page);
+  await manage();
+  expect(await answer()).toBe(false);
+  await expect(dialog).toHaveCount(0);
+});

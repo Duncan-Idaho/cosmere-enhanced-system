@@ -266,6 +266,26 @@ if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.u
 - `apply` respecte l'immunité du système. `remove` ne retire jamais l'effet d'un objet (`item`).
 - L'annulation n'existe que pour un état retiré et un niveau rendu. Les dégâts ont celle du système.
 
+#### Poser à la main, depuis un module d'interface
+
+Ajouté par la décision de l'humain du 2026-12-26 (issue #46). `states.manage` est le geste de la fiche et de la palette du
+jeton : même fenêtre (valeur, fin en Foundry 14, effets à retirer), mêmes réglages, même écriture.
+
+```ts
+// Un clic sur un état ; `overlay` : en surimpression du jeton, comme le clic droit de la palette (facultatif)
+if (!(await ces.states.manage(actor, status, { overlay }))) {
+  await actor.toggleStatusEffect(status, { overlay });
+}
+```
+
+- `true` : le socle a pris le geste, l'appelant ne fait rien de plus. La promesse attend la fermeture de la fenêtre, validée
+  ou annulée ; elle ne dit pas si un état a changé (`stateChange` l'annonce). Aussi `true` : l'immunité vient d'être dite à
+  l'utilisateur, ou cette fenêtre est déjà ouverte.
+- `false`, tout de suite et sans rien faire : l'appelant garde son clic. Ni valeur ni fin à demander (état simple hors
+  rencontre, déjà posé, ou qui a sa propre fin), réglage `sheet` coupé, état inconnu du socle, ou utilisateur qui n'est pas
+  propriétaire du personnage. `askEnd` coupé, seuls les états à valeur ouvrent encore la fenêtre, sans y demander la fin.
+- Pour poser sans rien demander : `states.apply`.
+
 #### Choisir la fin (Foundry 14)
 
 Ajouté par l'issue #44. `duration` dit l'attente, `start.combatant` de qui les tours comptent (le porteur, par défaut) :
