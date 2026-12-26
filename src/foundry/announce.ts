@@ -21,6 +21,8 @@ export interface Operation {
   reason: Reason;
   /** L'écriture, pour que son auteur retrouve les changements qu'elle a faits. */
   id: string;
+  /** Le retrait d'Unconscious qui rend 1 de santé : son annulation la reprend. */
+  regains?: boolean;
 }
 
 export const operationOptions = (operation: Operation) => ({ [MODULE_ID]: operation });
@@ -51,18 +53,22 @@ export function startWatching(actor: ActorDocument): void {
   watched.set(actor.uuid, watch(actor));
 }
 
+/** Marque, dans un jeton d'annulation, d'une santé rendue avec l'état retiré (write.ts). */
+export const REGAINED = 'cesRegained';
+
 function undoOf(
   actor: ActorDocument,
   { change, status, before, after }: StateDifference,
   effects: Watched['effects'],
   over: boolean,
+  regains: boolean,
 ): UndoToken | null {
   const effect = before?.removable ? effects.get(before.effect) : undefined;
   if (!before || !effect) return null;
   const token = (data: Record<string, unknown>): UndoToken => ({
     type: 'restoreState',
     actor: actor.uuid,
-    effect: data,
+    effect: regains && status === 'unconscious' ? { ...data, [REGAINED]: true } : data,
   });
   if (change === 'level' && after && after.level < before.level) {
     return token({ _id: effect.id, statuses: [status], system: { stacks: before.level } });
@@ -91,12 +97,13 @@ const collected = new Map<string, StateChange[]>();
 export async function collectChanges(
   reason: Reason,
   write: (options: object) => Promise<unknown>,
+  regains = false,
 ): Promise<StateChange[]> {
   const id = foundry.utils.randomID();
   const changes: StateChange[] = [];
   collected.set(id, changes);
   try {
-    await write(operationOptions({ reason, id }));
+    await write(operationOptions({ reason, id, ...(regains ? { regains } : {}) }));
   } finally {
     collected.delete(id);
   }
@@ -120,7 +127,13 @@ function announce(actor: ActorDocument, options: object, user: string, item?: st
       actor: actor.uuid,
       reason,
       user,
-      undo: undoOf(actor, difference, old.effects, reason.rule === 'duration'),
+      undo: undoOf(
+        actor,
+        difference,
+        old.effects,
+        reason.rule === 'duration',
+        !!operation?.regains,
+      ),
     };
     if (operation) collected.get(operation.id)?.push(change);
     hooks().callAll(`${MODULE_ID}.stateChange`, change);

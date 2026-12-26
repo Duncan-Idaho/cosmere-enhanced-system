@@ -16,16 +16,19 @@ import { addChange } from '../states/contributions';
 import { DEFINITIONS, isStatusId } from '../states/definitions';
 import { validDuration, wholeDuration } from '../states/expiry';
 import { buildValue, isValued, type ValueData } from '../states/values';
-import { collectChanges } from './announce';
+import { collectChanges, REGAINED } from './announce';
 import { durationNote } from './describe';
 import { actorOf, config, generation, logError, translate, vocabulary } from './environment';
-import { NO_START, readInstance, summarize } from './read';
+import { healthOf, NO_START, readInstance, setHealth, summarize } from './read';
 import { anchor, currentStart } from './start';
 import type { ActorDocument, EffectDocument } from './types';
 
+/** `regains` : le retrait rend aussi 1 de santé, que l'appelant écrit (action-apply.ts). */
+type RemoveOptions = RemoveStateOptions & { regains?: boolean };
+
 export type WriteRequest =
   | { type: 'apply'; actor: string; status: StatusId; options: ApplyStateOptions }
-  | { type: 'remove'; actor: string; target: string; options: RemoveStateOptions }
+  | { type: 'remove'; actor: string; target: string; options: RemoveOptions }
   | { type: 'restore'; undo: UndoToken };
 
 const QUERY = `${MODULE_ID}.states`;
@@ -175,7 +178,7 @@ async function apply(
 async function remove(
   actor: ActorDocument,
   target: string,
-  { levels, reason = MANUAL }: RemoveStateOptions,
+  { levels, reason = MANUAL, regains }: RemoveOptions,
 ): Promise<StateResult> {
   if (levels !== undefined && (!Number.isInteger(levels) || levels < 1)) return refuse('invalid');
   const status = isStatusId(target) ? target : undefined;
@@ -206,15 +209,31 @@ async function remove(
     left -= level;
   }
   return result(
-    await collectChanges(reason, async (operation) => {
-      if (updates.length) await actor.updateEmbeddedDocuments('ActiveEffect', updates, operation);
-      if (deleted.length) await actor.deleteEmbeddedDocuments('ActiveEffect', deleted, operation);
-    }),
+    await collectChanges(
+      reason,
+      async (operation) => {
+        if (updates.length) await actor.updateEmbeddedDocuments('ActiveEffect', updates, operation);
+        if (deleted.length) await actor.deleteEmbeddedDocuments('ActiveEffect', deleted, operation);
+      },
+      regains,
+    ),
     status,
   );
 }
 
-async function restore(actor: ActorDocument, { effect: data }: UndoToken): Promise<StateResult> {
+/** Remet l'état ; s'il avait été retiré avec 1 de santé rendu et que la santé est restée à 1, elle revient à 0. */
+async function restore(actor: ActorDocument, { effect }: UndoToken): Promise<StateResult> {
+  const { [REGAINED]: regained, ...data } = effect;
+  const conscious = !summarize(actor, 'unconscious').active;
+  const done = await restoreEffect(actor, data);
+  if (regained && conscious && done.ok && healthOf(actor) === 1) await setHealth(actor, 0);
+  return done;
+}
+
+async function restoreEffect(
+  actor: ActorDocument,
+  data: Record<string, unknown>,
+): Promise<StateResult> {
   const {
     _id: id,
     statuses,

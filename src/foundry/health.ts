@@ -3,7 +3,7 @@ import type { RuleRequest, StateChange, StatusId } from '../api/types';
 import { canFall, crossing } from '../rules/recovery';
 import { collectChanges } from './announce';
 import { actorOf, hooks, translate, isAuthor } from './environment';
-import { summarize } from './read';
+import { healthOf, summarize } from './read';
 import { registerRule, trigger } from './rules';
 import type { ActorDocument } from './types';
 import { write } from './write';
@@ -14,8 +14,6 @@ const FALL: readonly StatusId[] = ['unconscious', 'prone'];
 interface HealthOptions {
   cesHealth?: Record<string, number>;
 }
-
-const healthOf = (actor: ActorDocument): number => actor.system.resources?.hea?.value ?? 0;
 
 const missing = (actor: ActorDocument) =>
   FALL.filter(

@@ -130,3 +130,8 @@ export function appliedEffects(actor: ActorDocument): AppliedEffect[] {
       }),
     }));
 }
+
+export const healthOf = (actor: ActorDocument): number => actor.system.resources?.hea?.value ?? 0;
+
+export const setHealth = (actor: ActorDocument, value: number): Promise<unknown> =>
+  actor.update({ 'system.resources.hea.value': value });

@@ -236,7 +236,7 @@
       },
       "regainConsciousness": {
         "Name": "Regain Consciousness",
-        "Description": "<p>Come back to your senses: you are no longer Unconscious. You stay on the ground.</p>"
+        "Description": "<p>Come back to your senses: you are no longer Unconscious, and you recover 1 health if you are at 0. You stay on the ground.</p>"
       },
       "treatMedicine": {
         "Name": "Treat (Medicine)",

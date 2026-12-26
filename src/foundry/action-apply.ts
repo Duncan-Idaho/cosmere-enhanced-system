@@ -20,7 +20,7 @@ import { isValued } from '../states/values';
 import { collectChanges } from './announce';
 import { catalogApi, usedEffects } from './catalog';
 import { actorOf, config, generation, logError, resolve } from './environment';
-import { changesOf, readDuration, statusesOf, summarize } from './read';
+import { changesOf, healthOf, readDuration, setHealth, statusesOf, summarize } from './read';
 import { anchor, currentStart } from './start';
 import type { ActorDocument, EffectDocument, ItemDocument } from './types';
 import { write } from './write';
@@ -316,14 +316,18 @@ export async function playApply(
     const { status, from } = rule.removes![index]!;
     for (const recipient of recipientsOf(from, actor, targets)) {
       if (!summarize(recipient, status).instances.length) continue;
-      const options = { reason };
+      // Reprendre conscience : qui retire son propre Unconscious récupère 1 de santé s'il est à 0.
+      const regains = from === 'self' && status === 'unconscious' && healthOf(recipient) <= 0;
       const result = await write({
         type: 'remove',
         actor: recipient.uuid,
         target: status,
-        options,
+        options: { reason, regains },
       });
-      if (result.ok) keep(true, [result.change]);
+      if (!result.ok) continue;
+      keep(true, [result.change]);
+      // Après le retrait : `health.recover`, au passage au-dessus de 0, n'a plus rien à faire.
+      if (regains) await setHealth(recipient, 1);
     }
   }
   for (const index of selection.applies) {
