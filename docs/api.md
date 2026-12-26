@@ -577,7 +577,9 @@ Précisions de l'implémentation (#6) :
   les dégâts passent par `actor.applyDamage`, avec sa carte et son annulation.
 - `disoriented.vision` n'a pas d'annonce `rule` : c'est un état des jetons, tenu à jour tant que la règle est en auto. Le
   drapeau du jeton `disorientedVision` (`{ original, limit }`) garde sa vision d'origine. Chez le joueur, la vision des
-  jetons est activée en mémoire seulement quand la scène ne l'a pas.
+  jetons est activée en mémoire seulement quand la scène ne l'a pas. Les autres jetons du
+  joueur, qui ne lui donnent plus la vue, restent dessinés (leur emprise seule, grisée) et cliquables : en sélectionner un
+  rend la vue.
 
 ## 6. Règles : manuel ou auto
 

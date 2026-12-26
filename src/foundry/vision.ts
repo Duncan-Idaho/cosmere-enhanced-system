@@ -2,8 +2,9 @@
 //  - le MJ actif écrit la vision des jetons à l'arrivée de l'état, garde leurs valeurs d'origine dans un drapeau du
 //    jeton et les remet quand l'état finit, ou quand la règle repasse en manuel ;
 //  - chez un joueur propriétaire d'un jeton réduit, seuls ses jetons réduits donnent la vue (pas les alliés qu'il
-//    observe), sauf quand il en sélectionne un autre à lui ; dans une scène sans vision des jetons, celle-ci est
-//    activée en mémoire seulement, chez lui : la scène n'est pas modifiée.
+//    observe), sauf quand il en sélectionne un autre à lui ; ses autres jetons, qui n'éclairent plus rien, restent
+//    dessinés et cliquables ; dans une scène sans vision des jetons, celle-ci est activée en mémoire seulement, chez
+//    lui : la scène n'est pas modifiée.
 import { MODULE_ID } from '../constants';
 import { ruleMode } from '../rules/automation';
 import { AUTOMATION_KEY, automation } from '../settings/settings';
@@ -140,6 +141,11 @@ function syncAll(): void {
 
 interface Placeable {
   document: SightToken;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  destroyed: boolean;
   hasSight: boolean;
   layer: { controlled: Placeable[] };
   initializeSources(): void;
@@ -148,6 +154,8 @@ interface Placeable {
 interface Sprite {
   destroyed: boolean;
   tint: number;
+  x: number;
+  y: number;
   width: number;
   height: number;
   name: string;
@@ -170,6 +178,7 @@ let restricted = false;
 /** `tokenVision` de la scène affichée est remplacée, en mémoire. */
 let forced: { scene: SightScene; real: boolean } | null = null;
 let dimming: Sprite | null = null;
+const footprints = new Map<Placeable, Sprite>();
 
 const isReduced = (token: SightToken | undefined) => !!token?.isOwner && !!flagOf(token);
 
@@ -200,6 +209,29 @@ function wrapVisionSource(): void {
   };
 }
 
+/**
+ * Tant que la vue est réduite, les autres jetons du joueur, hors du rayon, restent dessinés et cliquables : il n'aurait
+ * plus moyen de les reprendre.
+ */
+function wrapVisibility(): void {
+  const prototype = (CONFIG.Token as unknown as { objectClass: { prototype: object } }).objectClass
+    .prototype;
+  let owner: object | null = prototype;
+  let descriptor: PropertyDescriptor | undefined;
+  while (owner && !(descriptor = Object.getOwnPropertyDescriptor(owner, 'isVisible'))) {
+    owner = Object.getPrototypeOf(owner) as object | null;
+  }
+  const original = descriptor!.get!;
+  Object.defineProperty(prototype, 'isVisible', {
+    configurable: true,
+    get(this: Placeable): boolean {
+      // Appelé dans tous les cas : Foundry y remet aussi à zéro le filtre de détection.
+      const visible = original.call(this) as boolean;
+      return visible || (restricted && this.document.isOwner && !this.document.hidden);
+    },
+  });
+}
+
 /** Remplace `tokenVision` de la scène affichée, en mémoire de ce client seulement. */
 function forceVision(scene: SightScene | null, on: boolean): void {
   if (on === !!forced) return;
@@ -227,25 +259,55 @@ function forceVision(scene: SightScene | null, on: boolean): void {
 }
 
 /**
- * Hors du rayon, la carte en grisé, comme un terrain exploré, plutôt qu'en noir : un aplat rouge sur le groupe de
- * visibilité, que le filtre de brouillard lit comme « exploré partout ».
+ * Un aplat rouge sur le groupe de visibilité, que le filtre de brouillard lit comme « exploré » : ce qui est dessous
+ * se voit grisé. En mémoire de ce client, rien n'entre dans le brouillard enregistré.
  */
-function applyDimming(on: boolean): void {
-  if (dimming && !dimming.destroyed) dimming.destroy();
-  dimming = null;
+function explored(name: string): Sprite | null {
   const visibility = stage()?.visibility;
-  if (!on || !visibility || visibility.destroyed) return;
+  if (!visibility || visibility.destroyed) return null;
   const pixi = PIXI as unknown as {
     Sprite: new (texture: unknown) => Sprite;
     Texture: { WHITE: unknown };
   };
   const sprite = new pixi.Sprite(pixi.Texture.WHITE);
   sprite.tint = 0xff0000;
-  sprite.width = stage()!.dimensions.width;
-  sprite.height = stage()!.dimensions.height;
-  sprite.name = `${MODULE_ID}.dimming`;
+  sprite.name = `${MODULE_ID}.${name}`;
   visibility.addChild(sprite);
-  dimming = sprite;
+  return sprite;
+}
+
+/** Hors du rayon, la carte en grisé, comme un terrain exploré, plutôt qu'en noir. */
+function applyDimming(on: boolean): void {
+  if (dimming && !dimming.destroyed) dimming.destroy();
+  dimming = on ? explored('dimming') : null;
+  if (!dimming) return;
+  dimming.width = stage()!.dimensions.width;
+  dimming.height = stage()!.dimensions.height;
+}
+
+/** Un autre jeton du joueur, qu'il doit voir bien qu'il ne lui donne plus la vue. */
+const isLeftOut = (token: Placeable) =>
+  restricted && token.document.isOwner && !token.document.hidden && !isReduced(token.document);
+
+/** L'emprise de ce jeton, et elle seule, est découverte : dans une scène avec vision, il serait sous le noir. */
+function applyFootprint(token: Placeable): void {
+  let sprite = footprints.get(token);
+  if (sprite?.destroyed) sprite = undefined;
+  if (token.destroyed || !isLeftOut(token)) {
+    sprite?.destroy();
+    footprints.delete(token);
+    return;
+  }
+  sprite ??= explored('footprint') ?? undefined;
+  if (!sprite) return;
+  footprints.set(token, sprite);
+  Object.assign(sprite, { x: token.x, y: token.y, width: token.w, height: token.h });
+}
+
+function applyFootprints(): void {
+  for (const token of new Set([...footprints.keys(), ...(stage()?.tokens.placeables ?? [])])) {
+    applyFootprint(token);
+  }
 }
 
 function refreshPlayerVision(): void {
@@ -262,6 +324,7 @@ function refreshPlayerVision(): void {
   }
   // Les sources de vision se recalculent pour les nouvelles valeurs.
   for (const token of view.tokens.placeables) token.initializeSources();
+  applyFootprints();
   view.perception.update({ refreshVision: true, refreshLighting: true, refreshOcclusion: true });
 }
 
@@ -270,6 +333,7 @@ function releasePlayerVision(): void {
   forceVision(null, false);
   applyDimming(false);
   restricted = false;
+  applyFootprints();
 }
 
 interface Change {
@@ -329,10 +393,14 @@ export function watchVision(): void {
   }
 
   wrapVisionSource();
+  wrapVisibility();
   on('canvasTearDown', guarded(releasePlayerVision));
   for (const hook of ['canvasReady', 'controlToken', 'deleteToken']) {
     on(hook, guarded(refreshPlayerVision));
   }
+  // Un jeton posé, déplacé ou caché pendant que la vue est réduite.
+  on('refreshToken', guarded(applyFootprint));
+  on('destroyToken', guarded(applyFootprint));
   on(
     'updateToken',
     guarded((_token: SightToken, change: Change) => {
