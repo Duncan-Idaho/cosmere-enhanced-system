@@ -21,6 +21,8 @@ const MODULE = 'cosmere-enhanced-system';
 /** Ce qu'un essai change d'un acteur ou d'un jeton gardé. */
 const ACTOR_FIELDS = ['name', 'system', 'flags', 'ownership'];
 const TOKEN_FIELDS = ['x', 'y', 'elevation', 'disposition', 'hidden'];
+/** Et de la scène. */
+const SCENE_FIELDS = ['tokenVision', 'environment'];
 
 /** L'état de cette page à son chargement. */
 let page;
@@ -39,6 +41,7 @@ async function remember() {
   await ChatMessage.deleteDocuments([], { deleteAll: true });
   await game.settings.set(ID, 'start', {
     paused: game.paused,
+    scene: pick(game.scenes.active.toObject(), SCENE_FIELDS),
     actors: game.actors.map((actor) => actor.toObject()),
     tokens: game.scenes.active.tokens.map((token) => token.toObject()),
     settings: Object.fromEntries(
@@ -74,6 +77,7 @@ async function resetWorld(start) {
     await game.combats.documentClass.deleteDocuments(game.combats.map(({ id }) => id));
   }
   const scene = game.scenes.active;
+  if (!same(pick(scene.toObject(), SCENE_FIELDS), start.scene)) await scene.update(start.scene);
   await removeAdded(scene, 'Token', scene.tokens, start.tokens);
   const moved = start.tokens
     .map((data) => ({ _id: data._id, ...pick(data, TOKEN_FIELDS) }))
