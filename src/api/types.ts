@@ -647,8 +647,8 @@ export interface RulesApi {
 /** Un effet posé à l'usage d'une action : sur qui, et quand. */
 export interface EffectApplication {
   target: 'self' | 'targets';
-  /** `hit` : seulement les cibles touchées. */
-  on: 'use' | 'hit';
+  /** `hit` : seulement les cibles touchées. `graze` : les cibles touchées ou effleurées (*hit or graze*). */
+  on: 'use' | 'hit' | 'graze';
   /** `origin` : la durée se compte sur les tours de qui utilise l'action. */
   turnOf?: 'self' | 'origin';
 }

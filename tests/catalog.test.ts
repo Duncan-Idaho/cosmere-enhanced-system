@@ -165,6 +165,28 @@ describe('liste intégrée', () => {
     ]);
   });
 
+  it('accepte « à la touche ou à l’effleurement », et rien d’autre que les trois moments', () => {
+    const on = (value: string) => ({
+      applies: [{ status: 'prone', target: 'targets', on: value }],
+    });
+    expect(() => checkRule(on('graze'), 'essai')).not.toThrow();
+    expect(() => checkRule(on('miss'), 'essai')).toThrow('on must be use, hit or graze');
+  });
+
+  it('dit l’état posé à la touche ou à l’effleurement (#66)', () => {
+    expect(BUILTIN.d3c35471e83f7b2aa32077c9eedde6a51cc653f3610e6dd360619d95f08f752e).toEqual({
+      applies: [
+        {
+          status: 'surprised',
+          target: 'targets',
+          on: 'graze',
+          duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+          turnOf: 'origin',
+        },
+      ],
+    });
+  });
+
   it('pose Braced à l’usage de Brace', () => {
     expect(new Catalog(BUILTIN).find('brace', '')).toEqual({
       applies: [{ status: 'braced', target: 'self', on: 'use' }],

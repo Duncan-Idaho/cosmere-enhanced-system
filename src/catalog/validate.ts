@@ -20,7 +20,7 @@ function checkEffect(effect: unknown, fail: (what: string) => never): void {
   const { target, on, turnOf, status, name, value, duration, changes } =
     effect as unknown as EffectTemplate;
   if (!['self', 'targets'].includes(target)) fail('target must be self or targets');
-  if (!['use', 'hit'].includes(on)) fail('on must be use or hit');
+  if (!['use', 'hit', 'graze'].includes(on)) fail('on must be use, hit or graze');
   if (turnOf !== undefined && !['self', 'origin'].includes(turnOf)) {
     fail('turnOf must be self or origin');
   }

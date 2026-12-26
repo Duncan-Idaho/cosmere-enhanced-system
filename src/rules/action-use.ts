@@ -34,10 +34,10 @@ export function partition(rule: ActionRule, { from, systemId, announce }: Contex
   const catalogued = from === 'module' || from === 'builtin';
   const held = from === 'text' || (announce && catalogued && systemId !== ALWAYS_FOLLOWS);
   rule.applies?.forEach(({ on, status, value }, index) => {
-    // Les cibles touchées ne se connaissent pas ici ; sans montant lisible, il est à demander.
+    // Les cibles touchées ou effleurées ne se connaissent pas ici ; sans montant lisible, il est à demander.
     // Une valeur lue d'un effet sans montant est vide : elle est à demander aussi.
     const missing = !value || !Object.values(value).every(Boolean);
-    const unknown = on === 'hit' || (status !== undefined && isValued(status) && missing);
+    const unknown = on !== 'use' || (status !== undefined && isValued(status) && missing);
     parts[held || unknown ? 'offered' : 'follow'].applies.push(index);
   });
   rule.removes?.forEach((_, index) => parts[held ? 'offered' : 'follow'].removes.push(index));
