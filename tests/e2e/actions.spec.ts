@@ -195,7 +195,13 @@ test('en auto : se relever retire Prone, −5 jusqu’au prochain tour en combat
   expect((await read(gm.page)).ours).toBe(0);
 });
 
-test('en auto : reprendre conscience laisse au sol ; soigner passe par le jet du système', async ({
+const health = (page: Page) =>
+  page.evaluate(
+    (name) => game.actors.getName(name).system.resources.hea.value as number,
+    WORLD.character,
+  );
+
+test('en auto : reprendre conscience à 0 rend 1 de santé et laisse au sol ; soigner passe par le jet du système', async ({
   gm,
   player,
 }) => {
@@ -210,6 +216,10 @@ test('en auto : reprendre conscience laisse au sol ; soigner passe par le jet du
   );
   await state(gm.page, 'unconscious');
   await state(gm.page, 'prone');
+  await gm.page.evaluate(
+    (name) => game.actors.getName(name).update({ 'system.resources.hea.value': 0 }),
+    WORLD.character,
+  );
   await settled(gm.page, player.page);
   // La seule action qu'un Unconscious peut faire ici : le socle ne la refuse pas.
   expect(
@@ -221,9 +231,48 @@ test('en auto : reprendre conscience laisse au sol ; soigner passe par le jet du
       return game.modules.get(id).api.usable(actor, item).allowed as boolean;
     }, names),
   ).toBe(true);
+  await player.page.evaluate((id) => {
+    Hooks.on(`${id}.stateChange`, (change: any) => {
+      if (change.status === 'unconscious' && change.undo) (globalThis as any).cesUndo = change.undo;
+    });
+  }, MODULE_ID);
+  await record(player.page);
+  try {
+    await use(player.page, 'ces-regain-consciousness');
+    await expect.poll(async () => (await read(gm.page)).states).toEqual(['prone']);
+    await expect.poll(async () => (await read(player.page)).states).toEqual(['prone']);
+    await expect.poll(() => health(gm.page)).toBe(1);
+    await settled(gm.page, player.page);
+    // Le passage de 0 à 1 ne fait pas jouer `health.recover` une seconde fois.
+    expect((await taken(player.page)).filter((line) => line.includes('health.recover'))).toEqual(
+      [],
+    );
+  } finally {
+    await stopRecording(player.page);
+  }
+  // Annuler rend l'état et la santé d'avant.
+  await player.page.evaluate(
+    (id) => game.modules.get(id).api.states.restore((globalThis as any).cesUndo),
+    MODULE_ID,
+  );
+  await expect.poll(async () => (await read(gm.page)).states).toEqual(['prone', 'unconscious']);
+  await expect.poll(() => health(gm.page)).toBe(0);
+  // Et reprendre de nouveau : la santé revient à 1.
   await use(player.page, 'ces-regain-consciousness');
   await expect.poll(async () => (await read(gm.page)).states).toEqual(['prone']);
-  await expect.poll(async () => (await read(player.page)).states).toEqual(['prone']);
+  await expect.poll(() => health(gm.page)).toBe(1);
+
+  // Au-dessus de 0, la santé n'est pas touchée.
+  await gm.page.evaluate(
+    (name) => game.actors.getName(name).update({ 'system.resources.hea.value': 7 }),
+    WORLD.character,
+  );
+  await state(gm.page, 'unconscious');
+  await settled(gm.page, player.page);
+  await use(player.page, 'ces-regain-consciousness');
+  await expect.poll(async () => (await read(gm.page)).states).toEqual(['prone']);
+  await settled(gm.page, player.page);
+  expect(await health(gm.page)).toBe(7);
 
   const before = await read(gm.page);
   await use(player.page, 'ces-treat-medicine');

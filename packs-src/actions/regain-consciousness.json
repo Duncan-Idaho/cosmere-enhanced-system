@@ -9,9 +9,9 @@
     "id": "ces-regain-consciousness",
     "type": "basic",
     "description": {
-      "value": "<p>Come back to your senses: you are no longer Unconscious. You stay on the ground.</p>",
-      "chat": "<p>Come back to your senses: you are no longer Unconscious. You stay on the ground.</p>",
-      "short": "<p>Come back to your senses: you are no longer Unconscious. You stay on the ground.</p>"
+      "value": "<p>Come back to your senses: you are no longer Unconscious, and you recover 1 health if you are at 0. You stay on the ground.</p>",
+      "chat": "<p>Come back to your senses: you are no longer Unconscious, and you recover 1 health if you are at 0. You stay on the ground.</p>",
+      "short": "<p>Come back to your senses: you are no longer Unconscious, and you recover 1 health if you are at 0. You stay on the ground.</p>"
     },
     "activation": {
       "type": "utility",

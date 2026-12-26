@@ -236,7 +236,7 @@
       },
       "regainConsciousness": {
         "Name": "Reprendre conscience",
-        "Description": "<p>Vous revenez à vous : vous n’êtes plus Unconscious. Vous restez au sol.</p>"
+        "Description": "<p>Vous revenez à vous : vous n’êtes plus Unconscious, et vous récupérez 1 point de santé si vous êtes à 0. Vous restez au sol.</p>"
       },
       "treatMedicine": {
         "Name": "Soigner (Médecine)",

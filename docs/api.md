@@ -696,6 +696,10 @@ await actor.createEmbeddedDocuments('Item', [{
 Une action qui réveille autrui s'écrit de même : `requires: { targets: { has: ['unconscious'] } }` et
 `removes: [{ status: 'unconscious', from: 'targets' }]`.
 
+**Reprendre conscience** : une action qui retire Unconscious à **soi** (`from: 'self'`) rend aussi 1 de santé à qui est
+à 0, comme le dit la règle ; au-dessus de 0, la santé n'est pas touchée, et réveiller autrui n'en rend pas. Annuler le
+retrait (`states.restore`) remet la santé à 0 si elle est restée à 1.
+
 - **`requires.targets`** : les cibles sont celles que vise l'utilisateur au moment du clic. **Toutes** doivent convenir ;
   sinon l'usage est refusé avant toute dépense, et l'avertissement nomme la première qui ne convient pas
   (rien n'est fait à moitié). **Sans cible, l'usage est refusé** aussi. `usable` n'en juge pas
