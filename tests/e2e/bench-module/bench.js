@@ -1,4 +1,4 @@
-/* global Hooks, game, canvas, ui, CONFIG, ChatMessage, document */
+/* global Hooks, game, canvas, ui, CONFIG, ChatMessage, document, console */
 // Module du banc, toujours actif : l'attente du repos (repos.mjs, copie du kit) et la remise à zéro. Les essais se
 // servent des mêmes personnages, dont ils changent les données : la remise à zéro rend à chaque document l'état relevé
 // à la fin de la mise en place, et supprime ce qui n'y était pas.
@@ -7,6 +7,16 @@ import { suivreHooks } from './repos.mjs';
 const quiet = suivreHooks();
 
 const ID = 'ces-banc';
+
+// Une erreur levée dans une écoute synchrone est rapportée par Foundry sous un nouveau message, dont la pile ne contient
+// que des fichiers de Foundry : l'erreur d'origine n'est que sa cause, que la console ne dit pas. On la redit, pour que
+// le contrôle des erreurs (fixtures.ts) y reconnaisse le module.
+Error.stackTraceLimit = 50;
+Hooks.on('error', (location, error) => {
+  for (let cause = error.cause; cause instanceof Error; cause = cause.cause) {
+    console.error(`${ID} | cause (${location}) :`, cause.stack);
+  }
+});
 const MODULE = 'cosmere-enhanced-system';
 /** Ce qu'un essai change d'un acteur ou d'un jeton gardé. */
 const ACTOR_FIELDS = ['name', 'system', 'flags', 'ownership'];
