@@ -7,6 +7,7 @@ import { hooks } from './foundry/environment';
 import { refreshActors, wrapPreparation } from './foundry/prepare';
 import { takeOverExpiry } from './foundry/native-expiry';
 import { registerAnchor } from './foundry/start';
+import { registerErudition } from './foundry/handbook-erudition';
 import { registerHealth } from './foundry/health';
 import { registerInjury } from './foundry/injury';
 import { registerInjurySurprised } from './foundry/injury-surprised';
@@ -58,6 +59,7 @@ Hooks.once('init', () => {
   registerBracedEnd();
   registerStanceEnd();
   registerSceneEnd();
+  registerErudition();
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {
     hooks().on(hook, ({ key }: { key: string }) => {

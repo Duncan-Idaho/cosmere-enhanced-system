@@ -80,6 +80,9 @@ On the system's sheet and token palette, it only adds what is needed to see and 
 These additions are **on by default**, even with every rule manual: the world setting "Additions to the system sheet"
 turns all of them off.
 
+Independently of these settings, with the Stormlight Handbook enabled, removing the Erudition talent also removes the
+skill ranks and the expertise it gave.
+
 An action a condition forbids (an Unconscious character) is greyed out but can still be used. The world setting "Refuse
 actions forbidden by a condition" (**off by default**) refuses it with a warning.
 
