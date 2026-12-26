@@ -55,6 +55,23 @@ describe('catalogue', () => {
     expect(catalog.find('essai', '')).toMatchObject(prone);
   });
 
+  it('tient de la liste intégrée la permission et l’offre dont un module ne dit rien', () => {
+    const given: ActionRule = { ...prone, allowedWhile: ['unconscious'] };
+    const catalog = new Catalog({ [fingerprint('essai')]: given });
+    catalog.register('a', { essai: move });
+    expect(catalog.find('essai', '')).toEqual({
+      ...move,
+      allowedWhile: ['unconscious'],
+      from: 'module',
+    });
+    catalog.register('a', { essai: { allowedWhile: [], offers: [{ rule: 'life.return' }] } });
+    expect(catalog.find('essai', '')).toEqual({
+      allowedWhile: [],
+      offers: [{ rule: 'life.return' }],
+      from: 'module',
+    });
+  });
+
   it('refuse une entrée mal écrite, en disant où, sans rien inscrire', () => {
     const catalog = new Catalog({});
     const bad = (rule: unknown) => () =>
@@ -69,6 +86,11 @@ describe('catalogue', () => {
     expect(bad({ cost: { type: 'xyz' } })).toThrow('cost.type');
     expect(bad({ texts: ['court'] })).toThrow('texts');
     expect(bad({ requires: { has: ['inconnu'] } })).toThrow('requires.has');
+    expect(bad({ requires: { targets: { lacks: 'prone' } } })).toThrow('requires.targets.lacks');
+    expect(bad({ requires: { targets: ['prone'] } })).toThrow('requires.targets must be');
+    expect(bad({ allowedWhile: 'unconscious' })).toThrow('allowedWhile');
+    expect(bad({ offers: [{ rule: 'health.zero' }] })).toThrow('offers');
+    expect(bad({ offers: [{ rule: 'life.return', talent: '' }] })).toThrow('offers');
     expect(bad({ removes: [{ status: 'prone' }] })).toThrow('removes');
     const effect = { target: 'self', on: 'use', name: 'Essai' };
     expect(bad({ applies: [{ ...effect, duration: { expiry: 'jamais' } }] })).toThrow('duration');
@@ -88,6 +110,17 @@ describe('liste intégrée', () => {
     expect(Object.keys(BUILTIN).filter((key) => !/^[0-9a-f]{64}$/.test(key))).toEqual([]);
     const named = rules.flatMap(({ applies = [] }) => applies).filter((effect) => effect.name);
     expect(named).toEqual([]);
+    const talents = rules
+      .flatMap(({ offers = [] }) => offers)
+      .flatMap((offer) => offer.talent ?? []);
+    expect(talents.filter((talent) => !/^[0-9a-f]{64}$/.test(talent))).toEqual([]);
+  });
+
+  it('dit les actions permises sous Unconscious et celles qui proposent le retour à la vie', () => {
+    expect(rules.filter(({ allowedWhile }) => allowedWhile?.includes('unconscious'))).toHaveLength(
+      2,
+    );
+    expect(rules.filter(({ offers }) => offers?.length)).toHaveLength(2);
   });
 
   it('est bien écrite, valeurs comprises', () => {

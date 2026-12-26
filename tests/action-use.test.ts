@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActionRule } from '../src/api/types';
-import { partition, unmetRequirement } from '../src/rules/action-use';
+import { allowedStatuses, partition, unmetRequirement, unmetTarget } from '../src/rules/action-use';
 
 const part = (rule: ActionRule, from: 'item' | 'module' | 'builtin' | 'text', announce = false) =>
   partition(rule, { from, systemId: 'x', announce });
@@ -83,5 +83,30 @@ describe('ce qu’il faut pour utiliser une action', () => {
       min: 1,
     });
     expect(unmetRequirement(rule, actor([], 1))).toBeNull();
+  });
+
+  it('exige une cible, et que toutes conviennent', () => {
+    const rule: ActionRule = { requires: { targets: { has: ['unconscious'], lacks: ['dead'] } } };
+    const [down, up, dead] = [actor(['unconscious']), actor([]), actor(['unconscious', 'dead'])];
+    expect(unmetTarget(rule, [])).toBe('none');
+    expect(unmetTarget(rule, [down, down])).toBeNull();
+    expect(unmetTarget(rule, [down, up])).toEqual({
+      kind: 'has',
+      status: 'unconscious',
+      target: up,
+    });
+    expect(unmetTarget(rule, [dead])).toEqual({ kind: 'lacks', status: 'dead', target: dead });
+    // Qui l'utilise n'est pas jugé là-dessus.
+    expect(unmetRequirement(rule, actor([]))).toBeNull();
+    for (const free of [{}, { requires: { has: ['prone'] } }, { requires: { targets: {} } }]) {
+      expect(unmetTarget(free as ActionRule, [])).toBeNull();
+    }
+  });
+
+  it('exiger un état, c’est être permise sous cet état', () => {
+    expect(allowedStatuses({ requires: { has: ['unconscious'] } })).toEqual(['unconscious']);
+    expect(allowedStatuses({ allowedWhile: ['unconscious'] })).toEqual(['unconscious']);
+    expect(allowedStatuses({ requires: { targets: { has: ['unconscious'] } } })).toEqual([]);
+    expect(allowedStatuses(null)).toEqual([]);
   });
 });

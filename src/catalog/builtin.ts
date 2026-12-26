@@ -289,6 +289,9 @@ export const BUILTIN: Entries = {
       },
     ],
   },
+  '4868e5cf2a086e1c197ce0bbc29720db9e95527e1a64341c6a346ace2eaae8d2': {
+    offers: [{ rule: 'life.return' }],
+  },
   '4ad5910e9dafb92df1358304678516ec2a2b4b10c3c38e248317a40608f1e945': {
     applies: [
       {
@@ -363,6 +366,9 @@ export const BUILTIN: Entries = {
       },
     ],
     cost: { type: 'act', value: 2 },
+  },
+  '63d88b3f35fda11a60273b2cffebd8b791eee95a5241df2d7d5207c745981308': {
+    allowedWhile: ['unconscious'],
   },
   '6663856b251706a20eb3429a0dea3216d2c556a1831e8a33ab5cd835ed3ffa13': {
     texts: ['fc268cc96335'],
@@ -490,6 +496,9 @@ export const BUILTIN: Entries = {
     {},
     { texts: ['1e83d69bf52d'], applies: [{ status: 'restrained', target: 'targets', on: 'hit' }] },
   ],
+  '966c0e8a56a346ffe9748bee55014cf20af36a0a33479761928ed6a4900f328c': {
+    allowedWhile: ['unconscious'],
+  },
   '98dcdd1760c87fb3dfda4440ad62d3f8c829c12f935fcb4956efe9971782f647': {
     applies: [{ status: 'restrained', target: 'targets', on: 'hit' }],
   },
@@ -697,6 +706,14 @@ export const BUILTIN: Entries = {
       ],
     },
   ],
+  cdfec826b5a985ca1b1d20126697575fa073fab3d13452bf0017e82ec570c528: {
+    offers: [
+      {
+        rule: 'life.return',
+        talent: '4868e5cf2a086e1c197ce0bbc29720db9e95527e1a64341c6a346ace2eaae8d2',
+      },
+    ],
+  },
   cf1e36b44feb6d72793341d0c98d014084028a3d3a6340e2d8aa67e757bab192: {
     applies: [
       { status: 'restrained', target: 'targets', on: 'hit' },

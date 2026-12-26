@@ -1,14 +1,6 @@
 // Ce que chaque état fait, en données : ce que le socle écrit dans l'effet qui le porte (docs/api.md, § 3).
 import type { Contributions, StateDefinition, StatusId } from '../api/types';
 
-/** Les actions qu'un Unconscious peut encore faire, par empreinte : ce sont des actions d'un livre. */
-const WHILE_UNCONSCIOUS = [
-  '966c0e8a56a346ffe9748bee55014cf20af36a0a33479761928ed6a4900f328c',
-  '63d88b3f35fda11a60273b2cffebd8b791eee95a5241df2d7d5207c745981308',
-  // « Reprendre conscience », action du socle (`ces-regain-consciousness`).
-  '8fb37c1ba142be23fe4b21cf51646bba18936483cdd74299152e28bdfda5e849',
-];
-
 interface Options extends Partial<Pick<StateDefinition, 'valued' | 'stackable' | 'duration'>> {
   /** À augmenter quand la règle est corrigée. */
   version?: number;
@@ -60,10 +52,12 @@ const LIST: StateDefinition[] = [
   define('slowed', { speed: [{ kind: 'half' }] }),
   define('stunned', { actions: [{ actionsLost: 2, reactionsLost: 1 }] }),
   define('surprised', { actions: [{ actionsLost: 1, reactionsLost: 1, fastTurn: false }] }),
-  define('unconscious', {
-    speed: [{ kind: 'none' }],
-    actions: [{ fastTurn: false, only: WHILE_UNCONSCIOUS }],
-  }),
+  // Les actions encore permises le disent elles-mêmes (`allowedWhile`, docs/api.md, § 7).
+  define(
+    'unconscious',
+    { speed: [{ kind: 'none' }], actions: [{ fastTurn: false, only: [] }] },
+    { version: 2 },
+  ),
 ];
 
 function freeze<T>(value: T): T {

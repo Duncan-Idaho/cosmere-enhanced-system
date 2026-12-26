@@ -40,6 +40,7 @@
         "requires": {
           "has": ["unconscious"]
         },
+        "allowedWhile": ["unconscious"],
         "removes": [
           {
             "status": "unconscious",

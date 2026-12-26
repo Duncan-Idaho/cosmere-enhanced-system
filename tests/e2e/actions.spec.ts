@@ -446,3 +446,134 @@ test('une action qu’un état interdit : utilisable par défaut, refusée par l
   await use(player.page, 'ces-regain-consciousness');
   await expect.poll(async () => (await read(gm.page)).messages).toBe(2);
 });
+
+/** Une action fictive, décrite par son seul drapeau, qui coûte 1 de concentration. */
+const described = (id: string, action: object) => ({
+  name: id,
+  type: 'action',
+  system: {
+    id,
+    activation: {
+      type: 'utility',
+      cost: { type: 'act', value: 1 },
+      consumption: [
+        {
+          type: 'resource',
+          resource: 'foc',
+          value: { min: 1, max: 1, actual: 1 },
+          matchDocument: {
+            steps: [{ target: 'ancestor', documentType: 'Actor', matchBy: 'document-type' }],
+          },
+        },
+      ],
+    },
+  },
+  flags: { [MODULE_ID]: { action } },
+});
+
+const foeState = (gm: Page, status: string, active = true) =>
+  gm.evaluate(
+    ({ name, status, active }) => game.actors.getName(name).toggleStatusEffect(status, { active }),
+    { name: WORLD.adversary, status, active },
+  );
+
+/** Vise exactement ces jetons, dans cette page. */
+const aim = (page: Page, ...wanted: string[]) =>
+  page.evaluate((wanted) => {
+    for (const token of [...game.user.targets]) token.setTarget(false, { releaseOthers: false });
+    for (const token of canvas.tokens.placeables) {
+      if (wanted.includes(token.name)) token.setTarget(true, { releaseOthers: false });
+    }
+  }, wanted);
+
+/** Utilise l'action et accepte la dépense que le système demande. */
+async function spend(page: Page, systemId: string) {
+  await use(page, systemId);
+  await page.getByRole('button', { name: 'Continue' }).click();
+}
+
+test('décrites en données : condition de la cible, permise sous Unconscious, retour à la vie', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await setChoice(gm.page, 'refuseForbidden', true);
+  await giveActions(gm.page, [
+    described('essai-reveiller', {
+      requires: { targets: { has: ['unconscious'] } },
+      removes: [{ status: 'unconscious', from: 'targets' }],
+    }),
+    described('essai-permise', { allowedWhile: ['unconscious'] }),
+    described('essai-ordinaire', {}),
+    described('essai-ranimer', { offers: [{ rule: 'life.return' }] }),
+    described('essai-ranimer-talent', { offers: [{ rule: 'life.return', talent: 'essai-don' }] }),
+  ]);
+  await gm.page.evaluate(
+    (name) => game.actors.getName(name).update({ 'system.resources.foc.value': 4 }),
+    WORLD.character,
+  );
+  await settled(gm.page, player.page);
+  const focus = async () => (await read(gm.page)).focus;
+  const start = await read(gm.page);
+  expect(start.focus).toBe(4);
+
+  // Sans cible, puis avec deux cibles dont une seule convient : refusée, rien n'est dépensé.
+  await use(player.page, 'essai-reveiller');
+  await expect(warnings(player.page).filter({ hasText: 'choose a target' })).toBeVisible();
+  await foeState(gm.page, 'unconscious');
+  await settled(gm.page, player.page);
+  await aim(player.page, WORLD.adversary, WORLD.ally);
+  await use(player.page, 'essai-reveiller');
+  await expect(
+    warnings(player.page).filter({ hasText: `${WORLD.ally} must be Unconscious` }),
+  ).toBeVisible();
+  await settled(gm.page, player.page);
+  expect(await read(gm.page)).toEqual(start);
+  expect((await read(gm.page, WORLD.adversary)).states).toEqual(['unconscious']);
+
+  // La cible convient : l'état est retiré, sur un personnage que le joueur ne possède pas.
+  await aim(player.page, WORLD.adversary);
+  await spend(player.page, 'essai-reveiller');
+  await expect.poll(async () => (await read(gm.page, WORLD.adversary)).states).toEqual([]);
+  await expect.poll(focus).toBe(3);
+
+  // Unconscious : seule l'action qui se dit permise passe.
+  await state(gm.page, 'unconscious');
+  await settled(gm.page, player.page);
+  await use(player.page, 'essai-ordinaire');
+  await expect(warnings(player.page).filter({ hasText: 'cannot do that' })).toBeVisible();
+  await settled(gm.page, player.page);
+  expect(await focus()).toBe(3);
+  await spend(player.page, 'essai-permise');
+  await expect.poll(focus).toBe(2);
+  await state(gm.page, 'unconscious', false);
+
+  // Retour à la vie : proposé pour une cible morte, et avec le talent quand l'action l'exige. L'annonce est
+  // chez le MJ : le joueur n'a pas de droits sur la cible.
+  await foeState(gm.page, 'dead');
+  await settled(gm.page, player.page);
+  await record(gm.page);
+  try {
+    await spend(player.page, 'essai-ranimer');
+    await expect.poll(() => taken(gm.page)).toEqual([`rule life.return due ${WORLD.adversary}`]);
+    await settled(gm.page, player.page);
+    await spend(player.page, 'essai-ranimer-talent');
+    await expect.poll(focus).toBe(0);
+    await settled(gm.page, player.page);
+    expect(await taken(gm.page)).toEqual([]);
+    await gm.page.evaluate(async (name) => {
+      const actor = game.actors.getName(name);
+      await actor.createEmbeddedDocuments('Item', [
+        { name: 'Don', type: 'talent', system: { id: 'essai-don' } },
+      ]);
+      await actor.update({ 'system.resources.foc.value': 1 });
+    }, WORLD.character);
+    await settled(gm.page, player.page);
+    await spend(player.page, 'essai-ranimer-talent');
+    await expect.poll(() => taken(gm.page)).toEqual([`rule life.return due ${WORLD.adversary}`]);
+    // Proposé seulement : Dead reste.
+    expect((await read(gm.page, WORLD.adversary)).states).toEqual(['dead']);
+  } finally {
+    await stopRecording(gm.page);
+  }
+});

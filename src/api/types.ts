@@ -267,7 +267,10 @@ export interface ActionsModifierData {
   reactionsLost?: number;
   /** Faux : pas de tour rapide. */
   fastTurn?: false;
-  /** Seules ces actions restent permises (empreintes du catalogue). */
+  /**
+   * Seules ces actions restent permises (empreintes du catalogue), avec celles qui le disent elles-mêmes : leur
+   * `allowedWhile` nomme l'état que porte l'effet. `[]` : seulement ces dernières.
+   */
   only?: string[];
 }
 
@@ -352,7 +355,10 @@ export interface ActionsAnswer {
   reactionsLost: number;
   /** Faux : le tour rapide est interdit (Surprised, Unconscious). */
   fastTurn: boolean;
-  /** Seules ces actions restent permises (empreintes) ; `null` : aucune interdiction. */
+  /**
+   * Seules ces actions restent permises (empreintes) ; `null` : aucune interdiction. Les actions qui se disent
+   * permises (`allowedWhile`) n'y sont pas : pour une action donnée, demander à `usable`.
+   */
   only: string[] | null;
   modifiers: Modifier[];
 }
@@ -654,6 +660,20 @@ export interface EffectTemplate extends EffectApplication {
   changes?: Contributions;
 }
 
+/** Les états qu'un personnage doit avoir, et ne pas avoir. */
+export interface StatusRequirement {
+  has?: StatusId[];
+  lacks?: StatusId[];
+}
+
+/** Une règle que l'usage d'une action propose (`due`, même en auto), à qui de droit de la lancer. */
+export interface RuleOffer {
+  /** `life.return` : pour chaque cible *Dead*. */
+  rule: 'life.return';
+  /** Seulement si qui l'utilise a ce talent : son `system.id`, ou l'empreinte de celui-ci. */
+  talent?: string;
+}
+
 /**
  * Ce que fait une action ou un talent, en données. Dans la liste intégrée et le catalogue des modules ; ou sur l'objet
  * (drapeau `action`, les effets posés étant alors rangés dans l'objet), qui l'emporte.
@@ -662,7 +682,18 @@ export interface ActionRule {
   /** Empreintes du texte, pour choisir entre des objets de même identifiant ; sans correspondance, la première entrée. */
   texts?: string[];
   /** Ce qu'il faut pour l'utiliser ; sinon l'usage est refusé, avec un avertissement. */
-  requires?: { has?: StatusId[]; lacks?: StatusId[]; skillRank?: { skill: string; min: number } };
+  requires?: StatusRequirement & {
+    skillRank?: { skill: string; min: number };
+    /** Ce que chaque cible doit avoir, ou ne pas avoir ; sans cible, l'usage est refusé. `usable` n'en juge pas. */
+    targets?: StatusRequirement;
+  };
+  /**
+   * Permise malgré ces états, quand ils ne laissent que quelques actions (Unconscious). Un état de `requires.has` l'est
+   * d'office. Absent de l'objet ou du module : ce qu'en dit la source suivante (`[]` : aucun).
+   */
+  allowedWhile?: StatusId[];
+  /** Les règles que l'usage propose. Absent de l'objet ou du module : ce qu'en dit la source suivante (`[]` : aucune). */
+  offers?: RuleOffer[];
   /** Les états retirés à l'usage. */
   removes?: { status: StatusId; from: 'self' | 'targets' }[];
   /** Les effets posés à l'usage (contenu que l'on ne peut pas modifier). */
