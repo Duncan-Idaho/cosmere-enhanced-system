@@ -7,6 +7,7 @@ import { fingerprint } from '../catalog/fingerprint';
 import { computeFormula, readEffects, type Resolver } from '../catalog/read-text';
 import { checkRule } from '../catalog/validate';
 import { MODULE_ID } from '../constants';
+import { partition, type Parts, type RuleSource } from '../rules/action-use';
 import { choice } from '../settings/choices';
 import { readContributions } from '../states/contributions';
 import { isValued } from '../states/values';
@@ -82,6 +83,12 @@ function fromText(item: ItemDocument, resolver: Resolver): ActionRule | null {
   const rolled = activation?.type === 'skill_test' || !!damage?.formula;
   const applies = readEffects({ html: description?.value ?? '', rolled }, resolver);
   return applies.length ? { applies } : null;
+}
+
+/** Ce qui suit la règle et ce qui est seulement proposé, d'après le réglage du catalogue. */
+export function partsOf(rule: ActionRule & { from: RuleSource }, item: ItemDocument): Parts {
+  const announce = choice('catalogApply') === 'announce';
+  return partition(rule, { from: rule.from, systemId: item.system.id, announce });
 }
 
 export const catalogApi: CatalogApi = Object.freeze({

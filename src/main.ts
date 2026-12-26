@@ -2,6 +2,7 @@ import { createApi } from './api';
 import { MODULE_ID } from './constants';
 import { startWatching, watchStates } from './foundry/announce';
 import { registerConditions, registerExpiryEvents, skipContributions } from './foundry/conditions';
+import { suspendDuplicates } from './foundry/duplicates';
 import { hooks } from './foundry/environment';
 import { refreshActors, wrapPreparation } from './foundry/prepare';
 import { takeOverExpiry } from './foundry/native-expiry';
@@ -36,6 +37,7 @@ Hooks.once('init', () => {
   registerConditions();
   registerExpiryEvents();
   skipContributions();
+  suspendDuplicates();
   takeOverExpiry();
   registerAnchor();
   wrapPreparation(startWatching);
@@ -59,7 +61,7 @@ Hooks.once('init', () => {
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {
     hooks().on(hook, ({ key }: { key: string }) => {
-      if (key === AUTOMATION_KEY) refreshActors();
+      if (key === AUTOMATION_KEY || key === `${MODULE_ID}.catalogApply`) refreshActors();
     });
   }
 

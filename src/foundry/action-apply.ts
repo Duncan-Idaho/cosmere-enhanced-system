@@ -11,14 +11,14 @@ import type {
   StatusId,
 } from '../api/types';
 import { MODULE_ID } from '../constants';
-import { empty, partition, type Parts, type RuleSource, type Selection } from '../rules/action-use';
-import { choice } from '../settings/choices';
+import { empty, type Parts, type RuleSource, type Selection } from '../rules/action-use';
 import { addChange, contributionChanges, type EffectChange } from '../states/contributions';
 import { wholeDuration } from '../states/expiry';
 import { isStatusId } from '../states/definitions';
 import { isValued } from '../states/values';
 import { collectChanges } from './announce';
-import { catalogApi, usedEffects } from './catalog';
+import { catalogApi, partsOf, usedEffects } from './catalog';
+import { markReplaced } from './duplicates';
 import { actorOf, config, generation, logError, resolve } from './environment';
 import { changesOf, healthOf, readDuration, setHealth, statusesOf, summarize } from './read';
 import { anchor, currentStart } from './start';
@@ -34,13 +34,6 @@ export interface ApplyData {
 }
 
 type Rule = ActionRule & { from: RuleSource };
-
-const systemIdOf = (item: ItemDocument) => item.system.id;
-
-function partsOf(rule: Rule, item: ItemDocument): Parts {
-  const announce = choice('catalogApply') === 'announce';
-  return partition(rule, { from: rule.from, systemId: systemIdOf(item), announce });
-}
 
 /** Il reste quelque chose à faire sur quelqu'un : un effet ou un retrait qui vise les cibles en demande. */
 function useful(rule: ActionRule, { applies, removes }: Selection, targets: string[]): boolean {
@@ -204,6 +197,7 @@ async function pose(
   item: ItemDocument,
   start: StateStart,
   reason: Reason,
+  earlier: Set<string>,
 ): Promise<{ done: boolean; changes: StateChange[] }> {
   const { status, value } = template;
   if (!status) {
@@ -227,10 +221,12 @@ async function pose(
     );
     return { done: true, changes };
   }
-  // Un état à valeur posé par la même action est refait, et non doublé.
+  // Un état à valeur posé par un usage d'avant est refait, et non doublé ; une action peut en poser plusieurs.
   if (isStatusId(status) && isValued(status)) {
     for (const effect of [...recipient.effects]) {
-      if (effect.origin !== reason.item || !effect.statuses.has(status)) continue;
+      if (!earlier.has(effect.uuid) || !effect.statuses.has(status)) continue;
+      // Une seule fois : l'état reposé reprend l'identifiant de la condition, donc le même UUID.
+      earlier.delete(effect.uuid);
       await write({
         type: 'remove',
         actor: recipient.uuid,
@@ -290,6 +286,14 @@ export function reachOf({ item: uuid, targets = [], only }: ApplyData): string[]
   return aims ? targets : [];
 }
 
+/** Les effets que des usages d'avant ont posés sur ces personnages. */
+const posedBy = (item: string, recipients: ActorDocument[]): Set<string> =>
+  new Set(
+    recipients.flatMap((recipient) =>
+      [...recipient.effects].filter(({ origin }) => origin === item).map(({ uuid }) => uuid),
+    ),
+  );
+
 /** Fait ce que dit la demande ; `null` : plus rien n'est à faire. */
 export async function playApply(
   actor: ActorDocument,
@@ -330,6 +334,10 @@ export async function playApply(
       if (regains) await setHealth(recipient, 1);
     }
   }
+  const recipients = selection.applies.flatMap((index) =>
+    recipientsOf(rule.applies![index]!.target, actor, targets),
+  );
+  const earlier = posedBy(uuid, recipients);
   for (const index of selection.applies) {
     const template = rule.applies![index]!;
     for (const recipient of recipientsOf(template.target, actor, targets)) {
@@ -337,9 +345,10 @@ export async function playApply(
       const effect = effects[index];
       const posed = effect
         ? await copyOnto(recipient, effect, start, reason)
-        : await pose(recipient, template, item, start, reason);
+        : await pose(recipient, template, item, start, reason, earlier);
       keep(posed.done, posed.changes);
     }
   }
+  if (acted) await markReplaced(item, actor);
   return acted ? changes : null;
 }

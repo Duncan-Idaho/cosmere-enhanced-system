@@ -795,6 +795,18 @@ Précisions de l'implémentation des actions (#10) :
   sur une cible *Dead* : le test n'est pas jugé ici. Depuis #50, c'est leur entrée de la liste intégrée qui le dit
   (`offers`).
 
+**Une action d'un livre qui porte déjà le bonus** (#57) : son entrée pose sur soi, à l'usage, Enhanced ou Diminished, et
+un effet transféré rangé dans l'action ajoute exactement la même chose aux mêmes attributs (une macro du livre l'active et
+le coupe tour à tour). Les états du socle le remplacent : le socle le suspend **en mémoire** (`effect.isSuppressed`, donc
+`active` vaut `false`), sans rien écrire sur l'objet ni empêcher la macro.
+
+- En auto (et `catalogApply` à `rule`) : toujours suspendu, y compris s'il était actif avant la mise à jour.
+- En manuel : il agit comme sans le socle jusqu'à ce que la règle soit jouée (`rules.run`, le clic de la carte), puis il
+  reste suspendu, même une fois les états finis. Si personne ne joue la règle, l'action garde la bascule du livre.
+- Un usage de plus refait les états, avec leur durée comptée de nouveau ; la dépense reste celle du système.
+- Rien à déclarer : cela se déduit de l'entrée, d'un module ou intégrée. Un effet qui donne autre chose, ou plus, agit
+  toujours, comme ceux d'une action décrite sur l'objet lui-même.
+
 ### Braced
 
 Braced garde l'identifiant `braced` et apparaît dans la palette du jeton, pour être posé à la main ; il
@@ -855,7 +867,8 @@ avec `positions`.
 - Une étape qui échoue arrête la migration, avec une notification au MJ ; elle est retentée au chargement suivant, et
   chaque étape peut être rejouée sans rien doubler.
 - Drapeau interne, qui peut changer sans préavis : `applied` sur un effet posé par une action (l'effet de l'action dont
-  il est la copie), comme `surprisedAtTurnStart` sur un combattant (§ 5).
+  il est la copie), comme `surprisedAtTurnStart` sur un combattant (§ 5) et `replaced` sur un personnage (en manuel, les
+  effets d'action que des états ont remplacés, § 7).
 - Cela remplace, dans l'issue #10, « identifiants `cac-stand-up` et `cac-treat-medicine` gardés ».
 
 ## 9. Ce qui reste aux autres modules
