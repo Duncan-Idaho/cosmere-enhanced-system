@@ -111,6 +111,9 @@ du travail est dans les issues GitHub.
   effets écrits à la main.
 - L'API et le format des données : `docs/api.md` et `src/api/types.ts`, validés par l'humain le 2026-12-24 (issue #3).
   Les changer est sa décision.
+- **Correctif du Handbook** (#59, `src/foundry/handbook-erudition.ts`) : retirer Érudition défait ses choix, quel que soit le
+  réglage d'automatisation ; le socle appelle la macro du Handbook avec le personnage, sans rien écrire sur ses objets. La
+  correction s'éteint d'elle-même si la règle du talent passe le personnage.
 - Même traitement quelle que soit la source : un état agit pareil, posé sur le personnage ou venu d'un objet. Seule sa
   fin dépend de la source, et le socle ne supprime jamais l'effet d'un objet.
 - **Qui écrit** (décisions de l'humain du 2026-12-25) : un seul client, toujours. Un geste se joue et s'annonce chez qui le
