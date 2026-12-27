@@ -526,6 +526,53 @@ test(
 );
 
 test(
+  'Surprised d’une blessure et d’un talent : la blessure cède à la fin du tour, le talent dure',
+  { tag: '@encounters' },
+  async ({ gm, player, knownErrors }) => {
+    knownErrors.push('getActiveTokens is not a function');
+    const { page } = gm;
+    await automate(page, 'auto');
+    await choose(page, 'injurySurprised', 'combat');
+    await page.evaluate(async (name) => {
+      const effect = { name: 'Surprised', statuses: ['surprised'], disabled: true, transfer: true };
+      const effects = [{ ...effect, _id: foundry.utils.randomID() }];
+      await game.actors
+        .getName(name)
+        .createEmbeddedDocuments('Item', [{ type: 'injury', name: 'Blessure', effects }]);
+    }, HERO);
+    const combat = await seat(page, player.page);
+    await combat.start();
+    await combat.activate(page, FOE);
+    // Comme un talent de l'adversaire : jusqu'au début de son prochain tour.
+    await page.evaluate(
+      async ({ id, hero, foe }) => {
+        const { id: combatant } = game.combat.combatants.find((other: any) => other.name === foe);
+        await game.modules.get(id).api.states.apply(game.actors.getName(hero), 'surprised', {
+          duration: { expiry: 'turnStart' },
+          start: { combatant },
+        });
+      },
+      { id: MODULE_ID, hero: HERO, foe: FOE },
+    );
+    /** Le Surprised de la blessure agit-il, et celui du talent ? */
+    const sources = () =>
+      page.evaluate((name) => {
+        const active = [...game.actors.getName(name).allApplicableEffects()].filter(
+          (effect: any) => effect.active && effect.statuses.has('surprised'),
+        );
+        return active.map((effect: any) => effect.parent.documentName as string).sort();
+      }, HERO);
+    await expect.poll(sources).toEqual(['Actor', 'Item']);
+    await combat.activate(player.page, HERO);
+    await combat.endTurn(player.page);
+    expect(await sources()).toEqual(['Actor']);
+    await combat.nextRound();
+    await combat.activate(page, FOE);
+    expect(await sources()).toEqual([]);
+  },
+);
+
+test(
   'Surprised d’une blessure avec Advanced Encounters : l’action du premier tour est perdue, pas celle du suivant',
   { tag: '@encounters' },
   async ({ gm, knownErrors }) => {
