@@ -203,7 +203,8 @@ Précisions de l'implémentation (#5) :
 
 - Un état à valeur posé sans elle (à la main, par la palette) se lit avec une valeur vide : `{ formula: '', damageType: '' }`,
   `{ attribute: '', amount: 0 }` ou `{ power: '' }`.
-- Poser un état déjà là, avec la même fin, n'écrit rien : `ok`, avec `before` égal à `after`, sans annonce.
+- Poser un état déjà là, avec la même fin, n'écrit rien : `ok`, avec `before` égal à `after`, sans annonce. En V14, une durée
+  comptée en rounds posée à un autre round est une autre fin : les deux effets coexistent, et le plus long reste.
 - Le même état présent deux fois ne compte qu'une fois dans `rolls`, `grants` et `costs` ; les niveaux s'additionnent. Les
   actions perdues ne se cumulent pas d'un état à l'autre : la plus grande perte compte.
 - `text` peut être une clé de traduction : elle est traduite quand la donnée est publiée. `perLevel` est déjà appliqué dans
@@ -376,7 +377,7 @@ Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà a
 
 | État                                 | Fin                                                      | Règle                |
 | ------------------------------------ | -------------------------------------------------------- | -------------------- |
-| Surprised                            | fin du tour du porteur, s'il l'avait au début de ce tour | `surprised.turnEnd`  |
+| Surprised sans durée propre          | fin du tour du porteur, s'il l'avait au début de ce tour | `surprised.turnEnd`  |
 | Malus de vitesse après s'être relevé | début du prochain tour du porteur                        | `prone.standUp`      |
 | Braced                               | déplacement, attaque, fin de la rencontre                | `braced.end`         |
 | Exhausted                            | un niveau au repos long                                  | `exhausted.longRest` |
@@ -384,6 +385,13 @@ Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà a
 | Posture                              | fin de la rencontre                                      | `stance.combatEnd`   |
 
 Faire expirer un état posé avec une durée par l'API ou par le catalogue est le même mécanisme.
+
+**Surprised avec sa propre durée** (#73, décision de l'humain du 2026-12-27) : la durée écrite dans le talent l'emporte.
+`surprised.turnEnd` laisse un effet qui porte une durée (liste intégrée, catalogue, objet, API, fenêtre d'effet en V14) ; il
+finit à sa durée, en manuel comme en auto. Un autre Surprised, sans durée, finit à la fin du tour du porteur, et l'état reste
+affiché tant qu'il en reste un : les textes `due` et `done` le disent. En **V13**, seule une durée sans compte (« jusqu'au début
+de son prochain tour ») est laissée, et seulement jusqu'au round qui suit la pose si elle attend un tour ou un round qui n'est
+pas venu ; une durée comptée n'y finit pas seule (#24) et garde donc la fin générale, pour que l'état ne reste pas toujours.
 
 ### Fin de scène
 
@@ -572,7 +580,7 @@ Précisions de l'implémentation (#6) :
 - Retour au round précédent : rien n'est rejoué.
 - Surprised : les effets que le personnage porte au début de son tour sont notés dans un drapeau de son combattant
   (`surprisedAtTurnStart`, interne : il peut changer sans préavis). Un Surprised reçu pendant le tour reste à la fin de
-  ce tour ; celui d'un objet n'est jamais retiré.
+  ce tour ; celui d'un objet n'est jamais retiré ; celui qui porte sa propre durée finit à sa durée (§ 3).
 - Afflicted : une règle par effet (`request.data` : `effect`, `formula`, `damageType`). Le jet est une carte du système,
   les dégâts passent par `actor.applyDamage`, avec sa carte et son annulation.
 - `disoriented.vision` n'a pas d'annonce `rule` : c'est un état des jetons, tenu à jour tant que la règle est en auto. Le

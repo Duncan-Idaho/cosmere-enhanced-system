@@ -21,9 +21,11 @@
       "surprised": {
         "turnEnd": {
           "Name": "Fin de Surprised",
-          "Hint": "Surprised finit à la fin du tour du personnage.",
+          "Hint": "Surprised finit à la fin du tour du personnage, sauf si le talent qui l'a posé lui donne sa propre durée.",
           "Due": "Fin du tour de {actor} : Surprised finit.",
-          "Done": "{actor} n'est plus Surprised : fin de son tour."
+          "DuePartial": "Fin du tour de {actor} : un Surprised finit, un autre dure encore.",
+          "Done": "{actor} n'est plus Surprised : fin de son tour.",
+          "DonePartial": "Fin du tour de {actor} : un Surprised a fini, un autre dure encore."
         }
       },
       "afflicted": {

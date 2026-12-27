@@ -107,7 +107,7 @@ changed.
 | Rule                  | Auto does                                                               |
 | --------------------- | ----------------------------------------------------------------------- |
 | `speed.net`           | writes the speed left by conditions into the character's speed          |
-| `surprised.turnEnd`   | ends Surprised at the end of the turn                                   |
+| `surprised.turnEnd`   | ends Surprised at the end of the turn, unless it has its own duration                                   |
 | `afflicted.turnEnd`   | applies Afflicted damage at the end of the turn                         |
 | `empowered.refill`    | refills Investiture while Empowered                                     |
 | `empowered.rest`      | ends Empowered on a rest                                                |

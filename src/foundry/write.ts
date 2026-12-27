@@ -63,7 +63,10 @@ function result(changes: StateChange[], status?: StatusId): StateResult {
   return change ? { ok: true, change } : refuse('invalid');
 }
 
-/** Vrai si l'instance dit déjà la même chose : même fin, comptée sur le même combattant. */
+/**
+ * Vrai si l'instance dit déjà la même chose : même fin, comptée sur le même combattant. V14 : des rounds se comptent depuis
+ * la pose, donc « la fin de mon prochain tour » redit au round suivant est une autre fin.
+ */
 const sameEnd = (instance: StateInstance, duration: StateDuration | null, start: StateStart) => {
   const { value, units, expiry } = instance.duration;
   if (!duration) return value === null && expiry === null;
@@ -71,6 +74,10 @@ const sameEnd = (instance: StateInstance, duration: StateDuration | null, start:
     value === duration.value &&
     expiry === duration.expiry &&
     (value === null || units === duration.units) &&
+    (value === null ||
+      units !== 'rounds' ||
+      generation() < 14 ||
+      instance.start.round === start.round) &&
     instance.start.combatant === start.combatant
   );
 };

@@ -21,9 +21,11 @@
       "surprised": {
         "turnEnd": {
           "Name": "End of Surprised",
-          "Hint": "Surprised ends at the end of the character's turn.",
+          "Hint": "Surprised ends at the end of the character's turn, unless the talent that caused it gives its own duration.",
           "Due": "End of {actor}'s turn: Surprised ends.",
-          "Done": "{actor} is no longer Surprised: end of their turn."
+          "DuePartial": "End of {actor}'s turn: one Surprised ends, another one lasts longer.",
+          "Done": "{actor} is no longer Surprised: end of their turn.",
+          "DonePartial": "End of {actor}'s turn: one Surprised has ended, another one lasts longer."
         }
       },
       "afflicted": {

@@ -111,3 +111,21 @@ export function overdue(
   if (round === null || start.round === null) return false;
   return round - start.round >= Math.max(value ?? 0, 1);
 }
+
+/**
+ * L'effet finira-t-il de lui-même, par la durée qu'il porte ? Une règle générale (`surprised.turnEnd`) le laisse alors.
+ * `counts` : la génération fait finir une durée comptée et une fin manquée (V14). Sinon (V13, #24), seulement une durée
+ * sans compte, tant que le tour ou le round attendu peut encore venir : au plus tard au round qui suit la pose.
+ */
+export function endsByItself(
+  { duration, start }: Pick<Expirable, 'duration' | 'start'>,
+  counts: boolean,
+  { combat = null, round = null }: ExpiryMoment,
+): boolean {
+  const { value, expiry } = duration;
+  if (value === null && expiry === null) return false;
+  if (counts) return true;
+  if (value !== null) return false;
+  if (!IN_COMBAT.includes(expiry) || start.combat === null || start.combat !== combat) return true;
+  return round !== null && start.round !== null && round - start.round < 2;
+}

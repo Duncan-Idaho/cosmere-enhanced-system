@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExpiryEvent, StateDuration, StateStart } from '../src/api/types';
-import { expiresOn, overdue, reachedAt } from '../src/states/expiry';
+import { endsByItself, expiresOn, overdue, reachedAt } from '../src/states/expiry';
 
 const start = (given: Partial<StateStart> = {}): StateStart => ({
   combat: null,
@@ -116,5 +116,41 @@ describe('durée comptée (V14)', () => {
     expect(ended({ value: null, units: 'seconds', expiry: 'cosmere-enhanced-system.rest' })).toBe(
       false,
     );
+  });
+});
+
+describe('un effet qui finit par sa propre durée (#73)', () => {
+  const posed = { combat: 'c', combatant: 'origine', round: 1 };
+  const counted = {
+    duration: { value: 1, units: 'rounds' as const, expiry: 'turnEnd' as const },
+    start: start(posed),
+  };
+  const uncounted = effect('turnStart', posed);
+  const at = (round: number) => ({ combat: 'c', round });
+
+  it('n’en a pas sans compte ni événement', () => {
+    for (const counts of [true, false]) {
+      expect(endsByItself(effect(null, posed), counts, at(1))).toBe(false);
+    }
+  });
+
+  it('en Foundry 14, suit toute durée', () => {
+    expect(endsByItself(counted, true, at(1))).toBe(true);
+    expect(endsByItself(uncounted, true, at(5))).toBe(true);
+  });
+
+  it('en Foundry 13, ne se fie pas à une durée comptée', () => {
+    expect(endsByItself(counted, false, at(1))).toBe(false);
+  });
+
+  it('en Foundry 13, attend le tour dit, au plus jusqu’au round suivant', () => {
+    expect(endsByItself(uncounted, false, at(1))).toBe(true);
+    expect(endsByItself(uncounted, false, at(2))).toBe(true);
+    expect(endsByItself(uncounted, false, at(3))).toBe(false);
+  });
+
+  it('en Foundry 13, laisse les fins qui ne dépendent pas de cette rencontre', () => {
+    expect(endsByItself(effect('cosmere-enhanced-system.rest', posed), false, at(9))).toBe(true);
+    expect(endsByItself(effect('turnEnd'), false, at(9))).toBe(true);
   });
 });
