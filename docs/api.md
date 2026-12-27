@@ -843,6 +843,11 @@ Règle `stance.combatEnd` : la rencontre supprimée, la posture de chaque combat
 (« End Stance »). Règle `action.use` : l'action contenue dans un talent de posture, quand le système ne change pas de
 posture lui-même (elle n'a pas la modalité), la fait prendre.
 
+Sans l'objet qui la porte (le talent retiré), une posture ne compte plus : ni changement aux jets et aux coûts, ni
+`ces.stance`. Retirer cet objet la fait aussi quitter (« End Stance ») par celui qui le retire, quel que soit le réglage
+d'automatisation : le remettre ne la fait pas reprendre sans geste du joueur. Une posture restée notée d'une version
+d'avant, elle, revient si l'on remet le talent sans l'avoir quittée.
+
 ### Positions
 
 ```ts
@@ -856,7 +861,8 @@ les jetons cachés ni les personnages morts ; ennemis et alliés se lisent dans 
 
 ### Postures
 
-`ces.stance(actor)` rend le `system.id` de la posture que tient le système, ou `null`. Ce qu'elle change est publié
+`ces.stance(actor)` rend le `system.id` de la posture que tient le système, ou `null` (aussi quand le personnage n'a plus
+l'objet qui la porte). Ce qu'elle change est publié
 comme le reste, sous l'identifiant `stance:<system.id>`, avec le talent pour source : un avantage sur une
 compétence, un seuil d'opportunité abaissé ou un coût en focus réduit, selon la posture (`src/stances/definitions.ts`,
 par empreinte). Un effet du talent qui porte lui-même ces changements l'emporte sur cette liste. Ce qui dépend d'une
