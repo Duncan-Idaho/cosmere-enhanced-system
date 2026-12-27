@@ -26,6 +26,7 @@ import { registerLifeUse } from './foundry/life-use';
 import { registerRequirements } from './foundry/requirements';
 import { registerBracedEnd } from './foundry/braced-end';
 import { registerStanceEnd } from './foundry/stance-end';
+import { registerStanceRemoval } from './foundry/stance';
 import { registerSheet } from './sheet';
 import { registerMenu } from './settings/menu';
 import { AUTOMATION_KEY, registerSettings } from './settings/settings';
@@ -58,6 +59,7 @@ Hooks.once('init', () => {
   registerLifeUse();
   registerBracedEnd();
   registerStanceEnd();
+  registerStanceRemoval();
   registerSceneEnd();
   registerErudition();
   hooks().on('preUpdateActiveEffect', renameWithValue);

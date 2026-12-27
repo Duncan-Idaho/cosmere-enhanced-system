@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { stanceEffect } from '../src/foundry/stance';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { registerStanceRemoval, stanceEffect, stanceOf } from '../src/foundry/stance';
 import type { ActorDocument } from '../src/foundry/types';
 
 vi.mock('../src/catalog/fingerprint', () => ({ fingerprint: (id: string) => id }));
@@ -55,5 +55,75 @@ describe('posture d’un personnage pas encore créé', () => {
   it('ignore un effet inactif du talent', () => {
     const effect = stanceEffect(duplicated([{ onTalent: true, active: false }]));
     expect(Object.keys(effect!.own)).toEqual(['rolls', 'costs']);
+  });
+});
+
+/** Un personnage qui tient la posture d’essai, avec ce qu’il reste de ses objets. */
+function holding(
+  items: { system: { id: string; modality: string | null } }[],
+  mode = 'posture-essai',
+) {
+  const setMode = vi.fn(() => Promise.resolve());
+  const actor = {
+    documentName: 'Actor',
+    uuid: 'Actor.a',
+    items,
+    getMode: () => mode,
+    setMode,
+    allApplicableEffects: () => [],
+  };
+  return { actor: actor as unknown as ActorDocument, setMode };
+}
+const talent = { system: { id: 'posture-essai', modality: 'stance' } };
+
+describe('posture dont le talent n’est plus là', () => {
+  it('avec le talent, elle est tenue et compte', () => {
+    const { actor } = holding([talent]);
+    expect(stanceOf(actor)).toBe('posture-essai');
+    expect(Object.keys(stanceEffect(actor)!.own)).toEqual(['rolls', 'costs']);
+  });
+
+  it('sans le talent, ni posture, ni remise, ni avantage', () => {
+    for (const items of [[], [{ system: { id: 'posture-essai', modality: null } }]]) {
+      const { actor } = holding(items);
+      expect(stanceOf(actor)).toBeNull();
+      expect(stanceEffect(actor)).toBeNull();
+    }
+  });
+});
+
+describe('retrait du talent de la posture tenue', () => {
+  const listeners = new Map<string, (...args: unknown[]) => void>();
+  afterEach(() => void vi.unstubAllGlobals());
+
+  const remove = (item: object, parent: ActorDocument | null, user = 'me') => {
+    vi.stubGlobal('Hooks', {
+      on: (name: string, handler: (...args: unknown[]) => void) => listeners.set(name, handler),
+    });
+    vi.stubGlobal('game', { user: { id: 'me' } });
+    registerStanceRemoval();
+    listeners.get('deleteItem')!({ ...item, parent }, {}, user);
+  };
+
+  it('la quitte par le geste du système, pour que la remise du talent ne la reprenne pas', () => {
+    const { actor, setMode } = holding([]);
+    remove(talent, actor);
+    expect(setMode.mock.calls).toEqual([['stance', 'end-stance']]);
+  });
+
+  it('ne fait rien quand un autre objet la porte encore', () => {
+    const { actor, setMode } = holding([talent]);
+    remove(talent, actor);
+    expect(setMode).not.toHaveBeenCalled();
+  });
+
+  it('ne fait rien pour un autre objet, une autre posture, un autre client ou hors personnage', () => {
+    const { actor, setMode } = holding([]);
+    remove({ system: { id: 'posture-essai', modality: null } }, actor);
+    remove({ system: { id: 'autre-posture', modality: 'stance' } }, actor);
+    remove(talent, actor, 'other');
+    remove(talent, null);
+    remove(talent, holding([], 'end-stance').actor);
+    expect(setMode).not.toHaveBeenCalled();
   });
 });

@@ -259,6 +259,38 @@ test('en auto, à la fin d’une rencontre lancée, les travaux et l’annonce v
   }
 });
 
+test('retirer le talent de la posture tenue la quitte, et le remettre ne la reprend pas', async ({
+  gm,
+  player,
+}) => {
+  const pages = [gm.page, player.page];
+  await setRules(gm.page, 'manual');
+  const items = await equip(gm.page);
+  await setStance(gm.page);
+  await expect.poll(async () => (await read(player.page)).stance).toBe('flamestance');
+  /** Ce que la posture change encore au personnage, et le mode que le système a noté. */
+  const state = () =>
+    player.page.evaluate(({ id, character }) => {
+      const actor = game.actors.getName(character);
+      const { rolls = [], costs = [] } = actor.flags[id] ?? {};
+      return {
+        changes: [...rolls, ...costs].length as number,
+        mode: actor.getMode('stance') as string,
+      };
+    }, names);
+  expect((await state()).changes).toBeGreaterThan(0);
+
+  await player.page.evaluate(
+    async ({ character, talent }) => game.actors.getName(character).items.get(talent).delete(),
+    { ...names, talent: items.talent },
+  );
+  await expect.poll(state).toEqual({ changes: 0, mode: 'end-stance' });
+  await equip(gm.page);
+  await settled(...pages);
+  expect(await state()).toEqual({ changes: 0, mode: 'end-stance' });
+  expect((await read(player.page)).stance).toBeNull();
+});
+
 test('dupliquer un personnage en posture n’écrit aucune erreur', async ({ gm }) => {
   const { page } = gm;
   await equip(page);
