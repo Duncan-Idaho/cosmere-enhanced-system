@@ -266,7 +266,7 @@
     "Sheet": {
       "Setting": {
         "Name": "Ajouts à la fiche du système",
-        "Hint": "Sur la fiche et la palette du jeton : la valeur d'Afflicted, Enhanced, Diminished et Depleted est demandée au clic, les actions impossibles sont grisées, une vitesse modifiée est signalée et la fenêtre de vitesse part de la vitesse sans les états. Avec le Stormlight Handbook, un bouton lance le jet de blessure d'une Shardblade."
+        "Hint": "Sur la fiche et la palette du jeton : la valeur d'Afflicted, Enhanced, Diminished et Depleted est demandée au clic, les actions impossibles sont grisées, une vitesse modifiée est signalée et la fenêtre de vitesse part de la vitesse sans les états. Avec le Stormlight Handbook, un bouton lance le jet de blessure d'une Shardblade. Les fiches d'objet et la fenêtre d'effet montrent ce que fait le module, et laissent le MJ l'écrire."
       },
       "PlainSpeed": "Sans état ni effet : {value}",
       "Value": {
@@ -296,6 +296,154 @@
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",
       "Hint": "Un personnage Unconscious ne peut alors utiliser que ce que son état permet. Coupé, ces actions sont grisées sur la fiche mais restent utilisables."
+    },
+    "Item": {
+      "Title": "Cosmere Enhanced",
+      "Source": {
+        "item": "Écrit sur cet objet",
+        "module": "Du catalogue d'un module",
+        "builtin": "De la liste intégrée du module",
+        "text": "Lu dans la description (seulement proposé)",
+        "none": "Rien de connu : le module ne fait rien à son usage"
+      },
+      "Nothing": "Rien ne se passe à son usage.",
+      "Failed": "L'écriture a échoué (voir la console).",
+      "Invalid": "Ce changement est incomplet.",
+      "Broken": "Ce qui est écrit sur cet objet est illisible, donc ignoré. Ajouter une condition le réécrit.",
+      "Behind": "Remplace ce qui était connu autrement : {source}.",
+      "Replace": "Remplacer pour cet objet",
+      "ReplaceHint": "Recopie cette règle sur l'objet : ce qui est écrit sur l'objet l'emporte, et vous pouvez ensuite le modifier.",
+      "Doubles": "Un effet de cet objet donne déjà le même bonus, et le module le suspend aujourd'hui. Une fois la règle écrite sur l'objet, les deux s'ajouteraient : désactivez cet effet.",
+      "Revert": "Revenir à la règle connue",
+      "RevertHint": "Retire ce qui est écrit sur cet objet. Les effets recopiés par « Remplacer » sont supprimés ; les autres ne sont plus posés à l'usage.",
+      "Entry": {
+        "has": "Exige : {status}",
+        "lacks": "Interdit avec : {status}",
+        "targetHas": "Les cibles doivent être : {status}",
+        "targetLacks": "Les cibles ne doivent pas être : {status}",
+        "removeSelf": "Retire à soi : {status}",
+        "removeTargets": "Retire aux cibles : {status}"
+      },
+      "Kinds": {
+        "has": "Exige",
+        "lacks": "Interdit avec",
+        "targetHas": "Les cibles doivent être",
+        "targetLacks": "Les cibles ne doivent pas être",
+        "removeSelf": "Retire à soi",
+        "removeTargets": "Retire aux cibles"
+      },
+      "Field": {
+        "kind": "Sorte",
+        "status": "État",
+        "skill": "Compétence",
+        "min": "Rang minimum",
+        "rank": "Rang exigé",
+        "target": "Posé sur",
+        "on": "Quand",
+        "change": "Changement",
+        "value": "Valeur",
+        "die": "Dé",
+        "attribute": "Attribut",
+        "attack": "Attaques",
+        "text": "Texte",
+        "perLevel": "par niveau",
+        "reach": "à portée",
+        "anyTarget": "une cible suffit",
+        "resource": "Ressource",
+        "delta": "Variation du coût",
+        "last": "appliqué en dernier",
+        "speed": "Vitesse",
+        "mode": "Déplacement",
+        "actionsLost": "Actions en moins",
+        "reactionsLost": "Réactions en moins",
+        "noFastTurn": "pas de tour rapide"
+      },
+      "Rank": "Exige le rang {min} en {skill}",
+      "AddEntry": "Ajouter",
+      "SetRank": "Exiger ce rang",
+      "RemoveEntry": "Retirer",
+      "AddChange": "Ajouter ce changement",
+      "Effects": "Effets de cet objet",
+      "NotApplied": "Pas à l'usage",
+      "Passive": "(passif aujourd'hui)",
+      "Target": {
+        "self": "sur soi",
+        "targets": "sur les cibles"
+      },
+      "On": {
+        "use": "à l'usage",
+        "hit": "à la touche",
+        "graze": "à la touche ou à l'effleurement"
+      },
+      "TurnOfOrigin": "compté sur les tours de qui l'utilise",
+      "AllowedWhile": "Permise malgré : {statuses}",
+      "Offer": {
+        "LifeReturn": "Propose un retour à la vie",
+        "LifeReturnTalent": "Propose un retour à la vie, avec le bon talent"
+      },
+      "Movement": {
+        "Title": "Déplacement",
+        "Feet": "{feet} pieds",
+        "Rate": "vitesse × {rate}",
+        "Ask": "distance demandée"
+      },
+      "Cost": "Coût en actions : {cost}",
+      "CostType": {
+        "act": "action",
+        "rea": "réaction",
+        "fre": "gratuit",
+        "spe": "spécial"
+      },
+      "Change": {
+        "rolls": "Ses jets",
+        "grants": "Qui l'attaque",
+        "costs": "Coûts",
+        "speed": "Vitesse",
+        "actions": "Actions"
+      },
+      "Kind": {
+        "advantage": "avantage",
+        "disadvantage": "désavantage",
+        "bonus": "bonus",
+        "penalty": "pénalité",
+        "opportunity": "opportunité dès",
+        "complication": "complication jusqu'à",
+        "note": "rappel"
+      },
+      "Die": {
+        "d20": "d20",
+        "plot": "dé d'intrigue",
+        "damage": "dégâts"
+      },
+      "Attack": {
+        "any": "attaques",
+        "melee": "attaques de mêlée",
+        "ranged": "attaques à distance"
+      },
+      "Scope": {
+        "PerLevel": "par niveau",
+        "Reach": "attaquant à portée",
+        "AnyTarget": "une cible suffit",
+        "Items": "actions : {items}",
+        "Last": "appliqué en dernier"
+      },
+      "Resource": {
+        "foc": "Concentration",
+        "inv": "Investiture",
+        "act": "Actions"
+      },
+      "Mode": {
+        "walk": "marche",
+        "swim": "nage",
+        "fly": "vol"
+      },
+      "SpeedKind": {
+        "half": "divisée par deux",
+        "fixedOnly": "nulle sauf distance fixe",
+        "none": "aucun déplacement"
+      },
+      "AlsoStatus": "L'état applique aussi ses propres changements : {statuses}.",
+      "Unreadable": "Changement illisible, ignoré"
     }
   }
 }

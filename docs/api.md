@@ -781,8 +781,11 @@ test et rend la santé (décision de l'humain, #12).
 
 - `requires` refuse l'usage avec un avertissement, par `cosmere-rpg.preUseItem` ; `ces.usable(actor, item)` donne la
   même réponse sans utiliser l'action.
-- Une petite section sur la fiche d'objet, pour voir ce que le socle fera d'un objet du système ou d'un livre et pour
-  écrire `requires` et `removes` sans JSON, est un travail à part, hors du jalon.
+- La fiche d'objet (onglet des effets) montre ce que fait l'objet et d'où vient la règle ; le MJ, sur un objet
+  modifiable, y écrit `requires`, `removes` et le drapeau `apply` sans JSON (#14). La fenêtre d'effet de Foundry, onglet
+  des changements, fait de même pour les clés du § 3. Greffes du réglage `sheet`. Une règle héritée ne se complète pas :
+  « Remplacer pour cet objet » la recopie d'abord (drapeau `action`, même vide, et effets rangés), « Revenir » la retire.
+  Les effets recopiés portent un drapeau interne `copied`, qui peut changer sans préavis.
 - Les formes à code du fork (`compute`, `regex`) n'entrent pas dans une entrée : ses 46 entrées intégrées ne s'en
   servent pas.
 

@@ -38,7 +38,8 @@ du travail est dans les issues GitHub.
 
 - **Interface de données, pas interface de jeu.** Le socle étend la fiche du système pour voir et saisir ce qu'il
   définit : fenêtre des états à valeur (Afflicted, Enhanced, Diminished, Depleted) au clic sur un état, actions
-  indisponibles grisées, bouton du jet de blessure de Shardblade. Sans cela, il n'aurait pas les bonnes données pour
+  indisponibles grisées, bouton du jet de blessure de Shardblade, et ce que le socle fait d'un objet ou d'un effet, sur
+  leur fenêtre (#14 ; écriture au MJ seul). Sans cela, il n'aurait pas les bonnes données pour
   calculer. Ces greffes se coupent par un réglage, vivent dans leur dossier, et une erreur chez elles n'arrête aucune
   règle. Il n'a **aucune carte de chat** et ne touche pas aux fenêtres de jet : cartes, boutons qui automatisent et
   aide au jet sont l'expérience de jeu, affaire d'un module de cartes. Il **annonce** aux modules ce qui arrive et
