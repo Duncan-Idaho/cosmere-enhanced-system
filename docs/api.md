@@ -852,7 +852,8 @@ Règle `stance.combatEnd` : la rencontre supprimée, la posture de chaque combat
 posture lui-même (elle n'a pas la modalité), la fait prendre.
 
 Sans l'objet qui la porte (le talent retiré), une posture ne compte plus : ni changement aux jets et aux coûts, ni
-`ces.stance`. Retirer cet objet la fait aussi quitter (« End Stance ») par celui qui le retire, quel que soit le réglage
+`ces.stance`. Cet objet a la modalité « stance » lui-même, ou seulement l'action qu'il contient (Vinestance, dans le paquet du
+système). Retirer cet objet la fait aussi quitter (« End Stance ») par celui qui le retire, quel que soit le réglage
 d'automatisation : le remettre ne la fait pas reprendre sans geste du joueur. Une posture restée notée d'une version
 d'avant, elle, revient si l'on remet le talent sans l'avoir quittée.
 

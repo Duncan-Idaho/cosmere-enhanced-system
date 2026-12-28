@@ -58,11 +58,13 @@ describe('posture d’un personnage pas encore créé', () => {
   });
 });
 
+interface Holder {
+  system: { id: string; modality: string | null };
+  items?: Holder[];
+}
+
 /** Un personnage qui tient la posture d’essai, avec ce qu’il reste de ses objets. */
-function holding(
-  items: { system: { id: string; modality: string | null } }[],
-  mode = 'posture-essai',
-) {
+function holding(items: Holder[], mode = 'posture-essai') {
   const setMode = vi.fn(() => Promise.resolve());
   const actor = {
     documentName: 'Actor',
@@ -75,6 +77,26 @@ function holding(
   return { actor: actor as unknown as ActorDocument, setMode };
 }
 const talent = { system: { id: 'posture-essai', modality: 'stance' } };
+
+/** Comme un talent du pack du système : seule l'action qu'il contient porte la modalité. */
+const carriedByAction = {
+  system: { id: 'posture-essai', modality: null },
+  items: [{ system: { id: 'posture-essai', modality: 'stance' } }],
+};
+
+describe('posture que seule l’action du talent porte', () => {
+  it('est tenue', () => {
+    expect(stanceOf(holding([carriedByAction]).actor)).toBe('posture-essai');
+  });
+
+  it('pas quand l’action contenue est d’une autre posture', () => {
+    const other = {
+      ...carriedByAction,
+      items: [{ system: { id: 'autre-posture', modality: 'stance' } }],
+    };
+    expect(stanceOf(holding([other]).actor)).toBeNull();
+  });
+});
 
 describe('posture dont le talent n’est plus là', () => {
   it('avec le talent, elle est tenue et compte', () => {
@@ -108,6 +130,12 @@ describe('retrait du talent de la posture tenue', () => {
   it('la quitte par le geste du système, pour que la remise du talent ne la reprenne pas', () => {
     const { actor, setMode } = holding([]);
     remove(talent, actor);
+    expect(setMode.mock.calls).toEqual([['stance', 'end-stance']]);
+  });
+
+  it('la quitte aussi quand seule l’action du talent retiré la portait', () => {
+    const { actor, setMode } = holding([]);
+    remove(carriedByAction, actor);
     expect(setMode.mock.calls).toEqual([['stance', 'end-stance']]);
   });
 

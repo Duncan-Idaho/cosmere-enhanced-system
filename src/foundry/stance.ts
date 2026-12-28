@@ -9,13 +9,24 @@ import type { ActorDocument } from './types';
 
 interface Carrier {
   system: { id?: string; modality?: string | null };
+  /** Les actions rangées dans l'objet. */
+  items?: Iterable<Carrier>;
 }
+
+/**
+ * Cet objet porte-t-il la posture ? Certains talents (Vinestance, dans le paquet du système) n'ont pas la modalité
+ * eux-mêmes : seule l'action qu'ils contiennent l'a, et le système note alors l'identifiant de celle-ci.
+ */
+const carries = ({ system, items }: Carrier, stance: string): boolean =>
+  system.id === stance &&
+  (system.modality === STANCE_MODALITY ||
+    [...(items ?? [])].some(
+      ({ system: action }) => action.modality === STANCE_MODALITY && action.id === stance,
+    ));
 
 /** L'objet du personnage qui porte cette posture. */
 const carrier = (actor: ActorDocument, stance: string) =>
-  [...actor.items].find(
-    ({ system }) => system.id === stance && system.modality === STANCE_MODALITY,
-  );
+  [...actor.items].find((item) => carries(item, stance));
 
 /** Le mode que le système a noté, même si plus rien ne le porte. */
 function noted(actor: ActorDocument): string | null {
@@ -65,9 +76,9 @@ export function registerStanceRemoval(): void {
     'deleteItem',
     (item: Carrier & { parent: ActorDocument | null }, _: unknown, user: string) => {
       const actor = item.parent;
-      const { id, modality } = item.system;
+      const { id } = item.system;
       if (actor?.documentName !== 'Actor' || !isAuthor(user)) return;
-      if (modality !== STANCE_MODALITY || !id || noted(actor) !== id || carrier(actor, id)) return;
+      if (!id || noted(actor) !== id || !carries(item, id) || carrier(actor, id)) return;
       // Pas `clearMode` : il ne désactive pas l'effet de la posture.
       actor.setMode!(STANCE_MODALITY, END_STANCE).catch((error: unknown) =>
         logError('stance', error),
