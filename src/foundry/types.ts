@@ -46,6 +46,8 @@ export interface ItemDocument {
   type: string;
   flags?: Record<string, Record<string, unknown> | undefined>;
   effects?: Iterable<EffectDocument>;
+  /** Du système : les actions rangées dans l'objet. */
+  items?: Iterable<ItemDocument>;
   isTraitActive?(trait: string): boolean;
   updateEmbeddedDocuments(type: string, data: object[], operation?: object): Promise<unknown[]>;
   deleteEmbeddedDocuments(type: string, ids: string[], operation?: object): Promise<unknown[]>;

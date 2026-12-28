@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
+import { HANDBOOK } from './modules';
 import { MODULE_ID, WORLD } from './world';
 
 const names = { id: MODULE_ID, ...WORLD };
@@ -326,3 +327,79 @@ test('dupliquer un personnage en posture n’écrit aucune erreur', async ({ gm 
   expect(first!.length).toBeGreaterThan(0);
   expect(second).toEqual(first);
 });
+
+/**
+ * Toutes les postures des talents des paquets de `packageName`, prises à la fiche et quittées en retirant le talent. En
+ * auto : les actions du Handbook n'ont pas la modalité, c'est la règle `action.use` qui fait prendre la posture.
+ */
+async function takeEach(gm: Page, player: Page, packageName: string) {
+  const found = await gm.evaluate(async (packageName) => {
+    const found: { pack: string; id: string; stance: string }[] = [];
+    for (const pack of game.packs) {
+      if (pack.metadata.packageName !== packageName || pack.metadata.type !== 'Item') continue;
+      for (const doc of await pack.getDocuments()) {
+        if (doc.type !== 'talent') continue;
+        const actions = [...(doc.items ?? [])];
+        if ([doc, ...actions].some((item: any) => item.system.modality === 'stance')) {
+          found.push({ pack: pack.collection, id: doc.id, stance: doc.system.id });
+        }
+      }
+    }
+    return found;
+  }, packageName);
+
+  for (const { pack, id, stance } of found) {
+    const item = await gm.evaluate(
+      async ({ character, pack, id }) => {
+        const data = (await game.packs.get(pack).getDocument(id)).toObject();
+        const [talent] = await game.actors
+          .getName(character)
+          .createEmbeddedDocuments('Item', [data]);
+        // Chaque talent de posture contient une seule action : celle qui la fait prendre.
+        const [action] = [...talent.items] as any[];
+        return { talent: talent.id as string, action: action.uuid as string };
+      },
+      { ...names, pack, id },
+    );
+    await useFromSheet(player, item.action);
+    await expect.poll(async () => (await read(player)).stance, stance).toBe(stance);
+    await player.evaluate(
+      async ({ character, talent }) => game.actors.getName(character).items.get(talent).delete(),
+      { ...names, talent: item.talent },
+    );
+    await expect
+      .poll(
+        () =>
+          player.evaluate((name) => game.actors.getName(name).getMode('stance'), WORLD.character),
+        stance,
+      )
+      .toBe('end-stance');
+    expect((await read(player)).stance, stance).toBeNull();
+  }
+  return found.map(({ stance }) => stance).sort();
+}
+
+test('les postures du pack du système sont reconnues, et quittées avec leur talent', async ({
+  gm,
+  player,
+}) => {
+  await setRules(gm.page, 'auto');
+  expect(await takeEach(gm.page, player.page, 'cosmere-rpg')).toEqual([
+    'flamestance',
+    'ironstance',
+    'vigilant-stance',
+    'vinestance',
+  ]);
+});
+
+test(
+  'les postures du Handbook sont reconnues, et quittées avec leur talent',
+  { tag: '@handbook' },
+  async ({ gm, player }) => {
+    test.setTimeout(120_000);
+    await setRules(gm.page, 'auto');
+    const stances = await takeEach(gm.page, player.page, HANDBOOK);
+    // Les identifiants sont ceux des livres : seul leur nombre est vérifié.
+    expect(stances.length).toBeGreaterThan(0);
+  },
+);
