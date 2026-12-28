@@ -266,7 +266,7 @@
     "Sheet": {
       "Setting": {
         "Name": "Additions to the system sheet",
-        "Hint": "On the sheet and the token palette: clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, unavailable actions are greyed out, a modified speed is marked and the speed window starts from the speed without conditions. With the Stormlight Handbook, a button makes the Shardblade injury roll."
+        "Hint": "On the sheet and the token palette: clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, unavailable actions are greyed out, a modified speed is marked and the speed window starts from the speed without conditions. With the Stormlight Handbook, a button makes the Shardblade injury roll. Item sheets and effect windows show what the module does, and let the GM write it."
       },
       "PlainSpeed": "Without conditions or effects: {value}",
       "Value": {
@@ -296,6 +296,154 @@
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",
       "Hint": "An Unconscious character can then only use what their condition allows. Off, those actions are greyed out on the sheet but can still be used."
+    },
+    "Item": {
+      "Title": "Cosmere Enhanced",
+      "Source": {
+        "item": "Written on this item",
+        "module": "From a module's catalogue",
+        "builtin": "From the module's built-in list",
+        "text": "Read from the description (only proposed)",
+        "none": "Nothing known: the module does nothing when this is used"
+      },
+      "Nothing": "Nothing happens when this is used.",
+      "Failed": "The change could not be written (see the console).",
+      "Invalid": "This change is incomplete.",
+      "Broken": "What is written on this item cannot be read, so it is ignored. Adding a condition rewrites it.",
+      "Behind": "It replaces what was known otherwise: {source}.",
+      "Replace": "Replace for this item",
+      "ReplaceHint": "Copies this rule onto the item: what is written on an item wins, and you can then change it.",
+      "Doubles": "An effect of this item already gives the same bonus, and the module suspends it today. Once the rule is written on the item, both would add up: disable that effect.",
+      "Revert": "Back to the known rule",
+      "RevertHint": "Removes what is written on this item. Effects copied by “Replace” are deleted; other effects are no longer applied on use.",
+      "Entry": {
+        "has": "Requires: {status}",
+        "lacks": "Not while: {status}",
+        "targetHas": "Targets must be: {status}",
+        "targetLacks": "Targets must not be: {status}",
+        "removeSelf": "Removes from yourself: {status}",
+        "removeTargets": "Removes from the targets: {status}"
+      },
+      "Kinds": {
+        "has": "Requires",
+        "lacks": "Not while",
+        "targetHas": "Targets must be",
+        "targetLacks": "Targets must not be",
+        "removeSelf": "Removes from yourself",
+        "removeTargets": "Removes from the targets"
+      },
+      "Field": {
+        "kind": "Kind",
+        "status": "Condition",
+        "skill": "Skill",
+        "min": "Minimum rank",
+        "rank": "Required rank",
+        "target": "Applied to",
+        "on": "When",
+        "change": "Change",
+        "value": "Value",
+        "die": "Die",
+        "attribute": "Attribute",
+        "attack": "Attacks",
+        "text": "Text",
+        "perLevel": "per level",
+        "reach": "within reach",
+        "anyTarget": "one target is enough",
+        "resource": "Resource",
+        "delta": "Cost change",
+        "last": "applied last",
+        "speed": "Speed",
+        "mode": "Movement",
+        "actionsLost": "Actions lost",
+        "reactionsLost": "Reactions lost",
+        "noFastTurn": "no fast turn"
+      },
+      "Rank": "Requires rank {min} in {skill}",
+      "AddEntry": "Add",
+      "SetRank": "Require this rank",
+      "RemoveEntry": "Remove",
+      "AddChange": "Add this change",
+      "Effects": "Effects of this item",
+      "NotApplied": "Not on use",
+      "Passive": "(passive today)",
+      "Target": {
+        "self": "on yourself",
+        "targets": "on the targets"
+      },
+      "On": {
+        "use": "on use",
+        "hit": "on a hit",
+        "graze": "on a hit or graze"
+      },
+      "TurnOfOrigin": "counted on the turns of who uses it",
+      "AllowedWhile": "Allowed while: {statuses}",
+      "Offer": {
+        "LifeReturn": "Proposes a return to life",
+        "LifeReturnTalent": "Proposes a return to life, with the right talent"
+      },
+      "Movement": {
+        "Title": "Movement",
+        "Feet": "{feet} ft",
+        "Rate": "speed × {rate}",
+        "Ask": "distance asked"
+      },
+      "Cost": "Action cost: {cost}",
+      "CostType": {
+        "act": "action",
+        "rea": "reaction",
+        "fre": "free",
+        "spe": "special"
+      },
+      "Change": {
+        "rolls": "Own rolls",
+        "grants": "Attackers",
+        "costs": "Costs",
+        "speed": "Speed",
+        "actions": "Actions"
+      },
+      "Kind": {
+        "advantage": "advantage",
+        "disadvantage": "disadvantage",
+        "bonus": "bonus",
+        "penalty": "penalty",
+        "opportunity": "opportunity from",
+        "complication": "complication up to",
+        "note": "reminder"
+      },
+      "Die": {
+        "d20": "d20",
+        "plot": "plot die",
+        "damage": "damage"
+      },
+      "Attack": {
+        "any": "attacks",
+        "melee": "melee attacks",
+        "ranged": "ranged attacks"
+      },
+      "Scope": {
+        "PerLevel": "per level",
+        "Reach": "attacker within reach",
+        "AnyTarget": "one target is enough",
+        "Items": "actions: {items}",
+        "Last": "applied last"
+      },
+      "Resource": {
+        "foc": "Focus",
+        "inv": "Investiture",
+        "act": "Actions"
+      },
+      "Mode": {
+        "walk": "walk",
+        "swim": "swim",
+        "fly": "fly"
+      },
+      "SpeedKind": {
+        "half": "halved",
+        "fixedOnly": "none but fixed distances",
+        "none": "no movement"
+      },
+      "AlsoStatus": "The condition also applies its own changes: {statuses}.",
+      "Unreadable": "Unreadable change, ignored"
     }
   }
 }

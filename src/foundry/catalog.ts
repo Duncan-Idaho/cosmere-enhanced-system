@@ -91,19 +91,26 @@ export function partsOf(rule: ActionRule & { from: RuleSource }, item: ItemDocum
   return partition(rule, { from: rule.from, systemId: item.system.id, announce });
 }
 
+/** Ce que le catalogue, la liste intégrée ou le texte disent de l'objet, sans ce qui est écrit sur lui. */
+export function inheritedRule(item: ItemDocument): (ActionRule & { from: RuleSource }) | null {
+  const { id, description } = item.system;
+  const found = id ? catalog.find(id, description?.value ?? '') : null;
+  const resolver = resolverOf(holder(item));
+  if (found) return { ...computed(found, resolver), from: found.from };
+  const read = fromText(item, resolver);
+  return read && { ...read, from: 'text' };
+}
+
 export const catalogApi: CatalogApi = Object.freeze({
   register: (module, entries) => catalog.register(module, entries),
   fingerprint,
   find(ref) {
     const item = resolve(ref) as unknown as ItemDocument | null;
     if (item?.documentName !== 'Item') return null;
+    const own = written(item);
+    if (!own) return inheritedRule(item);
     const { id, description } = item.system;
     const found = id ? catalog.find(id, description?.value ?? '') : null;
-    const own = written(item);
-    if (own) return { ...inherited(found), ...own, from: 'item' };
-    const resolver = resolverOf(holder(item));
-    if (found) return { ...computed(found, resolver), from: found.from };
-    const read = fromText(item, resolver);
-    return read && { ...read, from: 'text' };
+    return { ...inherited(found), ...own, from: 'item' };
   },
 } satisfies CatalogApi);

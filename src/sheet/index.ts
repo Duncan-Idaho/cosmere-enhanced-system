@@ -1,4 +1,4 @@
-// Les greffes sur la fiche et la palette du jeton du système : voir et saisir ce que le socle définit. Le réglage
+// Les greffes sur les fiches, la fenêtre d'effet et la palette du jeton du système : voir et saisir ce que le socle définit. Le réglage
 // `sheet` les coupe toutes ; une erreur chez elles est journalisée et n'arrête aucune règle.
 import { MODULE_ID } from '../constants';
 import { hooks, logError } from '../foundry/environment';
@@ -6,6 +6,8 @@ import type { ActorDocument } from '../foundry/types';
 import { ruleMode } from '../rules/automation';
 import { automation, SHEET, sheetEnabled } from '../settings/settings';
 import { markActions } from './actions';
+import { addEffectSection, type EffectApplicationWindow } from './effect-section';
+import { addItemSection, type ItemApplication } from './item-section';
 import { addShardbladeButton } from './shardblade';
 import { markSpeed, startFromSystemSpeed } from './speed';
 import { listenHud, listenSheet } from './valued-states';
@@ -30,16 +32,23 @@ function graft(name: string, task: () => void, always = false): void {
 const speedIsNet = () => ruleMode(automation(), 'speed.net') === 'auto';
 
 /** Ce que la fiche du système (3.2) cache à qui n'a qu'un droit limité ne se dit pas non plus ici. */
-const observes = ({ actor }: Application): boolean =>
+const observes = ({ actor }: Pick<Application, 'actor'>): boolean =>
   !!(
     actor as unknown as { testUserPermission?(user: unknown, level: string): boolean } | null
   )?.testUserPermission?.(game.user, 'OBSERVER');
 
+/** Les documents dont les fenêtres portent une greffe. */
+const GRAFTED = ['Actor', 'Item', 'ActiveEffect'];
+
 /** Le réglage vaut tout de suite : les fiches ouvertes se redessinent. */
 function redraw(): void {
   for (const application of foundry.applications.instances.values()) {
-    const { actor } = application as unknown as Application;
-    if (actor?.documentName === 'Actor') void application.render();
+    const { actor, document } = application as unknown as {
+      actor?: ActorDocument | null;
+      document?: { documentName?: string };
+    };
+    const name = actor?.documentName ?? document?.documentName;
+    if (name && GRAFTED.includes(name)) void application.render();
   }
 }
 
@@ -61,6 +70,14 @@ export function registerSheet(): void {
     graft('speed', () => markSpeed(sheet));
     graft('shardblade', () => addShardbladeButton(sheet));
   });
+  on('renderItemSheetV2', (sheet: ItemApplication) => {
+    if (observes({ actor: sheet.document as never })) {
+      graft('item section', () => addItemSection(sheet));
+    }
+  });
+  on('renderActiveEffectConfig', (app: EffectApplicationWindow) =>
+    graft('effect section', () => addEffectSection(app)),
+  );
   on('renderTokenHUD', (hud: Application) => graft('states', () => listenHud(hud)));
   on('renderApplicationV2', (application: Application) =>
     // Pas seulement une greffe : quand le socle écrit la vitesse nette, la fenêtre du système l'enregistrerait. Elle

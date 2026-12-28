@@ -123,6 +123,28 @@ async function effectData(
 export const stateEffect = (status: StatusId, options: ApplyStateOptions) =>
   effectData(status, options, null, null, NO_START);
 
+/**
+ * L'effet d'un état décrit par une entrée, à ranger dans un objet : sans départ, avec la valeur et les niveaux dits, et sa
+ * durée là où chaque génération la lit.
+ */
+export async function itemStateEffect(
+  status: StatusId,
+  { value, levels }: { value?: ApplyStateOptions['value']; levels?: number },
+  duration: StateDuration | null,
+): Promise<Record<string, unknown>> {
+  const built = isValued(status) ? buildValue(status, value, vocabulary()) : null;
+  const data = await effectData(status, { levels }, built, null, NO_START);
+  if (duration) {
+    data.description = durationNote(duration, NO_START);
+    if (generation() >= 14) data.duration = duration;
+    else {
+      const flags = data.flags as Record<string, Record<string, unknown>>;
+      flags[MODULE_ID] = { ...flags[MODULE_ID], duration };
+    }
+  }
+  return data;
+}
+
 const own = (actor: ActorDocument, status: StatusId) =>
   [...actor.effects].filter((effect) => effect.statuses.has(status));
 

@@ -69,13 +69,19 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for
   confirmation.
 
-On the system's sheet and token palette, it only adds what is needed to see and enter this data:
+On the system's sheets, effect windows and token palette, it only adds what is needed to see and enter this data:
 
 - clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, and lets you add several or remove them;
 - actions the character cannot take are greyed out, with the reason as a tooltip;
 - a speed changed by a condition or an effect is marked like a modified attribute, and the speed window starts from the
   speed without them;
-- with the Stormlight Handbook enabled, a button next to the injury roll makes the Shardblade injury roll.
+- with the Stormlight Handbook enabled, a button next to the injury roll makes the Shardblade injury roll;
+- the Effects tab of an item sheet shows what the module will do when the item is used, and where that comes from (the
+  item, another module, the built-in list, its description). On an item they can edit, the GM sets what it requires and
+  removes, and which of its effects are applied on use, on whom; "Replace for this item" copies a known rule onto the item
+  to change it;
+- the Changes tab of an effect window says what the effect changes (rolls, costs, speed, actions) and lets the GM add or
+  remove such a change without writing JSON.
 
 These additions are **on by default**, even with every rule manual: the world setting "Additions to the system sheet"
 turns all of them off.
