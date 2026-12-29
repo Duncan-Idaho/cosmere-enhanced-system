@@ -108,6 +108,9 @@ async function step(page: Page) {
   await page.mouse.move(point.x, point.y);
   await page.mouse.down();
   await page.mouse.move(point.x, point.y + cell, { steps: 10 });
+  // Foundry ignore un mouvement trop proche du précédent : attendre l'aperçu, puis redonner le dernier.
+  await page.waitForFunction(() => canvas.tokens.preview.children.length > 0);
+  await page.mouse.move(point.x, point.y + cell);
   await page.mouse.up();
   await expect.poll(() => position(page)).not.toBe(before);
 }
