@@ -567,9 +567,10 @@ Précisions de l'implémentation (#6) :
 
 - Les règles du socle, dans l'ordre. Début de rencontre : Surprised d'une blessure (au choix « début de combat »), fin
   des effets dont la durée nomme `combatStart`, investiture d'Empowered. Début de tour : fin des effets à `turnStart`
-  (le malus de vitesse d'après s'être relevé), relevé des Surprised que le personnage porte, investiture d'Empowered.
+  (le malus de vitesse d'après s'être relevé), relevé des Surprised que le personnage porte, investiture d'Empowered,
+  dépense de ses infusions (§ 11).
   Fin de tour : fin de Surprised (celui d'une blessure compris, avec un suivi des tours), dégâts d'Afflicted, fin des
-  effets à `turnEnd`. Fin de round : Surprised d'une blessure, fin des effets à `roundEnd`. Fin de rencontre :
+  effets à `turnEnd`. Fin de round : Surprised d'une blessure, fin des effets à `roundEnd`, infusions des auteurs sans tour. Fin de rencontre :
   Surprised d'une blessure, fin des effets à `combatEnd`, fin de Braced, fin de la posture (#25). Ce qu'une règle
   déclenche à son tour (des dégâts qui font tomber à 0) est réglé avant l'annonce `turn` : à la fin du tour annoncée, le
   personnage est déjà Unconscious ; à l'annonce `combatEnd`, Braced et la posture sont finis.
@@ -961,8 +962,8 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
 
 ## 11. Infusions
 
-**Statut : format et API validés par l'humain le 2026-12-30 (issue #87, ses mots y sont cités). Le moteur
-est en place (issue #88), sauf la dépense au tour (issue #89).** Les types sont dans `src/api/types.ts`.
+**Statut : format et API validés par l'humain le 2026-12-30 (issue #87, ses mots y sont cités). Le moteur (issue #88) et la
+dépense au tour (issue #89) sont en place.** Les types sont dans `src/api/types.ts`.
 
 Vocabulaire : une **infusion** est l'effet durable créé par une surge ; l'**investiture infusée**, les points qu'elle
 contient ; l'**auteur**, le Radiant qui l'a faite ; le **porteur**, le personnage ou l'objet sur lequel vit l'effet.
@@ -1117,7 +1118,32 @@ Choisies sans l'humain, faciles à changer :
   - **Un lieu** : l'effet vit sur l'auteur, qui ne doit pas le subir ; il ne fait donc rien.
   - Un effet relié à une infusion n'en portera pas toujours les points (décision de l'humain du 2026-12-29, #86 : l'auteur
     d'une zone la porte, ceux qu'elle touche ont chacun leur effet).
-- `last` reste `null` à la pose : c'est #89 qui dira si le tour en cours compte.
+
+### La dépense au tour (#89)
+
+Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres règles de l'étape.
+
+- **Au début du tour de l'auteur**, chaque infusion compte un round. Le premier des deux tours d'un boss compte seul.
+- **À la fin du round**, celles d'un auteur qui n'y a pas eu de tour : mort, vaincu, passé, retiré du suivi, absent ou
+  supprimé. Une infusion posée à N points dure donc toujours N rounds.
+- **Quelle rencontre compte** : celle de l'auteur ; à défaut, celle qui la comptait déjà ; à défaut, celle du porteur. Si
+  aucune ne convient, rien ne se dépense.
+- **À la pose**, `last` note la rencontre et le dernier round à ne plus compter : le round en cours si l'auteur y a déjà
+  commencé un tour (ou n'est pas dans la rencontre), sinon le précédent. Hors rencontre, `null`.
+- **Sur soi** : 1 investiture de l'auteur par point ; elle finit quand il ne peut plus payer. Elle s'arrête sans rien coûter par
+  `infusions.end`, ou par le bouton « Arrêter » de sa fiche.
+- **Après Empowered** : l'investiture remise au maximum paie les infusions sur soi.
+- **Un point au plus par round**, et une cadence d'au moins 1, même tirée de rangs nuls.
+- **`progress` et `last`** ne s'écrivent à chaque round qu'en auto. En manuel, rien n'est écrit avant le clic : les rounds passés
+  se lisent dans `last`, et une annonce n'est faite que quand un point est dû. Une annonce laissée de côté ne s'accumule pas.
+- **`free: 'ask'`** : annoncée `due` à part, même en auto. Dès que l'auteur n'a plus d'investiture ou meurt, elle dépense comme
+  les autres.
+- **Mort de l'auteur** : ce qu'il maintenait gratuitement (`always`, ou `held` et tenu) finit aussitôt, en rencontre ou non.
+- **`request.data`** : `{ round, infusions, ask?, death? }`. `infusions` liste les identifiants, `ask` dit que la gratuité est à
+  juger, `death` que l'auteur vient de mourir. Une demande vaut pour toutes les infusions d'un auteur, sauf `ask`, une par
+  infusion. Tout est relu au clic : un round déjà compté, un round à venir ou une rencontre finie ne paient rien (`null`).
+- **`request.actor`** est l'auteur, ou le porteur quand l'auteur n'existe plus (le MJ seul peut alors jouer la demande).
+- **Chaque point dépensé** s'annonce aussi par `infusionChange` (`points` ou `ended`), avec la raison `infusion.upkeep`.
 
 ### Ce que les essais ont montré
 

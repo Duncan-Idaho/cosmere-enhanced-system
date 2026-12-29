@@ -131,6 +131,7 @@ changed.
 | `life.return`         | never by itself: offered when a revival is attempted                    |
 | `action.use`          | applies what an action says when used (Stand Up, Brace, catalogue)      |
 | `infusion.place`      | places the infusion an action describes, except after a test            |
+| `infusion.upkeep`     | spends each infusion's Investiture at the start of its author's turn    |
 | `braced.end`          | ends Braced on movement, attack or end of combat                        |
 | `stance.combatEnd`    | ends stances with the combat                                            |
 

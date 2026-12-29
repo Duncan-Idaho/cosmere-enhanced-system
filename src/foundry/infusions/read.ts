@@ -95,6 +95,34 @@ export function findInfusion(id: string): Infusion | null {
   return everywhere((infusion) => infusion.id === id)[0] ?? null;
 }
 
+/**
+ * Toutes les infusions du monde. L'acteur d'un jeton non lié n'est lu que si ses propres données portent un effet ou un
+ * objet : le lire le construit.
+ */
+export function allInfusions(): Infusion[] {
+  interface Unlinked {
+    actorLink: boolean;
+    delta: { _source: { effects?: unknown[]; items?: unknown[] } } | null;
+    actor: ActorDocument | null;
+  }
+  const own = [...(game.scenes as unknown as Iterable<{ tokens: Iterable<Unlinked> }>)].flatMap(
+    ({ tokens }) =>
+      [...tokens]
+        .filter(
+          ({ actorLink, delta }) =>
+            !actorLink && (delta?._source.effects?.length || delta?._source.items?.length),
+        )
+        .flatMap(({ actor }) => actor ?? []),
+  );
+  const found = new Map<string, Infusion>();
+  for (const actor of [...(game.actors as unknown as Iterable<ActorDocument>), ...own]) {
+    for (const infusion of carriedBy(actor)) {
+      if (!found.has(infusion.id)) found.set(infusion.id, infusion);
+    }
+  }
+  return [...found.values()];
+}
+
 /** Les cibles en plus d'une infusion. */
 export const childrenOf = ({ id, author }: Pick<Infusion, 'id' | 'author'>): Infusion[] => {
   const wanted = ({ parent }: Infusion) => parent === id;

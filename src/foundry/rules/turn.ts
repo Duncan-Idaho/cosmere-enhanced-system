@@ -2,6 +2,7 @@
 // suit la rencontre s'inscrit ici, pour que l'ordre se lise en un endroit.
 import { endBracedWithCombat } from '../braced-end';
 import { expireInCombat } from '../expiry';
+import { forgetUpkeep, upkeepAtRoundEnd, upkeepAtTurnStart } from '../infusions/upkeep';
 import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
 import { endStanceWithCombat } from '../stance-end';
 import { onDiscard, onStep, phaseOf, type StepContext } from '../turns';
@@ -26,12 +27,20 @@ export function registerTurnRules(): void {
 
   onStep('combatStart', surpriseInjured, expireStep, refillAtCombatStart);
   onStep('roundStart', expireStep);
-  onStep('roundEnd', restInjured, expireStep);
+  onStep('roundEnd', restInjured, expireStep, upkeepAtRoundEnd);
   // Le malus de vitesse d'après s'être relevé finit ici, avant que le tour ne soit compté.
-  onStep('turnStart', expireStep, noteSurprised, refillAtTurnStart);
+  // Les infusions dépensent après Empowered : son investiture pleine paie celles qui puisent en lui.
+  onStep('turnStart', expireStep, noteSurprised, refillAtTurnStart, upkeepAtTurnStart);
   // Afflicted agit encore au dernier tour d'un effet qui finit avec lui.
   onStep('turnEnd', endSurprised, restInjuredAtTurnEnd, afflictedAtTurnEnd, expireStep);
-  onStep('combatEnd', restInjured, expireStep, endBracedWithCombat, endStanceWithCombat);
+  onStep(
+    'combatEnd',
+    restInjured,
+    expireStep,
+    endBracedWithCombat,
+    endStanceWithCombat,
+    forgetUpkeep,
+  );
   // Une rencontre jamais lancée n'a pas d'étape : ce qui s'y est posé finit quand même avec elle.
   onDiscard(restInjured, endBracedWithCombat, endStanceWithCombat);
 }

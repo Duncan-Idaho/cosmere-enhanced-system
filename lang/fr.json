@@ -93,6 +93,15 @@
         "place": {
           "Name": "Pose des infusions",
           "Hint": "L'usage d'une action pose l'infusion qu'elle dit. Manuel : sur le personnage d'un autre, la pose attend son accord ou celui du MJ. Une action à test attend toujours qu'on juge le test."
+        },
+        "upkeep": {
+          "Name": "Dépense des infusions",
+          "Hint": "Au début du tour de son auteur, chaque infusion dépense un point ; vide, elle finit. Pour la prolonger, réinfuser avant ce tour. Auteur sans tour dans le round (mort, absent) : à la fin du round. Hors rencontre, rien.",
+          "Due": "{name} : les infusions dépensent leur investiture ({infusions}).",
+          "Ask": "{name} : {infusions} dépense un point, sauf si elle est maintenue gratuitement.",
+          "Done": "{name} : infusions dépensées ({infusions}).",
+          "DeathDue": "{name} est mort : ce qui était maintenu gratuitement s'arrête ({infusions}).",
+          "DeathDone": "{name} est mort : infusions arrêtées ({infusions})."
         }
       },
       "braced": {
@@ -326,7 +335,11 @@
         "absent": "Cette infusion n'existe plus.",
         "settled": "Cette demande est déjà réglée.",
         "other": "L'infusion n'a pas pu être changée."
-      }
+      },
+      "End": "Arrêter",
+      "Over": "{infusion}, finie",
+      "Spent": "Dépense au tour",
+      "EndedByDeath": "Mort de l'auteur"
     },
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",

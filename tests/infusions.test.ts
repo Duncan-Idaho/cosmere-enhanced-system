@@ -10,6 +10,7 @@ import {
   resolveAmount,
 } from '../src/infusions/data';
 import { aim, paidInvestiture, placement } from '../src/infusions/placement';
+import { countRound, placedAt, roundsPerPoint, verdictOf } from '../src/infusions/upkeep';
 
 const data: InfusionData = {
   id: 'abc',
@@ -128,5 +129,75 @@ describe('l’infusion d’une action, dans le catalogue', () => {
     expect(check({ surge: 'grv', into: ['door'] })).toThrow('into');
     expect(check({ surge: 'grv', into: ['self'], upkeep: { units: 'days' } })).toThrow('upkeep');
     expect(check({ surge: 'grv', into: ['self'], more: 0 })).toThrow('more');
+  });
+});
+
+describe('la dépense', () => {
+  const ranks = (skill: string) => (skill === 'grv' ? 3 : 0);
+
+  it('un point tous les N rounds ; une minute en compte 6 ; des rangs nuls en comptent 1', () => {
+    expect(roundsPerPoint({}, ranks)).toBe(1);
+    expect(roundsPerPoint({ every: { ranks: 'grv' } }, ranks)).toBe(3);
+    expect(roundsPerPoint({ every: { ranks: 'adh' } }, ranks)).toBe(1);
+    expect(roundsPerPoint({ every: 10, units: 'minutes' }, ranks)).toBe(60);
+  });
+
+  it('est gratuite selon l’auteur, qui en meurt ce qu’il maintenait', () => {
+    const alive = { investiture: 1, dead: false, holds: true };
+    const dead = { ...alive, dead: true };
+    const empty = { ...alive, investiture: 0 };
+    expect(verdictOf({}, alive)).toBe('spend');
+    expect(verdictOf({ free: 'always' }, alive)).toBe('free');
+    expect(verdictOf({ free: 'always' }, empty)).toBe('spend');
+    expect(verdictOf({ free: 'always' }, dead)).toBe('end');
+    expect(verdictOf({ free: 'held' }, alive)).toBe('free');
+    expect(verdictOf({ free: 'held' }, { ...alive, holds: false })).toBe('spend');
+    expect(verdictOf({ free: 'held' }, { ...dead, holds: false })).toBe('spend');
+    expect(verdictOf({ free: 'ask' }, alive)).toBe('ask');
+    expect(verdictOf({ free: 'ask' }, empty)).toBe('spend');
+    expect(verdictOf({ free: 'ask' }, dead)).toBe('spend');
+    expect(verdictOf({}, dead)).toBe('spend');
+  });
+
+  /** Joue les rounds donnés et rend ceux où un point part. */
+  function falls(every: number, rounds: number[], single: boolean, write = single) {
+    let state: Pick<InfusionData, 'last' | 'progress'> = {
+      last: { combat: 'c', round: 1, time: 0 },
+      progress: 0,
+    };
+    return rounds.filter((round) => {
+      const counted = countRound(state, { combat: 'c', round, every, single });
+      if (!counted) return false;
+      if (write || counted.falls) {
+        state = { progress: counted.progress, last: { combat: 'c', round, time: 0 } };
+      }
+      return counted.falls;
+    });
+  }
+
+  it('suit la cadence, en auto comme en manuel où rien ne s’écrit entre deux points', () => {
+    const rounds = [2, 3, 4, 5, 6, 7];
+    for (const single of [true, false]) {
+      expect(falls(1, rounds, single)).toEqual(rounds);
+      expect(falls(3, rounds, single)).toEqual([4, 7]);
+    }
+  });
+
+  it('ne compte jamais deux fois un round, même après un retour en arrière', () => {
+    expect(falls(1, [2, 2, 3, 2, 3, 4], true)).toEqual([2, 3, 4]);
+    expect(falls(1, [1], true)).toEqual([]);
+  });
+
+  it('repart à la rencontre suivante, sans perdre l’avancement', () => {
+    const state = { last: { combat: 'avant', round: 9, time: 0 }, progress: 1 };
+    const tick = { combat: 'c', round: 1, every: 2, single: true };
+    expect(countRound(state, tick)).toEqual({ falls: true, progress: 0 });
+    expect(countRound({ last: null, progress: 0 }, tick)).toEqual({ falls: false, progress: 1 });
+  });
+
+  it('le tour où l’on infuse ne compte pas, le suivant oui', () => {
+    expect(placedAt(2, true)).toBe(2);
+    expect(placedAt(2, false)).toBe(1);
+    expect(placedAt(2, null)).toBe(2);
   });
 });
