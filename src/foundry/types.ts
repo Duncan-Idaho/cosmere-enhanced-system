@@ -19,7 +19,11 @@ export interface EffectDocument {
   /** V14 : la durée préparée par Foundry. */
   duration?: { remaining?: number; expired?: boolean; expiry?: string | null };
   parent: ActorDocument | ItemDocument | null;
-  _source: { duration?: Partial<StateDuration>; start?: Partial<StateStart> | null };
+  _source: {
+    disabled: boolean;
+    duration?: Partial<StateDuration>;
+    start?: Partial<StateStart> | null;
+  };
   toObject(): Record<string, unknown>;
   clone(data: object, context?: object): EffectDocument;
   update(data: object, operation?: object): Promise<unknown>;

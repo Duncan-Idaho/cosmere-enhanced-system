@@ -6,7 +6,7 @@ import { ruleMode } from '../rules/automation';
 import { automation } from '../settings/settings';
 import { config, logError, translate } from './environment';
 import { appliedEffects } from './read';
-import { stanceEffect } from './stance';
+import { activateStanceEffect, stanceEffect } from './stance';
 import type { ActorDocument, Rate } from './types';
 
 /** Ce que `speed.net` a écrit dans une vitesse : une préparation sans relecture des données repart de l'original. */
@@ -58,6 +58,11 @@ export function wrapPreparation(prepared: (actor: ActorDocument) => void): void 
   const prototype = config().Actor.documentClass.prototype;
   const prepareData = prototype.prepareData;
   prototype.prepareData = function (this: ActorDocument) {
+    try {
+      activateStanceEffect(this, ruleMode(automation(), 'action.use') === 'auto');
+    } catch (error) {
+      logError(`stance of ${this.name}`, error);
+    }
     prepareData.call(this);
     try {
       publish(this);
