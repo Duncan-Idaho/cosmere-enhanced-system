@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { registerStanceRemoval, stanceEffect, stanceOf } from '../src/foundry/stance';
+import {
+  activateStanceEffect,
+  registerStanceRemoval,
+  stanceEffect,
+  stanceOf,
+} from '../src/foundry/stance';
 import type { ActorDocument } from '../src/foundry/types';
 
 vi.mock('../src/catalog/fingerprint', () => ({ fingerprint: (id: string) => id }));
@@ -153,5 +158,39 @@ describe('retrait du talent de la posture tenue', () => {
     remove(talent, null);
     remove(talent, holding([], 'end-stance').actor);
     expect(setMode).not.toHaveBeenCalled();
+  });
+});
+
+describe('effet d’une posture dont le talent n’a pas la modalité', () => {
+  /** Un personnage avec ce talent, dont l’effet est enregistré désactivé. */
+  function character(modality: string | null, mode: string) {
+    const effect = { disabled: true, _source: { disabled: true } };
+    const item = {
+      system: { id: 'posture-essai', modality },
+      items: [{ system: { id: 'posture-essai', modality: 'stance' } }],
+      effects: [effect],
+    };
+    const actor = { items: [item], getMode: () => mode } as unknown as ActorDocument;
+    return { actor, effect };
+  }
+
+  it('l’active en mémoire tant que la posture est tenue, puis rend la valeur enregistrée', () => {
+    const { actor, effect } = character(null, 'posture-essai');
+    activateStanceEffect(actor, true);
+    expect(effect).toEqual({ disabled: false, _source: { disabled: true } });
+    activateStanceEffect(actor, false);
+    expect(effect.disabled).toBe(true);
+  });
+
+  it('ne l’active pas pour une autre posture', () => {
+    const { actor, effect } = character(null, 'end-stance');
+    activateStanceEffect(actor, true);
+    expect(effect.disabled).toBe(true);
+  });
+
+  it('laisse au système un talent qui a la modalité', () => {
+    const { actor, effect } = character('stance', 'posture-essai');
+    activateStanceEffect(actor, true);
+    expect(effect.disabled).toBe(true);
   });
 });

@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
+import { attendrePret } from './kit/foundry.mjs';
 import { HANDBOOK } from './modules';
 import { MODULE_ID, WORLD } from './world';
 
@@ -390,6 +391,52 @@ test('les postures du pack du système sont reconnues, et quittées avec leur ta
     'vigilant-stance',
     'vinestance',
   ]);
+});
+
+test('le talent Vinestance du pack du système donne ses défenses tant que la posture est tenue (#78)', async ({
+  gm,
+  player,
+}) => {
+  const action = await gm.page.evaluate(async (character) => {
+    for (const pack of game.packs) {
+      if (pack.metadata.packageName !== 'cosmere-rpg' || pack.metadata.type !== 'Item') continue;
+      const doc = (await pack.getDocuments()).find(
+        (d: any) => d.type === 'talent' && d.system.id === 'vinestance',
+      );
+      if (!doc) continue;
+      const [talent] = await game.actors
+        .getName(character)
+        .createEmbeddedDocuments('Item', [doc.toObject()]);
+      return ([...talent.items][0] as any).uuid as string;
+    }
+    throw new Error('talent absent');
+  }, WORLD.character);
+  const defenses = () =>
+    player.page.evaluate((name) => {
+      const { phy, cog } = game.actors.getName(name).system.defenses;
+      return [phy.value, cog.value] as number[];
+    }, WORLD.character);
+  const [phy, cog] = await defenses();
+  const raised = [phy! + 1, cog! + 1];
+
+  await setRules(gm.page, 'manual');
+  await useFromSheet(player.page, action);
+  await expect.poll(async () => (await read(player.page)).stance).toBe('vinestance');
+  await settled(player.page);
+  expect(await defenses()).toEqual([phy, cog]);
+
+  // La posture déjà tenue en profite dès que la règle passe en auto, et après un rechargement.
+  await setRules(gm.page, 'auto');
+  await expect.poll(defenses).toEqual(raised);
+  await player.page.reload();
+  await attendrePret(player.page);
+  await expect.poll(defenses).toEqual(raised);
+
+  await player.page.evaluate(
+    async (name) => game.actors.getName(name).setMode('stance', 'end-stance'),
+    WORLD.character,
+  );
+  await expect.poll(defenses).toEqual([phy, cog]);
 });
 
 test(

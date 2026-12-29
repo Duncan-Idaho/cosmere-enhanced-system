@@ -34,6 +34,22 @@ function noted(actor: ActorDocument): string | null {
   return typeof mode === 'string' && mode && mode !== END_STANCE ? mode : null;
 }
 
+/**
+ * Le système n'active l'effet d'une posture que si son talent a la modalité lui-même : celui de Vinestance, dans son
+ * paquet, ne l'a pas (#78). Tant que la posture est tenue, l'effet est activé en mémoire, avant que le système applique
+ * les effets ; rien n'est enregistré, et `_source` rend la valeur d'origine.
+ */
+export function activateStanceEffect(actor: ActorDocument, enabled: boolean): void {
+  const stance = noted(actor);
+  for (const item of actor.items) {
+    const { system, effects } = item;
+    if (system.modality || !system.id || !carries(item, system.id)) continue;
+    for (const effect of effects ?? []) {
+      effect.disabled = enabled && system.id === stance ? false : effect._source.disabled;
+    }
+  }
+}
+
 /** `system.id` de la posture, ou `null` : aucune, quittée, ou sans l'objet qui la porte. */
 export function stanceOf(actor: ActorDocument): string | null {
   const stance = noted(actor);

@@ -854,6 +854,10 @@ Règle `stance.combatEnd` : la rencontre supprimée, la posture de chaque combat
 (« End Stance »). Règle `action.use` : l'action contenue dans un talent de posture, quand le système ne change pas de
 posture lui-même (elle n'a pas la modalité), la fait prendre.
 
+Toujours sous `action.use` en automatique : le système n'active l'effet d'une posture que si son talent a la modalité.
+Quand seule l'action contenue l'a (Vinestance, dans le paquet du système, et son +1 aux défenses), le socle active
+l'effet du talent tant que la posture est tenue, en mémoire : rien n'est écrit sur le talent.
+
 Sans l'objet qui la porte (le talent retiré), une posture ne compte plus : ni changement aux jets et aux coûts, ni
 `ces.stance`. Cet objet a la modalité « stance » lui-même, ou seulement l'action qu'il contient (Vinestance, dans le paquet du
 système). Retirer cet objet la fait aussi quitter (« End Stance ») par celui qui le retire, quel que soit le réglage
