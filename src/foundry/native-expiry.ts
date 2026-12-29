@@ -2,9 +2,10 @@
 // temps du monde. Il se trompe de tour ici : sans tour courant (système seul), il croit que le premier de la liste joue, et
 // entre deux tours d'Advanced Encounters il n'annonce rien. Les étapes de la rencontre sont donc laissées à la file du
 // socle (rules/turn.ts) ; pour le reste, Foundry choisit et le socle fait finir, avec sa raison et son annonce.
+import { byPhase } from '../states/expiry';
 import { finish } from './expiry';
 import { config, generation, logError } from './environment';
-import { affectedActor } from './read';
+import { affectedActor, readDuration, readStart } from './read';
 import type { EffectDocument } from './types';
 
 const STEPS: readonly string[] = [
@@ -36,6 +37,9 @@ export function takeOverExpiry(): void {
     const native = () => isExpiryEvent.call(this, event, context);
     if (!affectedActor(this)) return native();
     if (this.duration?.expiry && STEPS.includes(event) && !context?.actors) return false;
+    // « N rounds » sur une rencontre en cours : la règle les finit par phase, pas au changement de round.
+    const start = readStart(this);
+    if (byPhase(readDuration(this), start, game.combats!.get(start.combat ?? '')?.id)) return false;
     if (!chosen || !native()) return chosen ? false : native();
     chosen.push(this);
     return false;

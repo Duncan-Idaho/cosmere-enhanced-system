@@ -19,8 +19,8 @@ import { buildValue, isValued, type ValueData } from '../states/values';
 import { collectChanges, REGAINED } from './announce';
 import { durationNote } from './describe';
 import { actorOf, config, generation, logError, translate, vocabulary } from './environment';
-import { healthOf, NO_START, readInstance, setHealth, summarize } from './read';
-import { anchor, currentStart } from './start';
+import { healthOf, NO_START, readInstance, readPhase, setHealth, summarize } from './read';
+import { anchor, currentStart, phaseFlag } from './start';
 import type { ActorDocument, EffectDocument } from './types';
 
 /** `regains` : le retrait rend aussi 1 de santé, que l'appelant écrit (action-apply.ts). */
@@ -109,6 +109,7 @@ async function effectData(
   }
   if (duration) {
     data.description = durationNote(duration, start);
+    Object.assign(flags, phaseFlag(duration, start));
     // `initiative` manque à dessein : Foundry 14 le complète.
     Object.assign(native ? data : flags, { duration, start });
   }
@@ -180,6 +181,9 @@ async function apply(
   }
   if (!definition.valued) {
     const same = present
+      .filter(
+        (effect) => !duration || readPhase(effect) === (phaseFlag(duration, start).phase ?? null),
+      )
       .map((effect) => readInstance(effect, status))
       .find((instance) => sameEnd(instance, duration, start));
     if (same) return unchanged(actor, same, reason);

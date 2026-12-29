@@ -1,9 +1,11 @@
 // Le moment de la pose d'un effet : la rencontre, et le combattant dont les tours comptent pour sa fin.
 import type { StateDuration, StateStart } from '../api/types';
+import { MODULE_ID } from '../constants';
+import { byPhase } from '../states/expiry';
 import { countInRounds, nthTurn, type Seating } from '../states/turn-count';
 import { generation, hooks, logError } from './environment';
 import { readDuration, readStart } from './read';
-import { runningCombatant } from './turns';
+import { currentPhase, runningCombatant } from './turns';
 import type { ActorDocument, CombatantDocument, CombatDocument, EffectDocument } from './types';
 
 /** Les combattants d'un personnage : un boss peut en avoir deux, un par tour. */
@@ -72,6 +74,17 @@ export function anchor<S extends StateStart>(
   return done.duration.units === duration.units ? { duration, start } : done;
 }
 
+/**
+ * Ce qu'un effet compté en « N rounds » note en plus : la phase où il commence, que le format de Foundry ne sait pas dire.
+ * Drapeau `phase` du module ; `null` entre deux tours.
+ */
+export function phaseFlag(duration: StateDuration, start: StateStart): { phase?: number | null } {
+  if (!byPhase(duration, start, start.combat)) return {};
+  const combat = game.combats!.get(start.combat!) as unknown as CombatDocument | undefined;
+  // Un départ donné à un autre round : sa phase n'est pas celle d'aujourd'hui.
+  return { phase: combat?.started && combat.round === start.round ? currentPhase(combat) : null };
+}
+
 type Partials = { duration?: Partial<StateDuration>; start?: Partial<StateStart> };
 
 const lasts = ({ value, expiry }: StateDuration): boolean => value !== null || expiry !== null;
@@ -81,7 +94,11 @@ const lasts = ({ value, expiry }: StateDuration): boolean => value !== null || e
  * tours comptés sont ceux du combattant qui joue, comme Foundry le veut et le montre, mais le vrai : avec le système seul,
  * Foundry prend le premier de la liste. Entre deux tours, ceux du porteur.
  */
-function anchored(actor: ActorDocument, duration: StateDuration, given?: StateStart): Partials {
+function anchored(
+  actor: ActorDocument,
+  duration: StateDuration,
+  given?: StateStart,
+): { duration: StateDuration; start: StateStart } {
   const own = currentStart(actor, duration);
   const combat = game.combats!.get(own.combat ?? '') as unknown as CombatDocument | undefined;
   const combatant = (combat && runningCombatant(combat)) ?? own.combatant;
@@ -97,8 +114,12 @@ function anchorCreated(effect: EffectDocument, data: Partials): void {
   if (!lasts(duration)) return;
   // Un départ donné fait foi, même sans combattant (`null` : les tours du porteur) ; sinon Foundry vient d'écrire le sien.
   const given = data.start?.combatant !== undefined;
-  if (given && duration.units !== 'turns') return;
-  effect.updateSource(anchored(effect.parent, duration, given ? readStart(effect) : undefined));
+  const done =
+    given && duration.units !== 'turns'
+      ? { duration, start: readStart(effect) }
+      : anchored(effect.parent, duration, given ? readStart(effect) : undefined);
+  const flags = { [MODULE_ID]: phaseFlag(done.duration, done.start) };
+  effect.updateSource(given && duration.units !== 'turns' ? { flags } : { ...done, flags });
 }
 
 /**
@@ -114,6 +135,10 @@ function anchorUpdated(effect: EffectDocument, changes: Partials): void {
   const { duration, start } = anchored(effect.parent, { value, units, expiry });
   Object.assign(changes.duration, duration);
   changes.start = start;
+  const { phase } = phaseFlag(duration, start);
+  if (phase !== undefined) {
+    foundry.utils.setProperty(changes, `flags.${MODULE_ID}.phase`, phase);
+  }
 }
 
 export function registerAnchor(): void {

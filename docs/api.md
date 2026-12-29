@@ -305,8 +305,13 @@ Ajouté par l'issue #44. `duration` dit l'attente, `start.combatant` de qui les 
   pendant une rencontre, le socle range donc l'attente en rounds, sur un combattant précis : `{ value: 1, units: 'rounds',
   expiry: 'turnEnd' }`. C'est ce que rend `states.get`, et ce que Foundry montre. Un effet créé sans l'API est traité de même.
 - **Foundry 13** (#24) : une durée comptée en tours, ou en rounds avec une étape de rencontre pour `expiry`, finit au même
-  moment qu'en Foundry 14. N'y finissent pas seules : une durée du monde (minutes, heures), une durée en rounds sans `expiry`
-  (elle finit avec la rencontre), et l'effet d'un objet, jamais touché.
+  moment qu'en Foundry 14. N'y finissent pas seules : une durée du monde (minutes, heures), des rounds comptés hors rencontre,
+  et l'effet d'un objet, jamais touché.
+- **« N rounds »**, sans `expiry` (`{ value: 1, units: 'rounds' }`), dans les deux générations (#24) : l'état finit au début de la
+  même phase du round dit (personnages rapides, PNJ rapides, personnages lents, PNJ lents), au premier tour de cette phase ou
+  d'une phase plus tardive ; si personne n'y joue, avec ce round. La phase est celle du tour en cours à la pose, notée dans le
+  drapeau `phase` de l'effet (0 à 3, dans cet ordre) ; posé entre deux tours, `phase` vaut `null` et l'état finit au début du
+  round. Un boss du système seul, dont les deux tours ne se distinguent pas, compte comme lent.
 
 À la fin de sa durée, l'état est **retiré** et annoncé par `stateChange`, avec la raison `duration` :
 
@@ -393,7 +398,7 @@ Faire expirer un état posé avec une durée par l'API ou par le catalogue est l
 finit à sa durée, en manuel comme en auto. Un autre Surprised, sans durée, finit à la fin du tour du porteur, et l'état reste
 affiché tant qu'il en reste un : les textes `due` et `done` le disent. En **V13**, une durée sans compte (« jusqu'au début
 de son prochain tour ») n'est laissée que jusqu'au round qui suit la pose, si elle attend un tour ou un round qui n'est pas
-venu ; une durée comptée qui n'y finit pas seule (minutes, rounds sans `expiry`) garde la fin générale, pour que l'état ne
+venu ; une durée comptée qui n'y finit pas seule (minutes) garde la fin générale, pour que l'état ne
 reste pas toujours.
 
 ### Fin de scène

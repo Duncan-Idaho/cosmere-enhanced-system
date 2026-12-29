@@ -185,7 +185,8 @@ Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, ta
   À l'expiration, Foundry garde l'effet, marqué et sans action ; `CONFIG.ActiveEffect.expiryAction` est global, ne pas
   le changer.
 - **Durées en rounds** : la règle les finit au début de la même phase du round suivant (PJ rapides, PNJ rapides, PJ
-  lents, PNJ lents). Foundry n'a pas cet événement ; `CONFIG.ActiveEffect.expiryEvents` permet de l'ajouter en V14.
+  lents, PNJ lents). Une durée en rounds sans événement prend ce sens dans les deux générations (décision de l'humain du
+  2026-12-29, #24) : `byPhase` de `src/states/expiry.ts`, phase de départ dans le drapeau `phase` de l'effet.
 
 ## Contenu sous licence
 

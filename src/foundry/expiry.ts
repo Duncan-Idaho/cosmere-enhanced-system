@@ -7,7 +7,7 @@ import { MODULE_ID } from '../constants';
 import { expiresOn, overdue, reachedAt } from '../states/expiry';
 import { collectChanges } from './announce';
 import { config, generation, translate } from './environment';
-import { affectedActor, readDuration, readStart, statusesOf } from './read';
+import { affectedActor, readDuration, readPhase, readStart, statusesOf } from './read';
 import type { ActorDocument, CombatantDocument, EffectDocument, ItemDocument } from './types';
 
 export interface ExpiryContext {
@@ -22,6 +22,8 @@ export interface ExpiryContext {
   combatant?: string | null;
   /** Le round de l'événement. */
   round?: number;
+  /** Pour `turnStart` : la phase du tour qui commence. */
+  phase?: number | null;
   /** Pourquoi : par défaut, « durée finie ». */
   reason?: Reason;
 }
@@ -106,7 +108,7 @@ export async function finish(
 function due(
   actors: Iterable<ActorDocument>,
   event: ExpiryEvent,
-  { combat, combatant = null, round }: ExpiryContext,
+  { combat, combatant = null, round, phase = null }: ExpiryContext,
   others: Iterable<EffectDocument> = [],
 ): EffectDocument[] {
   const candidates = new Set([
@@ -122,12 +124,14 @@ function due(
       combatant,
       bearer: seats.flatMap(({ id }) => (id ? [id] : [])),
       round: round ?? null,
+      phase,
       joined: seats[0]?.roundJoined ?? null,
     };
     const expirable = {
       duration: readDuration(effect),
       start: readStart(effect),
       reached: reached(effect),
+      phase: readPhase(effect),
       statusless: effect.statuses.size === 0,
     };
     const { duration, start } = expirable;

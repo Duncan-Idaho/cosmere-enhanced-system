@@ -29,6 +29,8 @@ export interface Expirable {
   start: StateStart;
   /** La durée comptée est atteinte ; toujours vrai pour une durée sans compte (`value: null`). */
   reached: boolean;
+  /** Des rounds sans événement : la phase où ils ont commencé (`turnPhase`) ; `null` si aucun tour n'était en cours. */
+  phase?: number | null;
   /** L'effet ne porte aucun état : compté en tours, il finit aussi avec la rencontre. */
   statusless?: boolean;
 }
@@ -38,6 +40,8 @@ export interface ExpiryMoment {
   combat?: string | null;
   /** Pour `turnStart` et `turnEnd` : le combattant dont le tour commence ou finit. */
   combatant?: string | null;
+  /** Pour `turnStart` : la phase du tour qui commence. */
+  phase?: number | null;
   /** Les combattants du porteur dans cette rencontre (un boss peut en avoir deux). */
   bearer?: readonly string[];
   /** Le round de l'événement : la rencontre peut déjà en être au suivant. */
@@ -48,8 +52,46 @@ export interface ExpiryMoment {
 
 const TURN: readonly ExpiryEvent[] = ['turnStart', 'turnEnd'];
 
+/**
+ * Le rang d'une phase dans un round : personnages rapides, PNJ rapides, personnages lents, PNJ lents. Une vitesse inconnue
+ * (boss du système seul, dont les deux tours ne se distinguent pas) compte comme lente.
+ */
+export const turnPhase = (character: boolean, speed: string | null | undefined): number =>
+  (speed === 'fast' ? 0 : 2) + (character ? 0 : 1);
+
+/** « N rounds », sans événement, compté sur cette rencontre : la règle les finit par phase. */
+export const byPhase = (
+  { value, units, expiry }: StateDuration,
+  start: StateStart,
+  combat: string | null | undefined,
+): boolean =>
+  value !== null &&
+  units === 'rounds' &&
+  expiry === null &&
+  start.round !== null &&
+  start.combat !== null &&
+  start.combat === combat;
+
+/**
+ * « N rounds » finissent au début de la même phase du round dit : au premier tour de cette phase, ou d'une phase plus
+ * tardive si personne n'y joue ; à défaut, avec ce round. Sans phase connue, au début du round.
+ */
+function phaseReached(
+  { duration, start, phase = null }: Expirable,
+  event: ExpiryEvent,
+  moment: ExpiryMoment,
+): boolean {
+  if (typeof moment.round !== 'number') return false;
+  const late = moment.round - start.round! - duration.value!;
+  if (late < 0) return false;
+  if (event === 'roundStart') return late > 0 || phase === null;
+  if (event === 'turnStart') return phase === null || (moment.phase ?? 0) >= phase;
+  return event === 'roundEnd';
+}
+
 export function expiresOn(effect: Expirable, event: ExpiryEvent, moment: ExpiryMoment): boolean {
   const { duration, start } = effect;
+  if (byPhase(duration, start, moment.combat)) return phaseReached(effect, event, moment);
   if (
     event === 'combatEnd' &&
     effect.statusless &&
@@ -115,7 +157,7 @@ export function overdue(
 /**
  * L'effet finira-t-il de lui-même, par la durée qu'il porte ? Une règle générale (`surprised.turnEnd`) le laisse alors.
  * `native` : Foundry compte aussi le temps du monde, et une fin manquée vaut pour toute durée (V14). En V13, une durée
- * comptée doit nommer une étape de rencontre ; une durée sans compte est laissée tant que le tour ou le round attendu peut
+ * comptée doit nommer une étape de rencontre ou se compter en rounds sur celle-ci ; une durée sans compte est laissée tant que le tour ou le round attendu peut
  * encore venir, au plus tard au round qui suit la pose.
  */
 export function endsByItself(
@@ -126,6 +168,7 @@ export function endsByItself(
   const { value, units, expiry } = duration;
   if (value === null && expiry === null) return false;
   if (native) return true;
+  if (byPhase(duration, start, combat)) return true;
   if (value !== null)
     return (units === 'rounds' || units === 'turns') && IN_COMBAT.includes(expiry);
   if (!IN_COMBAT.includes(expiry) || start.combat === null || start.combat !== combat) return true;
