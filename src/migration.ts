@@ -184,7 +184,7 @@ export const convertedId = (systemId: string | undefined): string | undefined =>
 
 interface OwnedItem extends ItemDocument {
   update(data: object): Promise<unknown>;
-  createEmbeddedDocuments(type: string, data: object[], operation?: object): Promise<unknown>;
+  createEmbeddedDocuments(type: string, data: object[], operation?: object): Promise<unknown[]>;
 }
 
 /**

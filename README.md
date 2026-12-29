@@ -65,6 +65,10 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   when the rule is applied; until then the action works as in the book's module. On Foundry 13, remove the condition by hand
   when it ends.
 - *Treat (Medicine)* only makes the system's test: without a cards module, the GM judges it and restores the health by hand.
+- **Infusions:** Investiture put into a character, an item or a place by a surge, with its points, its author and the
+  infusions linked to it. An action that describes one places it when used; with the rule manual, placing it on someone
+  else's character waits for their agreement or the GM's, and an action with a test always waits for the test to be judged.
+  Refused, the Investiture comes back. The points are not spent by themselves each round yet.
 - **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts
   until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for
   confirmation.
@@ -75,6 +79,7 @@ On the system's sheets, effect windows and token palette, it only adds what is n
 - actions the character cannot take are greyed out, with the reason as a tooltip;
 - a speed changed by a condition or an effect is marked like a modified attribute, and the speed window starts from the
   speed without them;
+- the Effects tab lists the infusions the character made, with their points, and lets its owner reinfuse or reclaim them;
 - with the Stormlight Handbook enabled, a button next to the injury roll makes the Shardblade injury roll;
 - the Effects tab of an item sheet shows what the module will do when the item is used, and where that comes from (the
   item, another module, the built-in list, its description). On an item they can edit, the GM sets what it requires and
@@ -98,7 +103,8 @@ rounds, and what a player has no right to change.
 
 With no GM connected, players can still play the rules their own characters trigger: what an action does when used
 (Brace, a stance…), the end of Braced on an attack or a movement, rests, falling to 0 health and coming back, and a
-return to life. An action then only affects the targets that player owns. What still needs a GM: everything that follows
+return to life. An action then only affects the targets that player owns; an infusion on anyone else is refused, and its
+Investiture given back. What still needs a GM: everything that follows
 turns and rounds, the end of combat, and the vision of a Disoriented character.
 
 ## Automation levels
@@ -124,6 +130,7 @@ changed.
 | `injury.state`        | completes an injury and applies the condition it rolls                  |
 | `life.return`         | never by itself: offered when a revival is attempted                    |
 | `action.use`          | applies what an action says when used (Stand Up, Brace, catalogue)      |
+| `infusion.place`      | places the infusion an action describes, except after a test            |
 | `braced.end`          | ends Braced on movement, attack or end of combat                        |
 | `stance.combatEnd`    | ends stances with the combat                                            |
 

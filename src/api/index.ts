@@ -8,6 +8,7 @@ import { positions } from '../foundry/positions';
 import { actorData } from '../foundry/prepare';
 import { listStates, summarize } from '../foundry/read';
 import { rolls } from '../foundry/rolls';
+import { infusionsApi } from '../foundry/infusions/api';
 import { sceneApi } from '../foundry/scene-end';
 import { stanceOf } from '../foundry/stance';
 import { turnsApi } from '../foundry/turns';
@@ -48,6 +49,7 @@ export function createApi(version: string): CosmereEnhancedSystemApi {
     rolls: Object.freeze(rolls),
     positions: Object.freeze(positions),
     scene: sceneApi,
+    infusions: infusionsApi,
     stance: (ref: Ref) => stanceOf(actorOf(ref)),
     data: (ref: Ref): ActorData => actorData(actorOf(ref)),
     usable: (ref: Ref, item: Ref) => usable(actorOf(ref), resolve(item) as ItemDocument | null),

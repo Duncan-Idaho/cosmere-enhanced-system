@@ -1,5 +1,6 @@
 // Les greffes sur les fiches, la fenêtre d'effet et la palette du jeton du système : voir et saisir ce que le socle définit. Le réglage
 // `sheet` les coupe toutes ; une erreur chez elles est journalisée et n'arrête aucune règle.
+import type { InfusionChange } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { hooks, logError } from '../foundry/environment';
 import type { ActorDocument } from '../foundry/types';
@@ -8,6 +9,7 @@ import { automation, SHEET, sheetEnabled } from '../settings/settings';
 import { markActions } from './actions';
 import { addEffectSection, type EffectApplicationWindow } from './effect-section';
 import { addItemSection, type ItemApplication } from './item-section';
+import { addInfusions, refreshAuthors } from './infusions';
 import { addShardbladeButton } from './shardblade';
 import { markSpeed, startFromSystemSpeed } from './speed';
 import { listenHud, listenSheet } from './valued-states';
@@ -69,7 +71,11 @@ export function registerSheet(): void {
     graft('actions', () => markActions(sheet));
     graft('speed', () => markSpeed(sheet));
     graft('shardblade', () => addShardbladeButton(sheet));
+    graft('infusions', () => addInfusions(sheet));
   });
+  on(`${MODULE_ID}.infusionChange`, (change: InfusionChange) =>
+    graft('infusions', () => refreshAuthors(change)),
+  );
   on('renderItemSheetV2', (sheet: ItemApplication) => {
     if (observes({ actor: sheet.document as never })) {
       graft('item section', () => addItemSection(sheet));

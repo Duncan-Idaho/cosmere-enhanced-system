@@ -961,8 +961,9 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
 
 ## 11. Infusions
 
-**Statut : format et API validés par l'humain le 2026-12-30 (issue #87, ses mots y sont cités). Pas encore en place : le
-moteur est l'issue #88, la dépense au tour l'issue #89.** Les types sont dans `src/api/types.ts`.
+**Statut : format et API validés par l'humain le 2026-12-30 (issue #87, ses mots y sont cités). Le moteur
+est en place (issue #88), sauf la dépense au tour (issue #89) et ce que l'infusion donne à sa cible (`on: 'infuse'`, en attente
+d'une décision de l'humain, issue #86).** Les types sont dans `src/api/types.ts`.
 
 Vocabulaire : une **infusion** est l'effet durable créé par une surge ; l'**investiture infusée**, les points qu'elle
 contient ; l'**auteur**, le Radiant qui l'a faite ; le **porteur**, le personnage ou l'objet sur lequel vit l'effet.
@@ -1082,6 +1083,35 @@ Deux règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, l
   (`request.data.request`). Le MJ actif efface la trace, puis agit ; sans trace, la demande est déjà réglée et rien n'est
   fait. Les points posés ou rendus sont ceux de la trace, pas ceux de la carte. Une demande sans réponse ne se règle pas
   seule.
+
+### Précisions de l'implémentation (#88)
+
+Choisies sans l'humain, faciles à changer :
+
+- **`infuse` ne retire rien à l'auteur** : à l'usage d'une action, le système a déjà pris l'investiture. `reinfuse` la prend,
+  `recover` et `refuse` la rendent, sans dépasser le maximum.
+- **Le nom de l'effet dit les points** (`Lier [3]`), pour qui n'a que Foundry ; il les suit tant que personne ne l'a changé.
+  Le drapeau fait foi.
+- **La fiche de l'auteur**, onglet des effets, liste ses infusions dès qu'il en a une : porteur, points, et deux boutons,
+  réinfuser et reprendre. Chacun ouvre la fenêtre des points (tout par défaut, qui est aussi le maximum). Réglage `sheet`.
+- **Où va la pose** : au premier personnage visé si l'action peut infuser un personnage, les suivants étant les cibles en plus
+  (`more`) ; sinon sur soi, si rien d'autre n'est possible ou si l'on s'est visé ; sinon la cible reste à dire, et la demande
+  part sans `into`. `request.data` : `{ request, item, points, surge, into?, more, targets, test }`.
+- **Rien de payé** : sans investiture dépensée, seule une infusion sur soi est posée ; un avertissement le dit.
+- **Accepter ou refuser** : la cible jugée est celle de `request.data.into`. Sans elle, c'est au MJ. Une pose qui échoue une fois
+  la trace effacée rend l'investiture.
+- **Sans MJ connecté**, une pose sur le personnage d'un autre est refusée tout de suite : l'investiture revient, avec un
+  avertissement.
+- **`refused`** : `before` et `after` sont `null`, `delta` est négatif (les points rendus), `reason.item` est l'action.
+- **Qui demande** : le MJ actif lit l'expéditeur dans l'événement de Foundry (`userQuery`), que le serveur remplit
+  (`src/foundry/sender.ts`). Un identifiant écrit dans la demande ne compte pas ; sans expéditeur connu, elle est refusée.
+- **Qui tient la suite** : le MJ actif, ou sans lui qui a fait le geste. Il tient la liste de l'auteur, finit les cibles en
+  plus, donne son identifiant à une copie. Une infusion retirée à la main dans Foundry passe par là aussi.
+- **Un objet supprimé** ne finit ses infusions qu'après 1,5 s : Item Piles supprime l'original avant de créer la copie, qui garde
+  alors l'identifiant, sans annonce.
+- **L'auteur supprimé** : ce qu'il a infusé ailleurs reste, avec `orphan` ; seul le MJ peut encore y toucher, sauf `drain`.
+- **`move`** : une infusion sur soi, sans points, ne devient pas une infusion à points, ni l'inverse (`invalid`).
+- `last` reste `null` à la pose : c'est #89 qui dira si le tour en cours compte.
 
 ### Ce que les essais ont montré
 

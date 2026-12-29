@@ -35,6 +35,11 @@ export interface Rule {
   byClicker?: boolean;
   /** Les autres personnages que la règle écrirait : sans droits sur tous, elle va au MJ actif. Absent : aucun. */
   reach?(request: RuleRequest): string[];
+  /**
+   * Cet utilisateur peut-il demander cela ? `user` : qui a envoyé la demande au MJ actif ; absent : ce client. Refusée,
+   * la demande n'est ni jouée ni annoncée. Absent : toujours.
+   */
+  allows?(call: RuleCall, user?: string): boolean;
   /** Joue la règle ; `null` : plus rien à faire, aucune annonce. */
   play(request: RuleRequest): Promise<RuleOutcome | null>;
 }
@@ -54,7 +59,7 @@ export interface RuleEnvironment {
 
 /** Une demande, telle qu'elle voyage vers le MJ actif. */
 export type RuleCall =
-  | { type: 'trigger' | 'propose'; request: RuleRequest; label: string }
+  | { type: 'trigger' | 'propose' | 'play'; request: RuleRequest; label: string }
   | { type: 'run'; request: RuleRequest };
 
 export interface RuleEngine {
@@ -70,13 +75,15 @@ export interface RuleEngine {
   trigger(request: RuleRequest, label: string): Promise<RuleEvent | null>;
   /** Annonce `due` quel que soit le mode : ce que le socle ne peut ou ne doit pas faire seul. */
   propose(request: RuleRequest, label: string): Promise<RuleEvent | null>;
+  /** Comme `trigger`, mais jouée quel que soit le mode : la règle sait elle-même que ce geste n'attend personne. */
+  play(request: RuleRequest, label: string): Promise<RuleEvent | null>;
   /**
    * Joue une règle quel que soit son mode : le geste « à la main ». Chez le MJ actif (sauf `byClicker`), qui peut
    * mettre à jour la carte d'où vient le clic ; sans lui, ici, avec des droits sur le personnage.
    */
   run(request: RuleRequest): Promise<RuleEvent | null>;
-  /** Chez le MJ actif : la demande reçue d'un autre client. */
-  receive(call: RuleCall): Promise<RuleEvent | null>;
+  /** Chez le MJ actif : la demande reçue d'un autre client, et l'utilisateur qui l'a envoyée. */
+  receive(call: RuleCall, user?: string): Promise<RuleEvent | null>;
   /** Résolue quand plus aucune règle n'est en cours ni en attente chez ce client. */
   settled(): Promise<void>;
 }
@@ -127,11 +134,16 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
     return announced;
   }
 
-  async function local(call: RuleCall): Promise<RuleEvent | null> {
+  async function local(call: RuleCall, user?: string): Promise<RuleEvent | null> {
     const { request } = call;
     const mode = environment.mode(request.rule);
     return queued(request.actor, async () => {
-      if (call.type === 'run' || (call.type === 'trigger' && mode === 'auto')) {
+      if (rules.get(request.rule)?.allows?.(call, user) === false) return null;
+      if (
+        call.type === 'run' ||
+        call.type === 'play' ||
+        (call.type === 'trigger' && mode === 'auto')
+      ) {
         return play(request, mode);
       }
       if (rules.get(request.rule)?.applies?.(request) === false) return null;
@@ -145,7 +157,9 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
   function mine({ type, request }: RuleCall): boolean {
     if (!environment.owns(request.actor)) return false;
     const writes =
-      type === 'run' || (type === 'trigger' && environment.mode(request.rule) === 'auto');
+      type === 'run' ||
+      type === 'play' ||
+      (type === 'trigger' && environment.mode(request.rule) === 'auto');
     const reached = (writes && rules.get(request.rule)?.reach?.(request)) || [];
     return reached.every((actor) => environment.owns(actor));
   }
@@ -160,7 +174,7 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
     return stays && mine(call) ? local(call) : environment.forward(call);
   }
 
-  const unfailing = (type: 'trigger' | 'propose', request: RuleRequest, label: string) =>
+  const unfailing = (type: 'trigger' | 'propose' | 'play', request: RuleRequest, label: string) =>
     dispatch({ type, request, label }).catch((error: unknown) => {
       environment.logError(`rule ${request.rule}`, error);
       return null;
@@ -171,8 +185,10 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
     has: (id) => rules.has(id),
     trigger: (request, label) => unfailing('trigger', request, label),
     propose: (request, label) => unfailing('propose', request, label),
+    play: (request, label) => unfailing('play', request, label),
     run: (request) => dispatch({ type: 'run', request }),
-    receive: (call) => (environment.activeGM() === 'self' ? local(call) : Promise.resolve(null)),
+    receive: (call, user) =>
+      environment.activeGM() === 'self' ? local(call, user) : Promise.resolve(null),
     async settled() {
       while (queues.size) await Promise.all(queues.values());
     },

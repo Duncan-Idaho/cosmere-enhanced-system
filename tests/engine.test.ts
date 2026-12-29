@@ -66,6 +66,31 @@ describe('moteur de règles', () => {
     });
   });
 
+  it('`play` joue la règle même en manuel, chez qui fait le geste s’il a les droits', async () => {
+    const own = setup('manual', 'other');
+    own.engine.register('surprised.turnEnd', { play: async () => ({ label: 'fait' }) });
+    expect(await own.engine.play(request(), 'x')).toMatchObject({ phase: 'done', mode: 'manual' });
+    expect(own.forwarded).toEqual([]);
+
+    const reaching = setup('manual', 'other', ['Actor.a']);
+    reaching.engine.register('surprised.turnEnd', {
+      reach: () => ['Actor.b'],
+      play: async () => ({ label: 'fait' }),
+    });
+    await reaching.engine.play(request(), 'x');
+    expect(reaching.forwarded.map(({ type }) => type)).toEqual(['play']);
+  });
+
+  it('ne joue ni n’annonce ce que la règle refuse à cet utilisateur', async () => {
+    const { engine, announced } = setup('auto');
+    const allows = vi.fn((_call: RuleCall, user?: string) => user === 'maître');
+    engine.register('surprised.turnEnd', { allows, play: async () => ({ label: 'fait' }) });
+    expect(await engine.receive({ type: 'run', request: request() }, 'joueur')).toBeNull();
+    expect(await engine.propose(request(), 'x')).toBeNull();
+    expect(announced).toEqual([]);
+    expect(await engine.receive({ type: 'run', request: request() }, 'maître')).not.toBeNull();
+  });
+
   it('en manuel, annonce la règle sans la jouer', async () => {
     const { engine, announced } = setup('manual');
     const play = vi.fn(async () => ({ label: 'fait' }));

@@ -7,6 +7,7 @@ import { createEngine, type RuleCall } from '../rules/engine';
 import { RULE_IDS } from '../rules/ids';
 import { automation } from '../settings/settings';
 import { config, hooks, logError } from './environment';
+import { senderOf } from './sender';
 
 const QUERY = `${MODULE_ID}.rules`;
 const isRuleId = (id: unknown): boolean => (RULE_IDS as readonly unknown[]).includes(id);
@@ -35,6 +36,8 @@ export const registerRule = engine.register;
 export const trigger = engine.trigger;
 /** Annoncée `due` quel que soit le mode. */
 export const propose = engine.propose;
+/** Jouée quel que soit le mode. */
+export const play = engine.play;
 /** Résolue quand aucune règle n'est plus en cours chez ce client. */
 export const rulesSettled = engine.settled;
 
@@ -49,7 +52,7 @@ export function registerRulesQuery(): void {
   config().queries[QUERY] = async (call: RuleCall) => {
     if (!isRuleId(call?.request?.rule) || typeof call.request.actor !== 'string') return null;
     try {
-      return await engine.receive(call);
+      return await engine.receive(call, (await senderOf(call)) ?? '');
     } catch (error) {
       logError('rules query', error);
       throw error;

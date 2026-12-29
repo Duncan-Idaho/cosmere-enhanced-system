@@ -89,6 +89,12 @@
           "Hint": "L'usage d'une action pose et retire ce qu'elle dit (Se relever, Brace…)."
         }
       },
+      "infusion": {
+        "place": {
+          "Name": "Pose des infusions",
+          "Hint": "L'usage d'une action pose l'infusion qu'elle dit. Manuel : sur le personnage d'un autre, la pose attend son accord ou celui du MJ. Une action à test attend toujours qu'on juge le test."
+        }
+      },
       "braced": {
         "end": {
           "Name": "Fin de Braced",
@@ -293,6 +299,35 @@
       "Ended": "Fin de scène",
       "Done": "Fin de scène : {count} état(s) levé(s)."
     },
+    "Infusions": {
+      "Name": "Infusion",
+      "Title": "Infusions",
+      "Points": "Investiture infusée : {points}",
+      "Own": "Puise dans l'investiture du personnage",
+      "Linked": "Liée à une autre infusion",
+      "Recover": "Reprendre",
+      "Reinfuse": "Réinfuser",
+      "RecoverTitle": "Reprendre : {name}",
+      "ReinfuseTitle": "Réinfuser : {name}",
+      "Amount": "Points",
+      "All": "Tout",
+      "Cancel": "Annuler",
+      "Refused": "Pose refusée : investiture rendue",
+      "WithOrigin": "Finie avec l'infusion d'origine",
+      "Due": "{name} : une infusion attend un accord (cible : {target})",
+      "Done": "{name} a infusé {target}",
+      "Failed": "{name} : l'infusion n'a pas pu être posée, l'investiture est rendue.",
+      "NothingPaid": "{item} : aucune investiture dépensée, aucune infusion n'est posée.",
+      "NoGM": "Aucun MJ n'est connecté : une infusion ne peut viser que vos propres personnages.",
+      "Refusal": {
+        "noGM": "Aucun MJ n'est connecté.",
+        "noRight": "Vous n'avez pas les droits sur ce personnage.",
+        "notEnough": "Pas assez d'investiture.",
+        "absent": "Cette infusion n'existe plus.",
+        "settled": "Cette demande est déjà réglée.",
+        "other": "L'infusion n'a pas pu être changée."
+      }
+    },
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",
       "Hint": "Un personnage Unconscious ne peut alors utiliser que ce que son état permet. Coupé, ces actions sont grisées sur la fiche mais restent utilisables."
@@ -443,7 +478,14 @@
         "none": "aucun déplacement"
       },
       "AlsoStatus": "L'état applique aussi ses propres changements : {statuses}.",
-      "Unreadable": "Changement illisible, ignoré"
+      "Unreadable": "Changement illisible, ignoré",
+      "Infuses": "Infuse : {targets}",
+      "InfusionTarget": {
+        "self": "soi",
+        "character": "un personnage",
+        "item": "un objet",
+        "location": "un lieu"
+      }
     }
   }
 }

@@ -1,0 +1,71 @@
+// Les données d'une infusion (docs/api.md, § 11), sans Foundry : les lire, les calculer, les nommer.
+import type { Amount, InfusionData, InfusionTarget, InfusionUpkeep } from '../api/types';
+
+export const INFUSION_TARGETS: readonly InfusionTarget[] = [
+  'self',
+  'character',
+  'item',
+  'location',
+];
+
+type Fields = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Fields =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
+
+/** Un nombre de points à infuser, reprendre ou retirer : entier, au moins 1. */
+export const isPoints = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1;
+
+export const isAmount = (value: unknown): value is Amount =>
+  isPoints(value) || (isObject(value) && isText(value.ranks));
+
+export function isUpkeep(value: unknown): value is InfusionUpkeep {
+  if (!isObject(value)) return false;
+  const { every, units, free } = value;
+  return (
+    (every === undefined || isAmount(every)) &&
+    (units === undefined || ['rounds', 'minutes'].includes(units as string)) &&
+    (free === undefined || ['always', 'held', 'ask'].includes(free as string))
+  );
+}
+
+/** Le drapeau `infusion` d'un effet ; `null` : absent ou illisible. */
+export function readInfusionData(value: unknown): InfusionData | null {
+  if (!isObject(value)) return null;
+  const { id, author, surge, target, points, upkeep } = value;
+  if (!isText(id) || !isText(author) || !isText(surge)) return null;
+  if (!INFUSION_TARGETS.includes(target as InfusionTarget)) return null;
+  if (points !== null && !isPoints(points)) return null;
+  if (!isUpkeep(upkeep)) return null;
+  return structuredClone(value) as unknown as InfusionData;
+}
+
+/** Un nombre, ou les rangs lus au moment voulu. */
+export const resolveAmount = (amount: Amount, ranks: (skill: string) => number): number =>
+  typeof amount === 'number' ? amount : ranks(amount.ranks);
+
+/**
+ * L'investiture après avoir rendu des points : jamais au-dessus du maximum, et jamais en dessous de ce qu'elle est (un
+ * personnage déjà au-dessus de son maximum n'y perd rien).
+ */
+export const credited = (value: number, max: number | null, points: number): number =>
+  max === null ? value + points : Math.max(value, Math.min(value + points, max));
+
+const bracket = (points: number | null) => (points === null ? '' : ` [${points}]`);
+
+/** Le nom de l'effet dit les points, pour qui n'a que Foundry : `Entrave [3]`. Le drapeau fait foi. */
+export const infusionName = (name: string, points: number | null): string =>
+  `${name}${bracket(points)}`;
+
+/** Le nom suit les points, tant qu'il n'a pas été changé à la main. */
+export function renamed(name: string, before: number | null, after: number | null): string {
+  const end = bracket(before);
+  return end && name.endsWith(end) ? infusionName(name.slice(0, -end.length), after) : name;
+}
+
+/** Les rangs à garder quand l'auteur disparaît : ceux de la surge, et ceux que la cadence lit. */
+export const neededRanks = ({ surge, upkeep }: InfusionData): string[] => [
+  ...new Set([surge, ...(isObject(upkeep.every) ? [upkeep.every.ranks as string] : [])]),
+];
