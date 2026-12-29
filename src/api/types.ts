@@ -647,8 +647,11 @@ export interface RulesApi {
 /** Un effet posé à l'usage d'une action : sur qui, et quand. */
 export interface EffectApplication {
   target: 'self' | 'targets';
-  /** `hit` : seulement les cibles touchées. `graze` : les cibles touchées ou effleurées (*hit or graze*). */
-  on: 'use' | 'hit' | 'graze';
+  /**
+   * `hit` : seulement les cibles touchées. `graze` : les cibles touchées ou effleurées (*hit or graze*). `infuse` : c'est
+   * le corps de l'infusion que pose l'action (`infuses`) : posé avec elle, fini avec elle.
+   */
+  on: 'use' | 'hit' | 'graze' | 'infuse';
   /** `origin` : la durée se compte sur les tours de qui utilise l'action. */
   turnOf?: 'self' | 'origin';
 }
@@ -717,6 +720,8 @@ export interface ActionRule {
     /** Demander la distance au joueur. */
     ask?: boolean;
   };
+  /** L'infusion que l'action pose. */
+  infuses?: InfusionRule;
   /** Le coût réel, quand celui de l'objet ne le dit pas. */
   cost?: { type: 'act' | 'rea' | 'fre' | 'spe'; value?: number };
 }
@@ -759,6 +764,186 @@ export interface SceneApi {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Infusions : format et API validés par l'humain (issue #87), pas encore en place (issues #88 et #89)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Un nombre, ou un nombre tiré du personnage au moment où l'on en a besoin, jamais copié : `{ ranks: 'grv' }` vaut les
+ * rangs de cette compétence. La même écriture servira aux durées tirées des rangs (#55).
+ */
+export type Amount = number | { ranks: string };
+
+/** Ce qu'une infusion occupe : son auteur, un autre personnage, un objet d'inventaire, ou un lieu dit par un texte. */
+export type InfusionTarget = 'self' | 'character' | 'item' | 'location';
+
+/** La cadence de la dépense : 1 point tous les `every`, au début du tour de l'auteur. */
+export interface InfusionUpkeep {
+  /** 1 par défaut. */
+  every?: Amount;
+  /** `rounds` par défaut. En rencontre, une minute compte 6 rounds ; hors rencontre, rien ne se dépense seul. */
+  units?: 'rounds' | 'minutes';
+  /**
+   * Aucune dépense tant que l'auteur a 1 d'investiture, et : `always`, sans autre condition ; `held`, l'objet est tenu
+   * ou porté par l'auteur ; `ask`, une condition que le socle ne sait pas juger : la dépense est proposée (`due`),
+   * jamais jouée d'office.
+   */
+  free?: 'always' | 'held' | 'ask';
+}
+
+/**
+ * Drapeau `infusion` d'un effet : une infusion est toujours un effet actif. Il vit sur la chose infusée (personnage, ou
+ * objet d'inventaire : rangé dedans, non transféré) ; sinon sur l'auteur, avec `location`. Les points sont la durée :
+ * l'effet n'a pas de durée de Foundry. L'action d'origine est le champ natif `origin` de l'effet.
+ */
+export interface InfusionData {
+  /**
+   * Identifiant stable : il suit l'effet quand l'objet change de main (son UUID change). La copie d'un objet infusé
+   * garde l'infusion, sous un nouvel identifiant, avec les mêmes points.
+   */
+  id: string;
+  /** UUID du personnage qui l'a faite. */
+  author: string;
+  /** Clé de la surge. */
+  surge: string;
+  target: InfusionTarget;
+  /** Investiture infusée. `null` : sur soi (elle puise dans l'investiture de l'auteur) ou cible en plus. */
+  points: number | null;
+  upkeep: InfusionUpkeep;
+  /** Rounds déjà comptés vers le prochain point, de 0 à `every` − 1. */
+  progress: number;
+  /**
+   * Le dernier round compté. Dans une même rencontre, un tour de l'auteur ne compte que si son round est strictement
+   * supérieur : ni un rechargement ni un retour en arrière ne débitent deux fois.
+   */
+  last: { combat: string | null; round: number | null; time: number | null } | null;
+  /** Cible en plus : l'identifiant de l'infusion d'origine, avec laquelle elle finit. */
+  parent?: string;
+  /** Le texte du lieu (porte, mur, sol), quand l'effet vit sur l'auteur. */
+  location?: string;
+  /** L'objet qui porte l'effet a été créé pour elle (type `loot`) : il est retiré à sa fin. */
+  madeCarrier?: true;
+  /** Copie de secours, écrite seulement quand l'auteur n'existe plus. */
+  orphan?: { name: string; ranks: Record<string, number> };
+}
+
+/** Dans la description d'une action (`ActionRule.infuses`) : l'infusion qu'elle pose. */
+export interface InfusionRule {
+  surge: string;
+  /** Ce qu'elle peut infuser. */
+  into: InfusionTarget[];
+  upkeep?: InfusionUpkeep;
+  /** Cibles en plus, liées à la première (`parent`), sans points propres. */
+  more?: Amount;
+}
+
+/** Une pose qui attend un accord : l'investiture est déjà dépensée. */
+export interface PendingInfusion {
+  /** L'investiture dépensée : ce qui sera infusé, ou rendu. */
+  points: number;
+  /** UUID de l'action. */
+  item: string;
+}
+
+/**
+ * Où poser : un personnage ou un objet, soi-même, un lieu dit par un texte, ou un objet simple à créer chez un
+ * personnage pour la porter (« botte du garde »).
+ */
+export type InfusionInto =
+  Ref | 'self' | { location: string } | { create: { name: string; on: Ref } };
+
+/** Une infusion lue. */
+export interface Infusion extends InfusionData {
+  /** UUID de l'effet. */
+  effect: string;
+  /** Qui porte l'effet. */
+  carrier: { type: 'actor' | 'item'; uuid: string; name: string };
+}
+
+export interface InfuseOptions {
+  surge: string;
+  /** Sans objet pour `self`. */
+  points?: number;
+  into: InfusionInto;
+  upkeep?: InfusionUpkeep;
+  /** UUID de l'action. */
+  origin?: string;
+  /** Identifiant de l'infusion d'origine, pour une cible en plus. */
+  parent?: string;
+  reason?: Reason;
+}
+
+/** `noRight` : l'appelant ne possède pas qui il faut. `settled` : la demande est déjà réglée. */
+export type InfusionRefusal = Refusal | 'noRight' | 'settled' | 'notEnough';
+
+export type InfusionResult =
+  { ok: true; change: InfusionChange } | { ok: false; refused: InfusionRefusal };
+
+/** Annonce `cosmere-enhanced-system.infusionChange`, chez tous les clients. */
+export interface InfusionChange {
+  change: 'infused' | 'points' | 'moved' | 'ended' | 'refused';
+  before: Infusion | null;
+  after: Infusion | null;
+  /** Les points ajoutés (positif) ou retirés (négatif). */
+  delta: number;
+  reason: Reason;
+  /** L'utilisateur qui a fait l'écriture. */
+  user: string;
+}
+
+/**
+ * `ces.infusions`. Sans droit sur le porteur, l'écriture est faite par le MJ actif, qui vérifie les droits de
+ * l'appelant : `infuse`, `reinfuse`, `recover`, `move` et `end` à qui possède l'auteur ; `drain` à qui possède `by`
+ * ou le porteur ; accepter (`rules.run`) ou refuser une pose en attente à qui possède la cible ; tout au MJ. Sans MJ
+ * connecté : seulement sur ses propres personnages.
+ */
+export interface InfusionsApi {
+  /** Les infusions qu'un personnage a faites, où qu'elles vivent. */
+  by(author: Ref): Infusion[];
+  /** Celles que porte un personnage ou un objet. */
+  on(carrier: Ref): Infusion[];
+  get(id: string): Infusion | null;
+  /** Les poses de cet auteur qui attendent un accord, par identifiant de demande. */
+  pending(author: Ref): Record<string, PendingInfusion>;
+  infuse(author: Ref, options: InfuseOptions): Promise<InfusionResult>;
+  /** L'auteur remet des points, payés de son investiture. */
+  reinfuse(id: string, points: number, options?: { reason?: Reason }): Promise<InfusionResult>;
+  /**
+   * Une créature ou un objet (`by`) retire des points ; à 0, l'infusion finit. Personne n'est crédité : `change.delta`
+   * dit les points réellement retirés, à l'appelant de les rendre à qui draine (un larkin regagne ce qu'il a pris).
+   */
+  drain(
+    id: string,
+    points: number,
+    options?: { by?: Ref; reason?: Reason },
+  ): Promise<InfusionResult>;
+  /** L'auteur reprend des points (tous, par défaut), qui lui reviennent ; à 0, l'infusion finit. */
+  recover(id: string, points?: number, options?: { reason?: Reason }): Promise<InfusionResult>;
+  /** Vers un autre porteur, points gardés. */
+  move(id: string, into: InfusionInto, options?: { reason?: Reason }): Promise<InfusionResult>;
+  /** Arrêt, sans rien reprendre. */
+  end(id: string, options?: { reason?: Reason }): Promise<InfusionResult>;
+  /** Refuse une pose en attente (`request.data.request`) et rend l'investiture à l'auteur. */
+  refuse(request: RuleRequest): Promise<InfusionResult>;
+}
+
+/**
+ * Les deux règles des infusions, chacune en manuel ou en auto ; elles rejoindront `RuleId` avec le moteur.
+ * `infusion.place` : la pose à l'usage. Une action à test n'est jamais posée d'office, même en auto : elle est
+ * annoncée `due`, et qui juge le test la pose (`rules.run`) ou la refuse (`infusions.refuse`, l'investiture est
+ * rendue). En manuel, la pose sur le personnage d'un autre attend de même l'accord de son propriétaire ou du MJ.
+ * `infusion.upkeep` : la dépense au début du tour de l'auteur, jamais de la cible.
+ */
+export type InfusionRuleId = 'infusion.place' | 'infusion.upkeep';
+
+/** Les drapeaux du socle sur un personnage : ce qu'il a infusé. */
+export interface ActorFlags {
+  /** Ses infusions : de l'identifiant vers l'UUID de l'effet. Des renvois, sans copie des points. */
+  infusions?: Record<string, string>;
+  /** Ses poses en attente d'accord, par identifiant de demande. Effacée, une demande est réglée. */
+  pending?: Record<string, PendingInfusion>;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // L'API
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -798,6 +983,8 @@ export interface Announcements {
   'cosmere-enhanced-system.rule': (event: RuleEvent) => void;
   /** Chez le MJ actif, une fois l'étape entièrement réglée (règles du socle et travaux inscrits). */
   'cosmere-enhanced-system.turn': (event: TurnEvent) => void;
+  /** Chez tous les clients (pas encore en place : #88). */
+  'cosmere-enhanced-system.infusionChange': (change: InfusionChange) => void;
   /** Chez le MJ qui met fin à la scène, même quand aucun état n'est levé. */
   'cosmere-enhanced-system.sceneEnd': (event: SceneEndEvent) => void;
 }
@@ -818,6 +1005,8 @@ export interface EffectFlags {
   definition?: number;
   /** Sur un effet rangé dans un objet, non transféré : à poser à l'usage de l'objet. */
   apply?: EffectApplication;
+  /** L'effet est une infusion. */
+  infusion?: InfusionData;
 }
 
 /** Les drapeaux du socle sur un objet. */

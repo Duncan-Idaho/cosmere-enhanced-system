@@ -9,6 +9,9 @@ import type {
   Announcements,
   AutomationSetting,
   CosmereEnhancedSystemApi,
+  InfusionData,
+  InfusionsApi,
+  RuleRequest,
   Ref,
   RollModifierData,
 } from '../src/api/types';
@@ -19,6 +22,52 @@ const on = <K extends keyof Announcements>(name: K, handler: Announcements[K]) =
 });
 
 export const examples = {
+  // § 11. `infusions` rejoindra l'API avec le moteur (#88).
+  async infusions(
+    infusions: InfusionsApi,
+    author: Ref,
+    guard: Ref,
+    item: { uuid: string },
+    request: RuleRequest,
+  ) {
+    const posed = await infusions.infuse(author, {
+      surge: 'grv',
+      points: 3,
+      into: { create: { name: 'Botte du garde', on: guard } },
+      upkeep: { every: { ranks: 'grv' } },
+      origin: item.uuid,
+    });
+    if (!posed.ok) return posed.refused;
+    const { id } = posed.change.after!;
+    await infusions.reinfuse(id, 2);
+    const drained = await infusions.drain(id, 1, { by: guard });
+    const taken = drained.ok ? -drained.change.delta : 0;
+    await infusions.move(id, guard);
+    await infusions.recover(id, 1);
+    await infusions.recover(id);
+    await infusions.refuse(request);
+    return [
+      infusions.by(author).length,
+      infusions.on(guard).length,
+      infusions.pending(author),
+      taken,
+    ];
+  },
+
+  infusionFlag(): InfusionData {
+    return {
+      id: 'k3Jx0pQ9',
+      author: 'Actor.abc',
+      surge: 'grv',
+      target: 'item',
+      points: 3,
+      upkeep: { every: { ranks: 'grv' } },
+      progress: 0,
+      last: { combat: 'xyz', round: 2, time: null },
+      madeCarrier: true,
+    };
+  },
+
   async states(ces: CosmereEnhancedSystemApi, actor: Ref, target: Ref, item: { uuid: string }) {
     ces.states.has(actor, 'prone');
     const afflicted = ces.states.get(actor, 'afflicted');
@@ -195,9 +244,10 @@ describe('exemples de la proposition d’API', () => {
       secondWind,
       brace,
       definitions,
+      examples.infusionFlag(),
     ]) {
       expect(JSON.parse(JSON.stringify(value))).toEqual(value);
     }
-    expect(Object.keys(examples)).toHaveLength(5);
+    expect(Object.keys(examples)).toHaveLength(7);
   });
 });

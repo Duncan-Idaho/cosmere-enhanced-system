@@ -958,3 +958,168 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
     § 6).
 14. Trois champs de plus dans la description d'une action (2026-12-26, issue #50, § 7) : condition de la cible, action
     permise malgré un état, retour à la vie.
+
+## 11. Infusions
+
+**Statut : format et API validés par l'humain le 2026-12-30 (issue #87, ses mots y sont cités). Pas encore en place : le
+moteur est l'issue #88, la dépense au tour l'issue #89.** Les types sont dans `src/api/types.ts`.
+
+Vocabulaire : une **infusion** est l'effet durable créé par une surge ; l'**investiture infusée**, les points qu'elle
+contient ; l'**auteur**, le Radiant qui l'a faite ; le **porteur**, le personnage ou l'objet sur lequel vit l'effet.
+
+### Le format
+
+Une infusion est toujours un effet actif, qui porte le drapeau `infusion` :
+
+```ts
+type Amount = number | { ranks: string }; // { ranks: 'grv' } : les rangs de cette compétence, lus au moment voulu
+
+interface InfusionData {
+  id: string; // identifiant stable : il suit l'effet quand l'objet change de main
+  author: string; // UUID de l'auteur
+  surge: string;
+  target: 'self' | 'character' | 'item' | 'location';
+  points: number | null; // null : sur soi, ou cible en plus
+  upkeep: { every?: Amount; units?: 'rounds' | 'minutes'; free?: 'always' | 'held' | 'ask' };
+  progress: number; // rounds déjà comptés vers le prochain point
+  last: { combat: string | null; round: number | null; time: number | null } | null;
+  parent?: string; // cible en plus : l'infusion d'origine
+  location?: string; // le texte du lieu
+  madeCarrier?: true; // l'objet a été créé pour elle
+  orphan?: { name: string; ranks: Record<string, number> };
+}
+```
+
+- **Où vit l'effet** : sur la chose infusée si c'est un personnage ou un objet d'inventaire ; sinon (porte, mur, sol) sur
+  l'auteur, avec `location`. Dans un objet, il est rangé **non transféré** : il n'agit pas sur qui porte l'objet, équipé ou
+  non, et suit l'objet.
+- **Les points sont la durée** : l'effet n'a pas de durée de Foundry. Une infusion sur soi n'a pas de points : elle puise
+  dans l'investiture de l'auteur. Une cible en plus (`parent`) n'en a pas non plus, et finit avec l'infusion d'origine.
+- **Le reste est natif** : l'action d'origine est `origin`, ce que l'infusion fait est dans les changements de l'effet.
+- **Rien n'est copié de l'auteur** : ses rangs sont lus au moment voulu (`Amount`). `orphan` n'est écrit que s'il disparaît.
+  `Amount` est aussi l'écriture prévue pour les durées tirées des rangs (#55).
+- **Sur l'auteur**, deux drapeaux : `infusions`, de l'identifiant vers l'UUID de l'effet (des renvois, sans copie des
+  points), et `pending`, ses poses en attente d'accord (`{ points, item }` par identifiant de demande).
+
+**La cadence** (`upkeep`). Un point tous les `every` (1 par défaut), au début du tour de l'**auteur**, jamais de la
+cible.
+
+- `units: 'minutes'` : en rencontre, une minute compte 6 rounds (un round dure environ dix secondes).
+- **Hors rencontre, rien ne se dépense** : le hors-combat sera pensé à part, pour tout le module (décision de l'humain).
+- `free` : aucune dépense tant que l'auteur a 1 d'investiture, et : `always`, sans autre condition ; `held`, l'objet est
+  tenu ou porté par l'auteur ; `ask`, une condition que le socle ne sait pas juger (la portée d'un lien de spren) : la
+  dépense est alors proposée (`due`), jamais jouée d'office.
+- **Pas de double débit** : dans une même rencontre, un tour de l'auteur ne compte que si son round est strictement
+  supérieur à `last.round`. Ni un rechargement ni un retour en arrière ne débitent deux fois.
+
+**Sur l'action**, dans le drapeau `action` et dans le catalogue (§ 7) :
+
+```ts
+infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[]; upkeep?: …; more?: Amount }
+```
+
+`more` : des cibles en plus, liées à la première. Ce que l'infusion fait à sa cible est un effet rangé dans l'action, avec
+le drapeau `apply` et `on: 'infuse'` : posé avec l'infusion, fini avec elle. Sans lui, l'infusion est un effet nu au nom
+de l'action.
+
+### L'API
+
+```ts
+ces.infusions.by(author); // celles qu'il a faites, où qu'elles vivent
+ces.infusions.on(carrier); // celles que porte un personnage ou un objet
+ces.infusions.get(id);
+ces.infusions.pending(author); // ses poses en attente d'accord
+
+const posed = await ces.infusions.infuse(author, {
+  surge: 'grv',
+  points: 3,
+  into: { create: { name: 'Botte du garde', on: guard } }, // ou un personnage, un objet, 'self', { location: 'la porte' }
+  upkeep: { every: { ranks: 'grv' } },
+  origin: item.uuid,
+});
+await ces.infusions.reinfuse(id, 2); // l'auteur paie de son investiture
+await ces.infusions.drain(id, 1, { by: larkin }); // une créature retire des points ; à 0, l'infusion finit
+await ces.infusions.recover(id, 1); // l'auteur reprend des points ; sans nombre, tous ; à 0, elle finit
+await ces.infusions.move(id, other); // vers un autre porteur, points gardés
+await ces.infusions.end(id); // arrêt, sans rien reprendre
+await ces.infusions.refuse(request); // refuse une pose en attente et rend l'investiture
+
+Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
+  // chez tous : change.change ('infused', 'points', 'moved', 'ended', 'refused'), before, after, delta, reason, user
+});
+```
+
+- **`drain`** ne crédite personne : `change.delta` dit les points réellement retirés, et l'appelant les rend à qui
+  draine (un larkin regagne ce qu'il a pris).
+- **`recover`** : la fenêtre qui demande combien reprendre, tout par défaut, est une greffe du socle (#88).
+- **Un objet créé** pour porter l'infusion est du type `loot` du système, et retiré à la fin de l'infusion.
+- **La copie d'un objet infusé** (glisser d'une fiche à l'autre) garde l'infusion : le socle ne retire rien (décision de
+  l'humain). Elle reçoit un nouvel identifiant, entre dans la liste de l'auteur avec les mêmes points, et se dépense pour
+  son compte. Un échange qui supprime l'original (Item Piles) garde l'identifiant.
+
+**Qui peut appeler quoi.** Sans droit sur le porteur, l'écriture est faite par le MJ actif, qui vérifie l'appelant :
+
+| Geste                                            | Qui                                                      |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| `infuse`, `reinfuse`, `recover`, `move`, `end`   | qui possède l'auteur, ou le MJ                           |
+| `drain`                                          | qui possède `by` ou le porteur, ou le MJ                 |
+| accepter, changer ou refuser une pose en attente | qui possède la cible, ou le MJ                           |
+
+Sans MJ connecté : seulement sur ses propres personnages ; sinon l'écriture est refusée (`noGM`).
+
+### Les règles
+
+Deux règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, la pose à l'usage d'une action, et
+`infusion.upkeep`, la dépense au début du tour de l'auteur.
+
+- **Payer à la pose** : le système demande et retire l'investiture comme d'habitude ; les points infusés sont le montant
+  validé dans sa fenêtre. **Si le test échoue ou si la pose est refusée, le socle rend l'investiture.**
+- **Une action à test n'est jamais posée d'office**, même en auto : le socle ne juge pas le test. La pose est annoncée
+  `due` ; qui juge le test l'accepte (`ces.rules.run(request)`) ou la refuse (`ces.infusions.refuse(request)`).
+- **Sans test** : en auto, posée tout de suite. En manuel, sur ses propres personnages, de même ; sur le personnage d'un
+  autre, elle attend l'accord de son propriétaire ou du MJ, qui peut changer la cible (`request.data.into`) ou refuser.
+- **Une demande ne se règle qu'une fois** : elle laisse une trace sur l'auteur (`pending`), et porte son identifiant
+  (`request.data.request`). Le MJ actif efface la trace, puis agit ; sans trace, la demande est déjà réglée et rien n'est
+  fait. Les points posés ou rendus sont ceux de la trace, pas ceux de la carte. Une demande sans réponse ne se règle pas
+  seule.
+
+### Ce que les essais ont montré
+
+Essais joués par le banc, en MJ et en joueur, en Foundry 13 (système 3.1.2) et 14 (`tests/e2e/infusions.spec.ts`). Comme
+ceux du § 1, ils ne touchent pas au socle : ils disent ce que Foundry, le système et Item Piles font.
+
+#### Payer à la pose
+
+| Question                                         | Résultat, identique en Foundry 13 et 14                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Couper la dépense dans `cosmere-rpg.preUseItem`  | Non : les options reçues sont une copie ; `shouldConsume: false` écrit là ne change rien   |
+| Quand l'investiture part                         | Après le jet et la carte, sans attendre : à l'annonce `cosmere-rpg.useItem` elle est encore entière |
+| Connaître le montant choisi                      | `options.consumeResponse` de `cosmere-rpg.useItem` : la ressource et le montant validé dans la fenêtre de dépense |
+| Rendre après un test raté                        | Possible : attendre la mise à jour de la dépense (`updateActor`), puis rendre le montant   |
+| Annuler puis relancer avec `shouldConsume: false` | Marche : le jet et la carte se font, rien n'est dépensé. Mais la fenêtre de dépense ne se montre plus (donc plus de montant choisi), `preUseItem` part deux fois pour les autres modules, et qui attendait le résultat du premier appel reçoit `null` |
+
+Lu dans le système (3.1.2 et 3.2.0), sans essai : le système ne juge pas le test, rien ne dit s'il est réussi.
+
+#### Lire une infusion que l'on ne possède pas
+
+Un joueur sans aucun droit sur un adversaire lit les drapeaux d'un effet posé sur lui, par son UUID (`fromUuidSync` et
+`fromUuid`) : acteur du monde, jeton non lié de la scène active, jeton non lié d'une scène que personne n'a ouverte. Un
+changement fait par le MJ lui arrive, avec `updateActiveEffect`, dans les trois cas. L'UUID d'un effet de jeton non lié a
+la même forme dans les deux générations : `Scene.….Token.….Actor.….ActiveEffect.…`.
+
+#### Un objet qui change de main
+
+| Geste                                              | Résultat, identique en Foundry 13 et 14                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Glisser l'objet d'une fiche à une autre            | Une **copie** : l'original reste, inchangé. La copie a les mêmes effets, au même identifiant d'effet, avec leurs drapeaux et leur origine ; seul l'UUID change |
+| Échange par Item Piles (3.3.4, `transferItems`)    | L'original est supprimé ; la copie a les mêmes effets, identifiants et drapeaux         |
+| Item Piles, la cible a déjà un objet de même nom   | Rien ne s'empile (arme, butin) : la copie reste à part, avec ses effets. Non essayé avec une configuration d'Item Piles propre au système |
+
+Deux effets portent donc la même infusion après un simple glisser : d'où le nouvel identifiant donné à la copie.
+
+#### Un effet d'objet et l'équipement
+
+- Un effet transféré agit sur le porteur que l'objet soit équipé ou non : le système ne suspend rien.
+- Un effet rangé dans l'objet sans être transféré (`transfer: false`) n'agit jamais sur le porteur ; il reste lisible par
+  tous, et suit l'objet comme les autres.
+- Suspendre un effet transféré sans rien écrire est possible (`isSuppressed`, déjà employé au § 7).
