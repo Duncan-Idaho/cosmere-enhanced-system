@@ -198,8 +198,8 @@ le cache du poste (`catalogue-socle/gen.mjs`). Ne pas la modifier à la main.
 
 ## Connaissances nouvelles
 
-Ce qui servirait au-delà de ce module (Foundry, système, modules tiers) s'écrit dans une section « Pour le pilote » de
-l'état de l'issue en cours, ou d'une issue en `Backlog`.
+Ce qui servirait au-delà de ce module (Foundry, système, modules tiers) se fait savoir aussitôt par l'outil `remonter`
+du gouverneur (skill `remontee`) : un sujet par appel, compréhensible seul.
 
 ## Développement
 
@@ -223,7 +223,7 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
 ## Bancs
 
 - `tests/e2e/kit/` est une copie du kit de banc (version dans `VERSION`, guide dans `BANCS.md`), comme
-  `tests/e2e/bench-module/repos.mjs` : ne pas les modifier, un écart se signale dans « Pour le pilote ».
+  `tests/e2e/bench-module/repos.mjs` : ne pas les modifier, un écart se signale par l'outil `remonter`.
 - Le service de bancs du poste lance Foundry ; seul `FOUNDRY_BANCS_JETON` est requis, jamais dans le dépôt. Sans lui :
   « banc en jeu non disponible », sans repli. Le banc n'est pas dans la CI.
 - `bench-module/` (`ces-banc`, toujours actif) attend le repos de la page et, après chaque essai, rend au monde l'état
