@@ -8,9 +8,7 @@ import { seedWorld } from './seed';
 import { MODULE_ID, WORLD } from './world';
 
 export default async function globalSetup(): Promise<() => Promise<void>> {
-  // Avant la réservation : la place n'attend pas le réseau. Sans jeton, rien à télécharger : le kit dira
-  // « banc en jeu non disponible ».
-  const encounters = process.env.FOUNDRY_BANCS_JETON ? await encountersModule() : undefined;
+  const encounters = encountersModule();
   const generation = process.env.E2E_GENERATION ?? '13';
   return miseEnPlace({
     module: MODULE_ID,
@@ -28,6 +26,12 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     joueurs: [WORLD.player, WORLD.second],
     preparer: async (page) => {
       if (encounters) await checkVersion(page, ENCOUNTERS, encounters.version);
+      // Le kit ne dit que les modules actifs ici : la version du fork que les essais `@encounters` activeront.
+      const served = await page.evaluate(
+        (id) => game.modules.get(id)?.version as string | undefined,
+        ENCOUNTERS,
+      );
+      console.log(`[banc] ${ENCOUNTERS} : ${served ?? 'absent de l’instance'}`);
       await setModules([page], []);
       // Le monde d'une instance V14 s'ouvre en pause, et le joueur ne bouge alors pas son jeton.
       await page.evaluate(() => {

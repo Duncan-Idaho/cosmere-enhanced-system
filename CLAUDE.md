@@ -230,8 +230,8 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
   préparé par `seed.ts` : un essai ne restaure rien lui-même.
 - Un essai utilise `gm` et `player` (`fixtures.ts`), qui échouent sur une erreur de console venue du module. Pour « rien ne
   se passe » : `settled` (`foundry.ts`), jamais d'attente fixe.
-- L'étiquette `@encounters` joue un essai avec la dernière release du fork d'Advanced Encounters, téléchargée dans `.cache/`
-  et vérifiée (`E2E_ENCOUNTERS_MODULE=<dossier>` ou `upstream` pour une autre) ; sans étiquette, le module est seul.
+- L'étiquette `@encounters` joue un essai avec la dernière release du fork d'Advanced Encounters, que l'instance sert
+  (`E2E_ENCOUNTERS_MODULE=<dossier>` lie à sa place un fork construit) ; sans étiquette, le module est seul.
 - L'étiquette `@rule` active `rule-module/` (`ces-banc-regle`), qui enregistre un type d'action et un type d'événement de
   règle d'objet.
 - L'étiquette `@handbook` active le Stormlight Handbook que le service fournit (table des blessures de Shardblade) ; rien
