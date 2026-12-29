@@ -62,6 +62,12 @@ export function readStart(effect: EffectDocument): StateStart {
   return pick(NO_START, start);
 }
 
+/** La phase où « N rounds » ont commencé (drapeau `phase`, `phaseFlag` de start.ts). */
+export const readPhase = (effect: EffectDocument): number | null => {
+  const { phase } = flagsOf(effect);
+  return typeof phase === 'number' ? phase : null;
+};
+
 export function readOrigin(effect: EffectDocument): StateInstance['origin'] {
   const uuid = effect.origin;
   return uuid ? { uuid, name: resolve(uuid, effect)?.name ?? uuid } : null;

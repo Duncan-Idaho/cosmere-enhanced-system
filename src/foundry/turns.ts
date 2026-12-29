@@ -2,6 +2,7 @@
 // MJ actif les règle une à une dans sa file (turns/queue.ts) : règles du socle, travaux des autres modules, annonce.
 import type { Ref, TurnEvent, TurnsApi, TurnStep } from '../api/types';
 import { MODULE_ID } from '../constants';
+import { turnPhase } from '../states/expiry';
 import { type CombatSeen, createTracker, type Step, type Tracker } from '../turns/detect';
 import { createQueue } from '../turns/queue';
 import { config, hooks, logError } from './environment';
@@ -173,6 +174,21 @@ export function runningCombatant(combat: CombatDocument): string | null {
   if (current) return current;
   // Page rechargée pendant un tour : seul un suivi qui tient `combat.turn` le dit encore.
   return (tracker?.tracked() && combat.turn !== null && combat.combatant?.id) || null;
+}
+
+/** La phase du tour de ce combattant (states/expiry.ts). `speed` : celle du tour, quand elle est relevée. */
+export const phaseOf = (combatant: CombatantDocument, speed: string | null | undefined): number =>
+  turnPhase(
+    combatant.actor?.type === 'character',
+    speed === undefined ? combatant.turnSpeed : speed,
+  );
+
+/** La phase du tour en cours ; `null` entre deux tours. */
+export function currentPhase(combat: CombatDocument): number | null {
+  const combatant = combat.combatants.get(runningCombatant(combat) ?? '');
+  if (!combatant) return null;
+  const current = trackers.get(combat.id)?.current();
+  return phaseOf(combatant, current?.speed);
 }
 
 type Query =

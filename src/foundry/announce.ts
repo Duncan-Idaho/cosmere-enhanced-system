@@ -92,6 +92,7 @@ function withoutEnd(effect: EffectDocument): Record<string, unknown> {
     const own = { ...flags[MODULE_ID] };
     delete own.duration;
     delete own.start;
+    delete own.phase;
     return { ...data, flags: { ...flags, [MODULE_ID]: own } };
   }
   return { ...data, duration: { value: null, units: 'seconds', expiry: null } };

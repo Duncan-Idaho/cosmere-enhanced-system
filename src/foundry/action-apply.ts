@@ -21,7 +21,7 @@ import { catalogApi, partsOf, usedEffects } from './catalog';
 import { markReplaced } from './duplicates';
 import { actorOf, config, generation, logError, resolve } from './environment';
 import { changesOf, healthOf, readDuration, setHealth, statusesOf, summarize } from './read';
-import { anchor, currentStart } from './start';
+import { anchor, currentStart, phaseFlag } from './start';
 import type { ActorDocument, EffectDocument, ItemDocument } from './types';
 import { write } from './write';
 
@@ -88,11 +88,13 @@ type EffectData = Record<string, unknown> & {
 function timed(data: EffectData, duration: StateDuration, start: StateStart): EffectData {
   if (duration.value === null && !duration.expiry) return data;
   const posed = anchor(duration, start);
-  if (generation() >= 14) return { ...data, ...posed };
-  return {
-    ...data,
-    flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], ...posed } },
+  const native = generation() >= 14;
+  const own = {
+    ...data.flags?.[MODULE_ID],
+    ...phaseFlag(posed.duration, posed.start),
+    ...(native ? {} : posed),
   };
+  return { ...data, ...(native ? posed : {}), flags: { ...data.flags, [MODULE_ID]: own } };
 }
 
 /**

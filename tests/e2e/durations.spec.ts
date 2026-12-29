@@ -234,6 +234,68 @@ test('en rounds, sur une étape dite ; porté par un personnage hors de la renco
   expect(await states(player.page)).toEqual(['immobilized']);
 });
 
+/** « N rounds » : la même phase du round dit (règle du livre). Le personnage et l'adversaire sont lents au départ. */
+async function throughPhases(gm: Page, player: Page, between: boolean) {
+  const rounds = (value: number) => ({ value, units: 'rounds' });
+  const combat = await seat(gm, player);
+  const speed = async (name: string, wanted: 'fast' | 'slow') => {
+    await gm.evaluate(
+      async ({ name, wanted }) => {
+        const combatant = game.combat.combatants.find((other: any) => other.name === name);
+        if (combatant.turnSpeed !== wanted) await combatant.toggleTurnSpeed();
+      },
+      { name, wanted },
+    );
+    await combat.wait();
+  };
+  await combat.start();
+  await speed(HERO, 'slow');
+  await speed(FOE, 'slow');
+  if (between) await pose(gm, 'blind', rounds(1));
+  await combat.activate(player, HERO);
+  await pose(player, 'stunned', rounds(1));
+  await combat.activate(gm, FOE);
+  await pose(gm, 'slowed', rounds(1));
+  await pose(gm, 'immobilized', rounds(2));
+  // Redit dans une phase plus tardive : une autre fin, plus tard.
+  await pose(gm, 'stunned', rounds(1));
+  expect(await states(gm)).toEqual([
+    ...(between ? ['blind'] : []),
+    'immobilized',
+    'slowed',
+    'stunned',
+  ]);
+
+  await combat.nextRound();
+  expect(await states(gm)).toEqual(['immobilized', 'slowed', 'stunned']);
+  // Le personnage joue vite : ce tour vient avant la phase des PNJ lents, tout dure encore.
+  await speed(HERO, 'fast');
+  await combat.activate(player, HERO);
+  expect(await states(gm)).toEqual(['immobilized', 'slowed', 'stunned']);
+  await combat.activate(gm, FOE);
+  expect(await states(player)).toEqual(['immobilized']);
+
+  // Personne ne joue dans la phase attendue, ni après : l'état finit avec ce round.
+  await combat.nextRound();
+  await combat.activate(player, HERO);
+  expect(await states(gm)).toEqual(['immobilized']);
+  await combat.nextRound();
+  expect(await states(player)).toEqual([]);
+  await combat.end();
+}
+
+test('système seul : « N rounds » finissent à la même phase', async ({ gm, player }) => {
+  await throughPhases(gm.page, player.page, false);
+});
+
+test(
+  'Advanced Encounters : « N rounds » finissent à la même phase',
+  { tag: '@encounters' },
+  async ({ gm, player }) => {
+    await throughPhases(gm.page, player.page, true);
+  },
+);
+
 test('hors rencontre, une durée en minutes finit avec le temps du monde ; remis, l’état reste', async ({
   gm,
 }) => {
@@ -345,15 +407,16 @@ async function typedDurations(gm: Page, player: Page) {
   expect(over).toEqual({
     '1 joueur': ['slowed'],
     '1 allié': [],
-    'round 2': ['blind', 'disoriented', 'flying'],
+    'round 2': ['blind', 'flying'],
     '2 joueur': [],
-    '2 adversaire': ['immobilized'],
+    // « 1 round », saisi pendant le tour lent d'un PNJ : le début de cette phase.
+    '2 adversaire': ['disoriented', 'immobilized'],
     '2 allié': ['restrained', 'stunned'],
     'round 3': [],
     '3 joueur': [],
     '3 allié': ['focused'],
-    'round 4': ['hidden', 'prone'],
-    fin: ['determined'],
+    'round 4': ['prone'],
+    fin: ['determined', 'hidden'],
   });
 }
 

@@ -4,7 +4,7 @@ import { endBracedWithCombat } from '../braced-end';
 import { expireInCombat } from '../expiry';
 import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
 import { endStanceWithCombat } from '../stance-end';
-import { onDiscard, onStep, type StepContext } from '../turns';
+import { onDiscard, onStep, phaseOf, type StepContext } from '../turns';
 import { afflictedAtTurnEnd, registerAfflicted } from './afflicted';
 import { refillAtCombatStart, refillAtTurnStart, registerEmpowered } from './empowered';
 import { endSurprised, noteSurprised, registerSurprised } from './surprised';
@@ -13,9 +13,10 @@ import { endSurprised, noteSurprised, registerSurprised } from './surprised';
  * Les effets dont la durée nomme cette étape finissent : sur tous les personnages de la rencontre, car la fin d'un
  * état peut se compter sur le tour de qui l'a posé.
  */
-async function expireStep({ event, combat }: StepContext): Promise<void> {
-  const { step, combatant, round } = event;
-  await expireInCombat(step, { combat, combatant, round });
+async function expireStep({ event, combat, combatant }: StepContext): Promise<void> {
+  const { step, combatant: id, round, speed } = event;
+  const phase = combatant && phaseOf(combatant, speed);
+  await expireInCombat(step, { combat, combatant: id, round, phase });
 }
 
 export function registerTurnRules(): void {

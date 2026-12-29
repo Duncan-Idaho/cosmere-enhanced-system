@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExpiryEvent, StateDuration, StateStart } from '../src/api/types';
-import { endsByItself, expiresOn, overdue, reachedAt } from '../src/states/expiry';
+import { endsByItself, expiresOn, overdue, reachedAt, turnPhase } from '../src/states/expiry';
 
 const start = (given: Partial<StateStart> = {}): StateStart => ({
   combat: null,
@@ -119,6 +119,54 @@ describe('durée comptée', () => {
   });
 });
 
+describe('« N rounds » : la même phase du round dit (#24)', () => {
+  const [fastPC, fastNPC, slowPC, slowNPC] = [
+    turnPhase(true, 'fast'),
+    turnPhase(false, 'fast'),
+    turnPhase(true, 'slow'),
+    turnPhase(false, 'slow'),
+  ] as const;
+  const posed = (value: number, phase: number | null) => ({
+    duration: { value, units: 'rounds' as const, expiry: null },
+    start: start({ combat: 'c', combatant: 'a', round: 1 }),
+    reached: true,
+    phase,
+  });
+  const ends = (
+    effect: ReturnType<typeof posed>,
+    event: ExpiryEvent,
+    round: number,
+    phase: number | null = null,
+  ) => expiresOn(effect, event, { combat: 'c', combatant: 'b', round, phase });
+
+  it('range les phases ; une vitesse inconnue compte comme lente', () => {
+    expect([fastPC, fastNPC, slowPC, slowNPC]).toEqual([0, 1, 2, 3]);
+    expect(turnPhase(false, null)).toBe(slowNPC);
+  });
+
+  it('finit au premier tour de cette phase, pas avant', () => {
+    const effect = posed(1, slowPC);
+    expect(ends(effect, 'turnStart', 1, slowNPC)).toBe(false);
+    expect(ends(effect, 'roundEnd', 1)).toBe(false);
+    expect(ends(effect, 'roundStart', 2)).toBe(false);
+    expect(ends(effect, 'turnStart', 2, fastNPC)).toBe(false);
+    expect(ends(effect, 'turnEnd', 2)).toBe(false);
+    expect(ends(effect, 'turnStart', 2, slowPC)).toBe(true);
+    expect(ends(posed(2, slowPC), 'turnStart', 2, slowPC)).toBe(false);
+  });
+
+  it('phase vide : au premier tour d’une phase plus tardive, sinon avec le round', () => {
+    expect(ends(posed(1, fastNPC), 'turnStart', 2, slowNPC)).toBe(true);
+    expect(ends(posed(1, slowNPC), 'roundEnd', 2)).toBe(true);
+    expect(ends(posed(1, slowNPC), 'roundStart', 3)).toBe(true);
+  });
+
+  it('sans phase connue, au début du round ; dans sa rencontre seulement', () => {
+    expect(ends(posed(1, null), 'roundStart', 2)).toBe(true);
+    expect(expiresOn(posed(1, null), 'roundStart', { combat: 'x', round: 2 })).toBe(false);
+  });
+});
+
 describe('un effet qui finit par sa propre durée (#73)', () => {
   const posed = { combat: 'c', combatant: 'origine', round: 1 };
   const counted = {
@@ -147,7 +195,8 @@ describe('un effet qui finit par sa propre durée (#73)', () => {
     });
     expect(endsByItself(other({ units: 'turns' }), false, at(1))).toBe(true);
     expect(endsByItself(other({ units: 'minutes', expiry: null }), false, at(1))).toBe(false);
-    expect(endsByItself(other({ expiry: null }), false, at(1))).toBe(false);
+    expect(endsByItself(other({ expiry: null }), false, at(1))).toBe(true);
+    expect(endsByItself(other({ expiry: null }), false, { combat: 'x', round: 1 })).toBe(false);
   });
 
   it('en Foundry 13, attend le tour dit, au plus jusqu’au round suivant', () => {
