@@ -1,5 +1,5 @@
 // Le moment de la pose d'un effet : la rencontre, et le combattant dont les tours comptent pour sa fin.
-import type { ExpiryEvent, StateDuration, StateStart } from '../api/types';
+import type { StateDuration, StateStart } from '../api/types';
 import { countInRounds, nthTurn, type Seating } from '../states/turn-count';
 import { generation, hooks, logError } from './environment';
 import { readDuration, readStart } from './read';
@@ -30,14 +30,17 @@ export function combatFor(actor: ActorDocument): CombatDocument | undefined {
 }
 
 /**
- * La rencontre, le round, le tour en cours et le combattant du personnage. V14 : des deux tours d'un boss, celui que
- * l'événement `expiry` verra arriver le premier.
+ * La rencontre, le round, le tour en cours et le combattant du personnage : des deux tours d'un boss, celui que l'événement
+ * de la durée verra arriver le premier. V13 : seulement pour une durée comptée ; sans compte, c'est son premier combattant.
  */
-export function currentStart(actor: ActorDocument, expiry: ExpiryEvent | null = null): StateStart {
+export function currentStart(
+  actor: ActorDocument,
+  { value = null, expiry = null }: Partial<StateDuration> = {},
+): StateStart {
   const combat = combatFor(actor);
   const first = combat && seatsOf(combat, actor.uuid)[0]?.id;
   const next =
-    combat && generation() >= 14
+    combat && (generation() >= 14 || value !== null)
       ? nthTurn(seatingOf(combat, actor.uuid), expiry === 'turnStart' ? 1 : 0)?.combatant
       : undefined;
   return {
@@ -50,8 +53,8 @@ export function currentStart(actor: ActorDocument, expiry: ExpiryEvent | null = 
 }
 
 /**
- * V14 : une durée comptée en tours d'un combattant, rangée en rounds sur le bon tour (states/turn-count.ts). Rien ne change
- * hors rencontre, ni en V13.
+ * Une durée comptée en tours d'un combattant, rangée en rounds sur le bon tour (states/turn-count.ts). Des tours sans
+ * événement finissent avec eux. Rien ne change hors rencontre.
  */
 export function anchor<S extends StateStart>(
   duration: StateDuration,
@@ -59,11 +62,14 @@ export function anchor<S extends StateStart>(
 ): { duration: StateDuration; start: S } {
   const combat = (start.combat && game.combats!.get(start.combat)) as unknown as
     CombatDocument | undefined;
-  if (generation() < 14 || !combat?.started || start.round !== combat.round) {
+  if (!combat?.started || start.round !== combat.round) {
     return { duration, start };
   }
   const actor = start.combatant ? combat.combatants.get(start.combatant)?.actor?.uuid : undefined;
-  return countInRounds(duration, start, seatingOf(combat, actor));
+  const expiry = duration.units === 'turns' ? (duration.expiry ?? 'turnEnd') : duration.expiry;
+  const done = countInRounds({ ...duration, expiry }, start, seatingOf(combat, actor));
+  // Rien à ranger : la durée reste telle qu'elle est écrite.
+  return done.duration.units === duration.units ? { duration, start } : done;
 }
 
 type Partials = { duration?: Partial<StateDuration>; start?: Partial<StateStart> };
@@ -73,22 +79,16 @@ const lasts = ({ value, expiry }: StateDuration): boolean => value !== null || e
 /**
  * V14 : la durée et le départ d'un effet écrit sans le socle (fenêtre d'effet de Foundry, glisser, macro, autre module). Les
  * tours comptés sont ceux du combattant qui joue, comme Foundry le veut et le montre, mais le vrai : avec le système seul,
- * Foundry prend le premier de la liste. Entre deux tours, ceux du porteur. Des tours sans événement finissent avec eux.
+ * Foundry prend le premier de la liste. Entre deux tours, ceux du porteur.
  */
 function anchored(actor: ActorDocument, duration: StateDuration, given?: StateStart): Partials {
-  const own = currentStart(actor, duration.expiry);
+  const own = currentStart(actor, duration);
   const combat = game.combats!.get(own.combat ?? '') as unknown as CombatDocument | undefined;
   const combatant = (combat && runningCombatant(combat)) ?? own.combatant;
   const start = given
     ? { ...given, combatant: given.combatant ?? own.combatant }
     : { ...own, combatant };
-  const event = duration.units === 'turns' ? (duration.expiry ?? 'turnEnd') : duration.expiry;
-  const done = anchor({ ...duration, expiry: event }, start);
-  return {
-    // Rien à ranger (hors rencontre) : la durée reste telle qu'elle est écrite.
-    duration: done.duration.units === duration.units ? duration : done.duration,
-    start: done.start,
-  };
+  return anchor(duration, start);
 }
 
 function anchorCreated(effect: EffectDocument, data: Partials): void {

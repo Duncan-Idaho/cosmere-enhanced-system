@@ -5,8 +5,6 @@ import { ALLY, FOE, HERO, record, seat, stopRecording, taken } from './combat';
 import { expect, test } from './fixtures';
 import { MODULE_ID } from './world';
 
-const V14 = process.env.E2E_GENERATION === '14';
-
 /** Jusqu'à la fin du prochain tour de l'attaquant, et jusqu'au début de ce tour. */
 const UNTIL_END = {
   on: 'graze',
@@ -86,14 +84,7 @@ async function untilEnd(gm: Page, player: Page) {
   await record(gm);
   await combat.activate(player, HERO);
   await combat.activate(gm, ALLY);
-  const first = about(await taken(gm));
-  if (!V14) {
-    // Une durée comptée n'y finit pas seule (#24) : la fin générale vaut pour les deux.
-    expect(first).toEqual([GENERAL[0], GENERAL[0], GENERAL[1]]);
-    expect(await surprised(player)).toBe(0);
-    return;
-  }
-  expect(first).toEqual(GENERAL);
+  expect(about(await taken(gm))).toEqual(GENERAL);
   expect(await surprised(player)).toBe(1);
   await combat.nextRound();
   await combat.activate(gm, FOE);

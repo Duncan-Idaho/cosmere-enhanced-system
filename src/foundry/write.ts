@@ -64,8 +64,8 @@ function result(changes: StateChange[], status?: StatusId): StateResult {
 }
 
 /**
- * Vrai si l'instance dit déjà la même chose : même fin, comptée sur le même combattant. V14 : des rounds se comptent depuis
- * la pose, donc « la fin de mon prochain tour » redit au round suivant est une autre fin.
+ * Vrai si l'instance dit déjà la même chose : même fin, comptée sur le même combattant. Des rounds se comptent depuis la
+ * pose, donc « la fin de mon prochain tour » redit au round suivant est une autre fin.
  */
 const sameEnd = (instance: StateInstance, duration: StateDuration | null, start: StateStart) => {
   const { value, units, expiry } = instance.duration;
@@ -74,10 +74,7 @@ const sameEnd = (instance: StateInstance, duration: StateDuration | null, start:
     value === duration.value &&
     expiry === duration.expiry &&
     (value === null || units === duration.units) &&
-    (value === null ||
-      units !== 'rounds' ||
-      generation() < 14 ||
-      instance.start.round === start.round) &&
+    (value === null || units !== 'rounds' || instance.start.round === start.round) &&
     instance.start.combatant === start.combatant
   );
 };
@@ -165,7 +162,7 @@ async function apply(
   if (actor.system.immunities?.condition?.[status]) return refuse('immune');
 
   const given: StateStart = {
-    ...currentStart(actor, asked?.expiry ?? null),
+    ...currentStart(actor, asked),
     ...options.start,
   };
   const { duration, start } = whole ? anchor(whole, given) : { duration: null, start: given };
