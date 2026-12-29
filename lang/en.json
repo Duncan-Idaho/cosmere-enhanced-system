@@ -408,7 +408,8 @@
       "On": {
         "use": "on use",
         "hit": "on a hit",
-        "graze": "on a hit or graze"
+        "graze": "on a hit or graze",
+        "infuse": "with the infusion"
       },
       "TurnOfOrigin": "counted on the turns of who uses it",
       "AllowedWhile": "Allowed while: {statuses}",

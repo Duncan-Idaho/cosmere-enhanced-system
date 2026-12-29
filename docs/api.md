@@ -962,8 +962,7 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
 ## 11. Infusions
 
 **Statut : format et API validés par l'humain le 2026-12-30 (issue #87, ses mots y sont cités). Le moteur
-est en place (issue #88), sauf la dépense au tour (issue #89) et ce que l'infusion donne à sa cible (`on: 'infuse'`, en attente
-d'une décision de l'humain, issue #86).** Les types sont dans `src/api/types.ts`.
+est en place (issue #88), sauf la dépense au tour (issue #89).** Les types sont dans `src/api/types.ts`.
 
 Vocabulaire : une **infusion** est l'effet durable créé par une surge ; l'**investiture infusée**, les points qu'elle
 contient ; l'**auteur**, le Radiant qui l'a faite ; le **porteur**, le personnage ou l'objet sur lequel vit l'effet.
@@ -1111,6 +1110,13 @@ Choisies sans l'humain, faciles à changer :
   alors l'identifiant, sans annonce.
 - **L'auteur supprimé** : ce qu'il a infusé ailleurs reste, avec `orphan` ; seul le MJ peut encore y toucher, sauf `drain`.
 - **`move`** : une infusion sur soi, sans points, ne devient pas une infusion à points, ni l'inverse (`invalid`).
+- **Ce que l'infusion fait** (`on: 'infuse'`) est réuni dans son unique effet, sur la cible : états et changements, sans durée.
+  Retirer cet effet finit donc l'infusion. Une cible immunisée à l'un de ses états refuse la pose (`immune`).
+  - **Dans un objet**, l'effet n'est pas transféré : ce qu'il change n'agit pas sur qui porte l'objet. Un état donné au porteur
+    (la botte collée au sol) devra être un effet à part ; il attend les zones, hors de ce jalon.
+  - **Un lieu** : l'effet vit sur l'auteur, qui ne doit pas le subir ; il ne fait donc rien.
+  - Un effet relié à une infusion n'en portera pas toujours les points (décision de l'humain du 2026-12-29, #86 : l'auteur
+    d'une zone la porte, ceux qu'elle touche ont chacun leur effet).
 - `last` reste `null` à la pose : c'est #89 qui dira si le tour en cours compte.
 
 ### Ce que les essais ont montré

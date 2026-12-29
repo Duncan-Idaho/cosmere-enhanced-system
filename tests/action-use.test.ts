@@ -35,6 +35,14 @@ describe('ce qui suit la règle et ce qui est seulement proposé', () => {
     expect(part(rule, 'item', true).offered).toEqual({ applies: [], removes: [] });
   });
 
+  it('laisse à la pose de l’infusion l’effet qui en est le corps', () => {
+    const rule: ActionRule = { applies: [{ ...slowed, on: 'infuse' }, braced] };
+    expect(part(rule, 'item')).toEqual({
+      follow: { applies: [1], removes: [] },
+      offered: { applies: [], removes: [] },
+    });
+  });
+
   it('propose ce que le socle ne peut pas faire seul, sans rien faire deux fois', () => {
     const rule: ActionRule = {
       applies: [

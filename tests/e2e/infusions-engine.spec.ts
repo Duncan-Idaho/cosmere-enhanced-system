@@ -42,6 +42,22 @@ const TESTED = {
   flags,
 };
 
+/** Elle ralentit la cible, tant que l'infusion dure. */
+const SLOWING = {
+  ...PLAIN,
+  name: 'Alourdir (essai)',
+  system: { ...PLAIN.system, id: 'essai-alourdir' },
+  effects: [
+    {
+      _id: 'essaialourdir000',
+      name: 'Alourdi',
+      transfer: false,
+      statuses: ['slowed'],
+      flags: { [MODULE_ID]: { apply: { target: 'targets', on: 'infuse' } } },
+    },
+  ],
+};
+
 /** Le personnage du joueur a 5 d'investiture et les deux actions ; la règle est réglée. */
 async function prepare(gm: Page, mode: 'manual' | 'auto', ...pages: Page[]) {
   await gm.evaluate(
@@ -56,7 +72,7 @@ async function prepare(gm: Page, mode: 'manual' | 'auto', ...pages: Page[]) {
       });
       await actor.createEmbeddedDocuments('Item', items);
     },
-    { ...names, mode, invested: INVESTED, items: [PLAIN, TESTED] },
+    { ...names, mode, invested: INVESTED, items: [PLAIN, TESTED, SLOWING] },
   );
   await settled(gm, ...pages);
   for (const page of [gm, ...pages]) await listen(page);
@@ -285,6 +301,54 @@ test('en manuel, la pose sur le personnage d’un autre attend l’accord du MJ,
   expect(await rules(player.page)).toEqual(['due infusion.place', 'done infusion.place']);
 });
 
+test('ce que l’infusion fait est dans son unique effet : le retirer la finit, un lieu ne fait rien à l’auteur', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page, 'auto', player.page);
+  const slowed = (page: Page) =>
+    page.evaluate(
+      ({ id, adversary, character }) =>
+        [adversary, character].map(
+          (name) =>
+            game.modules.get(id).api.states.has(game.actors.getName(name), 'slowed') as boolean,
+        ),
+      names,
+    );
+  await target(player.page, WORLD.adversary);
+  await use(player.page, gm.page, SLOWING.name, 2);
+  for (const page of [gm.page, player.page]) {
+    await expect.poll(() => slowed(page)).toEqual([true, false]);
+    expect(await made(page)).toMatchObject([{ points: 2, name: `${SLOWING.name} [2]` }]);
+  }
+  // Une seule règle s'en charge : l'usage ne pose pas l'effet à part.
+  expect(await rules(gm.page)).toEqual(['done infusion.place']);
+
+  expect((await call(player.page, 'move', '@first', { location: 'le sol' })).ok).toBe(true);
+  await expect.poll(() => slowed(gm.page)).toEqual([false, false]);
+  expect((await call(player.page, 'move', '@first', `@${WORLD.adversary}`)).ok).toBe(true);
+  await expect.poll(() => slowed(gm.page)).toEqual([true, false]);
+
+  await gm.page.evaluate(
+    ({ id, adversary }) =>
+      game.modules.get(id).api.states.remove(game.actors.getName(adversary), 'slowed'),
+    names,
+  );
+  await expect.poll(() => made(player.page)).toEqual([]);
+  await expect.poll(async () => (await changes(player.page)).at(-1)).toBe('ended -2');
+
+  // Immunisée, la cible refuse la pose : l'investiture revient.
+  await gm.page.evaluate(
+    (name) => game.actors.getName(name).update({ 'system.immunities.condition.slowed': true }),
+    WORLD.adversary,
+  );
+  const before = await invested(gm.page);
+  await use(player.page, gm.page, SLOWING.name, 2);
+  await expect.poll(async () => (await changes(player.page)).at(-1)).toBe('refused -2');
+  await expect.poll(() => invested(gm.page)).toBe(before);
+  expect(await made(gm.page)).toEqual([]);
+});
+
 test('un test n’est jamais posé d’office ; raté, l’investiture est rendue une seule fois', async ({
   gm,
   player,
@@ -465,16 +529,20 @@ test('un auteur au jeton non lié infuse et reprend ; disparu, il laisse son inf
     const into = game.actors.getName(character);
     const posed = await infusions.infuse(author, { surge: 'grv', points: 2, into });
     const infusion = posed.change.after;
+    // La dépense du système se guette par cette annonce, aussi pour un jeton non lié.
+    let heard = false;
+    Hooks.once('updateActor', (updated: any) => (heard = updated.uuid === author.uuid));
     await infusions.reinfuse(infusion.id, 1);
     const seen = [
       infusions.by(author).map(({ points }: any) => points),
       infusions.by(base).length,
       author.system.resources.inv.value,
+      heard,
     ];
     await token.delete();
     return { seen, id: infusion.id as string };
   }, names);
-  expect(result.seen).toEqual([[3], 0, 3]);
+  expect(result.seen).toEqual([[3], 0, 3, true]);
   const orphan = () =>
     player.page.evaluate(
       ({ module, id }) => {

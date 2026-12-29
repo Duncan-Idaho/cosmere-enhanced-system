@@ -12,6 +12,7 @@ import type {
   Reason,
   Ref,
   RuleRequest,
+  StatusId,
 } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import {
@@ -27,6 +28,8 @@ import { actorOf, config, generation, logError, resolve, translate } from '../en
 import { holder } from '../read';
 import { senderOf } from '../sender';
 import type { ActorDocument, EffectDocument, ItemDocument } from '../types';
+import { idFor } from '../action-apply';
+import { infusionBody } from './body';
 import { announced } from './operation';
 import {
   actorAt,
@@ -173,7 +176,11 @@ async function createOn(host: Host, effect: object, operation: object): Promise<
     return [...(made?.effects ?? [])][0]?.uuid ?? null;
   }
   const parent = host.item ?? host.actor;
-  const created = await parent.createEmbeddedDocuments('ActiveEffect', [effect], operation);
+  // Le système veut un `_id` sur un effet à un seul état.
+  const created = await parent.createEmbeddedDocuments('ActiveEffect', [effect], {
+    ...operation,
+    keepId: '_id' in effect,
+  });
   return (created as EffectDocument[])[0]?.uuid ?? null;
 }
 
@@ -183,15 +190,37 @@ const located = ({ target, location, create }: Host): Partial<InfusionData> => (
   ...(create ? { madeCarrier: true as const } : {}),
 });
 
-/** Le nom et l'image de l'effet : ceux de l'action. */
-function contentFor(origin: string | undefined, points: number | null): Content {
-  const item = origin ? (resolve(origin) as unknown as ItemDocument | null) : null;
+/**
+ * Le nom et l'image de l'effet, ceux de l'action, et ce que l'infusion fait à sa cible. L'effet d'un lieu vit sur l'auteur,
+ * qui ne doit pas le subir : il ne fait rien.
+ */
+async function contentFor(
+  origin: string | null | undefined,
+  points: number | null,
+  { target, actor }: Host,
+): Promise<Content> {
+  const found = origin ? (resolve(origin) as unknown as ItemDocument | null) : null;
+  const item = found?.documentName === 'Item' ? found : null;
+  const { statuses, changes, description, flags } =
+    (target === 'location' ? null : await infusionBody(item)) ?? {};
   return {
     name: infusionName(item?.name ?? translate('CES.Infusions.Name'), points),
     img: item?.img ?? 'icons/svg/aura.svg',
     ...(origin ? { origin } : {}),
+    ...(statuses?.length ? { statuses } : {}),
+    ...(statuses?.length === 1 && target !== 'item'
+      ? { _id: idFor(actor, statuses[0] as StatusId) ?? foundry.utils.randomID() }
+      : {}),
+    ...(changes?.length ? (generation() < 14 ? { changes } : { system: { changes } }) : {}),
+    ...(description ? { description } : {}),
+    ...(flags ? { flags: { [MODULE_ID]: flags } } : {}),
   };
 }
+
+/** Un état auquel la cible est immunisée : rien n'est posé. Dans un objet, l'effet n'agit sur personne. */
+const immune = ({ target, actor }: Host, { statuses }: Content): boolean =>
+  target !== 'item' &&
+  ((statuses ?? []) as string[]).some((id) => actor.system.immunities?.condition?.[id]);
 
 export async function infuse(
   author: ActorDocument,
@@ -214,9 +243,11 @@ export async function infuse(
   });
   if (!data) return refuse('invalid');
   const mark = { change: 'infused', id: data.id, before: null, delta: points ?? 0 } as const;
+  const content = await contentFor(origin, points, host);
+  if (immune(host, content)) return refuse('immune');
   let effect: string | null = null;
   const change = await announced(reason, mark, async (operation) => {
-    effect = await createOn(host, effectData(contentFor(origin, points), data), operation);
+    effect = await createOn(host, effectData(content, data), operation);
   });
   if (!change || !effect) return refuse('invalid');
   await register(author, data.id, effect);
@@ -310,8 +341,17 @@ async function move(
   const data = dataOf(infusion);
   delete data.location;
   delete data.madeCarrier;
-  const content = effect.toObject() as Content;
-  delete content._id;
+  // Un lieu n'a pas ce que l'infusion fait à une cible : il se relit sur l'action en venant d'un lieu, ou en y allant.
+  const placed = infusion.target === 'location' || host.target === 'location';
+  const content = placed
+    ? { ...(await contentFor(effect.origin, infusion.points, host)), name: effect.name }
+    : (effect.toObject() as Content);
+  if (!placed) delete content._id;
+  const [status, ...others] = (content.statuses ?? []) as StatusId[];
+  if (status && !others.length && host.target !== 'item') {
+    content._id = idFor(host.actor, status) ?? foundry.utils.randomID();
+  }
+  if (immune(host, content)) return refuse('immune');
   const next = effectData(content, { ...data, ...located(host) });
   let uuid: string | null = null;
   const mark = { change: 'moved', id, before: infusion, delta: 0 } as const;

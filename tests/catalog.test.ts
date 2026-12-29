@@ -165,12 +165,14 @@ describe('liste intégrée', () => {
     ]);
   });
 
-  it('accepte « à la touche ou à l’effleurement », et rien d’autre que les trois moments', () => {
+  it('accepte « à la touche ou à l’effleurement », « avec l’infusion », et rien d’autre que les moments connus', () => {
     const on = (value: string) => ({
       applies: [{ status: 'prone', target: 'targets', on: value }],
     });
-    expect(() => checkRule(on('graze'), 'essai')).not.toThrow();
-    expect(() => checkRule(on('miss'), 'essai')).toThrow('on must be use, hit or graze');
+    for (const known of ['graze', 'infuse']) {
+      expect(() => checkRule(on(known), 'essai')).not.toThrow();
+    }
+    expect(() => checkRule(on('miss'), 'essai')).toThrow('on must be use, hit, graze or infuse');
   });
 
   it('dit l’état posé à la touche ou à l’effleurement (#66)', () => {

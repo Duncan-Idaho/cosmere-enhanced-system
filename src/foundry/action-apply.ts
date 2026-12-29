@@ -133,7 +133,7 @@ export function effectCopy(
 }
 
 /** L'identifiant de la condition, tant qu'il est libre : le système l'exige d'un effet à un seul état. */
-function idFor(recipient: ActorDocument, status: StatusId): string | undefined {
+export function idFor(recipient: ActorDocument, status: StatusId): string | undefined {
   const condition = [...config().statusEffects].find(({ id }) => id === status)?._id;
   return condition && !recipient.effects.get(condition) ? condition : undefined;
 }

@@ -408,7 +408,8 @@
       "On": {
         "use": "à l'usage",
         "hit": "à la touche",
-        "graze": "à la touche ou à l'effleurement"
+        "graze": "à la touche ou à l'effleurement",
+        "infuse": "avec l'infusion"
       },
       "TurnOfOrigin": "compté sur les tours de qui l'utilise",
       "AllowedWhile": "Permise malgré : {statuses}",
