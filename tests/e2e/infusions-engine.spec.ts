@@ -160,7 +160,10 @@ const run = (page: Page, request: object) =>
 
 const target = (page: Page, ...wanted: string[]) =>
   page.evaluate((wanted) => {
-    const tokens = canvas.tokens.placeables.filter((token: any) => wanted.includes(token.name));
+    // Dans l'ordre voulu : la première cible porte les points.
+    const tokens = wanted.map((name) =>
+      canvas.tokens.placeables.find((token: any) => token.name === name),
+    );
     for (const token of canvas.tokens.placeables) token.setTarget(false, { releaseOthers: false });
     for (const token of tokens) token.setTarget(true, { releaseOthers: false });
   }, wanted);
