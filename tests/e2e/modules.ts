@@ -7,6 +7,7 @@ export const BENCH = 'ces-banc';
 export const ENCOUNTERS = 'cosmere-advanced-encounters';
 const LIB_WRAPPER = 'lib-wrapper';
 export const HANDBOOK = 'cosmere-rpg-stormlight-handbook';
+export const PILES = 'item-piles';
 
 /** Actifs dans tout le banc. */
 export const ALWAYS = [BENCH];
@@ -16,6 +17,7 @@ export const GROUPS = {
   '@encounters': ['socketlib', LIB_WRAPPER, ENCOUNTERS],
   '@rule': ['ces-banc-regle'],
   '@handbook': [HANDBOOK],
+  '@piles': ['socketlib', LIB_WRAPPER, PILES],
 } as const satisfies Record<string, readonly string[]>;
 
 const active = (page: Page) =>

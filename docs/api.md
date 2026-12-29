@@ -958,3 +958,48 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
     § 6).
 14. Trois champs de plus dans la description d'une action (2026-12-26, issue #50, § 7) : condition de la cible, action
     permise malgré un état, retour à la vie.
+
+## 11. Infusions : ce que les essais ont montré
+
+**Statut : essais seulement (issue #87). Le format des données et l'API des infusions ne sont pas encore validés par
+l'humain : ils sont proposés dans l'issue, et viendront ici une fois validés.**
+
+Essais joués par le banc, en MJ et en joueur, en Foundry 13 (système 3.1.2) et 14 (`tests/e2e/infusions.spec.ts`). Comme
+ceux du § 1, ils ne touchent pas au socle : ils disent ce que Foundry, le système et Item Piles font.
+
+### Payer à la pose
+
+| Question                                         | Résultat, identique en Foundry 13 et 14                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Couper la dépense dans `cosmere-rpg.preUseItem`  | Non : les options reçues sont une copie ; `shouldConsume: false` écrit là ne change rien   |
+| Quand l'investiture part                         | Après le jet et la carte, sans attendre : à l'annonce `cosmere-rpg.useItem` elle est encore entière |
+| Connaître le montant choisi                      | `options.consumeResponse` de `cosmere-rpg.useItem` : la ressource et le montant validé dans la fenêtre de dépense |
+| Rendre après un test raté                        | Possible : attendre la mise à jour de la dépense (`updateActor`), puis rendre le montant   |
+| Annuler puis relancer avec `shouldConsume: false` | Marche : le jet et la carte se font, rien n'est dépensé. Mais la fenêtre de dépense ne se montre plus (donc plus de montant choisi), `preUseItem` part deux fois pour les autres modules, et qui attendait le résultat du premier appel reçoit `null` |
+
+Lu dans le système (3.1.2 et 3.2.0), sans essai : le système ne juge pas le test, rien ne dit s'il est réussi.
+
+### Lire une infusion que l'on ne possède pas
+
+Un joueur sans aucun droit sur un adversaire lit les drapeaux d'un effet posé sur lui, par son UUID (`fromUuidSync` et
+`fromUuid`) : acteur du monde, jeton non lié de la scène active, jeton non lié d'une scène que personne n'a ouverte. Un
+changement fait par le MJ lui arrive, avec `updateActiveEffect`, dans les trois cas. L'UUID d'un effet de jeton non lié a
+la même forme dans les deux générations : `Scene.….Token.….Actor.….ActiveEffect.…`.
+
+### Un objet qui change de main
+
+| Geste                                              | Résultat, identique en Foundry 13 et 14                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Glisser l'objet d'une fiche à une autre            | Une **copie** : l'original reste, inchangé. La copie a les mêmes effets, au même identifiant d'effet, avec leurs drapeaux et leur origine ; seul l'UUID change |
+| Échange par Item Piles (3.3.4, `transferItems`)    | L'original est supprimé ; la copie a les mêmes effets, identifiants et drapeaux         |
+| Item Piles, la cible a déjà un objet de même nom   | Rien ne s'empile (arme, butin) : la copie reste à part, avec ses effets. Non essayé avec une configuration d'Item Piles propre au système |
+
+Deux effets peuvent donc porter la même infusion après un simple glisser : le drapeau d'un effet ne suffit pas à dire où
+elle vit.
+
+### Un effet d'objet et l'équipement
+
+- Un effet transféré agit sur le porteur que l'objet soit équipé ou non : le système ne suspend rien.
+- Un effet rangé dans l'objet sans être transféré (`transfer: false`) n'agit jamais sur le porteur ; il reste lisible par
+  tous, et suit l'objet comme les autres.
+- Suspendre un effet transféré sans rien écrire est possible (`isSuppressed`, déjà employé au § 7).
