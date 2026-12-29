@@ -28,9 +28,19 @@ export interface ExpiryContext {
 
 const over = (): Reason => ({ rule: 'duration', label: translate('CES.Duration.Over') });
 
-/** V14 : Foundry a calculé ce qui reste d'une durée comptée. V13 : seule une durée sans compte finit d'elle-même. */
+/**
+ * Hors du compte du socle (`reachedAt`). V14 : Foundry a calculé ce qui reste. V13 : rien ne compte le temps du monde ; des
+ * rounds se lisent sur leur rencontre, finis avec elle.
+ */
 function reached(effect: EffectDocument): boolean {
-  if (generation() < 14) return readDuration(effect).value === null;
+  if (generation() < 14) {
+    const { value, units } = readDuration(effect);
+    if (value === null) return true;
+    const { combat, round } = readStart(effect);
+    if (units !== 'rounds' || !combat || round === null) return false;
+    const now = game.combats!.get(combat)?.round;
+    return now === undefined || now - round >= value;
+  }
   const { remaining, expired } = effect.duration ?? {};
   if (expired) return false;
   return remaining === undefined || remaining <= 0 || !Number.isFinite(remaining);
@@ -90,8 +100,8 @@ export async function finish(
 }
 
 /**
- * Les effets de ces personnages que l'événement finit. `others` (V14) : d'autres effets suivis par Foundry, portés par un
- * objet ou par un personnage hors de la rencontre.
+ * Les effets de ces personnages que l'événement finit. `others` : d'autres effets, portés par un personnage hors de la
+ * rencontre ou, en V14, par un objet.
  */
 function due(
   actors: Iterable<ActorDocument>,
@@ -120,10 +130,11 @@ function due(
       reached: reached(effect),
       statusless: effect.statuses.size === 0,
     };
-    if (generation() < 14) return expiresOn(expirable, event, moment);
     const { duration, start } = expirable;
     expirable.reached = reachedAt(duration, start, moment, expirable.reached);
-    return expiresOn(expirable, event, moment) || overdue(expirable, event, moment);
+    if (expiresOn(expirable, event, moment)) return true;
+    // V13 : une durée sans compte garde ses seules fins d'avant ; la fin manquée ne vaut que pour une durée comptée.
+    return (generation() >= 14 || duration.value !== null) && overdue(expirable, event, moment);
   });
 }
 
@@ -137,7 +148,34 @@ export const expire = (
   context: ExpiryContext = {},
 ): Promise<StateChange[]> => finish(due(actors, event, context), context.reason);
 
-/** Une étape d'une rencontre, chez le MJ actif : ses combattants, et en V14 tout effet que Foundry suit pour elle. */
+interface World {
+  actors: Iterable<ActorDocument>;
+  scenes: Iterable<{
+    tokens: Iterable<{
+      actorLink: boolean;
+      delta: { _source: { effects?: unknown[] } } | null;
+      actor: ActorDocument | null;
+    }>;
+  }>;
+}
+
+/**
+ * V13 n'a pas de registre des effets : ceux dont la durée se compte dans cette rencontre, sur tout personnage du monde ou
+ * d'un jeton. L'acteur d'un jeton non lié n'est lu que si ses propres données portent un effet : le lire le construit.
+ */
+function countedIn(combat: string | null): EffectDocument[] {
+  const { actors, scenes } = game as unknown as World;
+  const unlinked = [...scenes].flatMap(({ tokens }) =>
+    [...tokens]
+      .filter(({ actorLink, delta }) => !actorLink && delta?._source.effects?.length)
+      .flatMap(({ actor }) => (actor ? [actor] : [])),
+  );
+  return [...actors, ...unlinked]
+    .flatMap(({ effects }) => [...effects])
+    .filter((effect) => readDuration(effect).value !== null && readStart(effect).combat === combat);
+}
+
+/** Une étape d'une rencontre, chez le MJ actif : ses combattants, et tout effet dont la durée se compte sur elle. */
 export function expireInCombat(
   event: ExpiryEvent,
   context: ExpiryContext & { combat: NonNullable<ExpiryContext['combat']> },
@@ -147,6 +185,7 @@ export function expireInCombat(
     actor ? [actor as ActorDocument] : [],
   );
   const uuids = new Set(actors.map(({ uuid }) => uuid));
+  if (generation() < 14) return finish(due(actors, event, context, countedIn(combat.id)));
   const tracked = config().ActiveEffect.documentClass.registry ?? [];
   const others = [...tracked].filter((effect) => {
     const actor = affectedActor(effect);

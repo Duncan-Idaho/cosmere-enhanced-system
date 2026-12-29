@@ -69,9 +69,9 @@ export function expiresOn(effect: Expirable, event: ExpiryEvent, moment: ExpiryM
 }
 
 /**
- * V14 : la durée comptée est-elle atteinte à cet événement ? Compté sur le round de l'événement : Foundry compte sur celui
- * de la rencontre, qui a déjà changé quand un round suivant finit le tour en cours. `native` : ce que Foundry en dit, pour
- * les durées qui ne se comptent pas ainsi (temps du monde).
+ * La durée comptée est-elle atteinte à cet événement ? Compté sur le round de l'événement : Foundry compte sur celui
+ * de la rencontre, qui a déjà changé quand un round suivant finit le tour en cours. `native` : la réponse pour
+ * les durées qui ne se comptent pas ainsi (temps du monde), donnée en V14 par Foundry.
  */
 export function reachedAt(
   { value, units, expiry }: StateDuration,
@@ -92,7 +92,7 @@ export function reachedAt(
 const IN_COMBAT: readonly (ExpiryEvent | null)[] = [...TURN, 'roundStart', 'roundEnd'];
 
 /**
- * V14 : le moment de finir est passé sans que l'événement attendu arrive. La rencontre est finie : ses tours et ses rounds
+ * Le moment de finir est passé sans que l'événement attendu arrive. La rencontre est finie : ses tours et ses rounds
  * ne viendront plus. Ou le round finit, et le combattant dont le tour comptait n'a pas joué (vaincu, retiré, oublié).
  */
 export function overdue(
@@ -114,18 +114,20 @@ export function overdue(
 
 /**
  * L'effet finira-t-il de lui-même, par la durée qu'il porte ? Une règle générale (`surprised.turnEnd`) le laisse alors.
- * `counts` : la génération fait finir une durée comptée et une fin manquée (V14). Sinon (V13, #24), seulement une durée
- * sans compte, tant que le tour ou le round attendu peut encore venir : au plus tard au round qui suit la pose.
+ * `native` : Foundry compte aussi le temps du monde, et une fin manquée vaut pour toute durée (V14). En V13, une durée
+ * comptée doit nommer une étape de rencontre ; une durée sans compte est laissée tant que le tour ou le round attendu peut
+ * encore venir, au plus tard au round qui suit la pose.
  */
 export function endsByItself(
   { duration, start }: Pick<Expirable, 'duration' | 'start'>,
-  counts: boolean,
+  native: boolean,
   { combat = null, round = null }: ExpiryMoment,
 ): boolean {
-  const { value, expiry } = duration;
+  const { value, units, expiry } = duration;
   if (value === null && expiry === null) return false;
-  if (counts) return true;
-  if (value !== null) return false;
+  if (native) return true;
+  if (value !== null)
+    return (units === 'rounds' || units === 'turns') && IN_COMBAT.includes(expiry);
   if (!IN_COMBAT.includes(expiry) || start.combat === null || start.combat !== combat) return true;
   return round !== null && start.round !== null && round - start.round < 2;
 }

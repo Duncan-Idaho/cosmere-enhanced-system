@@ -52,10 +52,10 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
 - **Conditions:** the system's 22 conditions plus Braced, each with its effects on rolls, speed, actions and costs, its
   value (Afflicted, Enhanced, Diminished, Depleted), its source and its end. What a condition does is written in the
   changes of its effect, where you can read and edit it.
-- **Durations (Foundry 14):** a condition that has a duration is removed by itself at the right moment, whatever the order of
+- **Durations:** a condition that has a duration is removed by itself at the right moment, whatever the order of
   play, fast and slow turns included, with or without Advanced Encounters. One carried by an item is never deleted, only
-  suspended. Applying a condition by hand never asks for a duration: enter one in Foundry's own effect window if you want it to
-  run out. On Foundry 13, counted durations do not run out by themselves.
+  suspended. Applying a condition by hand never asks for a duration: on Foundry 14, enter one in Foundry's own effect window
+  if you want it to run out. On Foundry 13, durations in minutes or hours do not run out by themselves.
 - **Situations:** start and end of turns, rests, health at 0, injuries, stances, end of scene.
 - **Actions:** a compendium with *Stand Up*, *Regain Consciousness* and *Treat (Medicine)*, added along with the system's
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without

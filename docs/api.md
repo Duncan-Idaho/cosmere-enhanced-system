@@ -203,7 +203,7 @@ Précisions de l'implémentation (#5) :
 
 - Un état à valeur posé sans elle (à la main, par la palette) se lit avec une valeur vide : `{ formula: '', damageType: '' }`,
   `{ attribute: '', amount: 0 }` ou `{ power: '' }`.
-- Poser un état déjà là, avec la même fin, n'écrit rien : `ok`, avec `before` égal à `after`, sans annonce. En V14, une durée
+- Poser un état déjà là, avec la même fin, n'écrit rien : `ok`, avec `before` égal à `after`, sans annonce. Une durée
   comptée en rounds posée à un autre round est une autre fin : les deux effets coexistent, et le plus long reste.
 - Le même état présent deux fois ne compte qu'une fois dans `rolls`, `grants` et `costs` ; les niveaux s'additionnent. Les
   actions perdues ne se cumulent pas d'un état à l'autre : la plus grande perte compte.
@@ -287,7 +287,7 @@ if (!(await ces.states.manage(actor, status, { overlay }))) {
   Diminished et Depleted) ou inconnu du socle, réglage `sheet` coupé, ou utilisateur qui n'est pas propriétaire du personnage.
 - Pour poser sans rien demander : `states.apply`.
 
-#### Choisir la fin (Foundry 14)
+#### Choisir la fin
 
 Ajouté par l'issue #44. `duration` dit l'attente, `start.combatant` de qui les tours comptent (le porteur, par défaut) :
 
@@ -304,7 +304,9 @@ Ajouté par l'issue #44. `duration` dit l'attente, `start.combatant` de qui les 
 - **Ce qui est rangé** : Foundry compte les tours de tout le monde dans l'ordre de la liste, ce qui est faux ici. À la pose
   pendant une rencontre, le socle range donc l'attente en rounds, sur un combattant précis : `{ value: 1, units: 'rounds',
   expiry: 'turnEnd' }`. C'est ce que rend `states.get`, et ce que Foundry montre. Un effet créé sans l'API est traité de même.
-- **Foundry 13** : une durée comptée n'y finit pas seule (#24) ; seule une durée sans compte (`value: null`) le fait.
+- **Foundry 13** (#24) : une durée comptée en tours, ou en rounds avec une étape de rencontre pour `expiry`, finit au même
+  moment qu'en Foundry 14. N'y finissent pas seules : une durée du monde (minutes, heures), une durée en rounds sans `expiry`
+  (elle finit avec la rencontre), et l'effet d'un objet, jamais touché.
 
 À la fin de sa durée, l'état est **retiré** et annoncé par `stateChange`, avec la raison `duration` :
 
@@ -389,9 +391,10 @@ Faire expirer un état posé avec une durée par l'API ou par le catalogue est l
 **Surprised avec sa propre durée** (#73, décision de l'humain du 2026-12-27) : la durée écrite dans le talent l'emporte.
 `surprised.turnEnd` laisse un effet qui porte une durée (liste intégrée, catalogue, objet, API, fenêtre d'effet en V14) ; il
 finit à sa durée, en manuel comme en auto. Un autre Surprised, sans durée, finit à la fin du tour du porteur, et l'état reste
-affiché tant qu'il en reste un : les textes `due` et `done` le disent. En **V13**, seule une durée sans compte (« jusqu'au début
-de son prochain tour ») est laissée, et seulement jusqu'au round qui suit la pose si elle attend un tour ou un round qui n'est
-pas venu ; une durée comptée n'y finit pas seule (#24) et garde donc la fin générale, pour que l'état ne reste pas toujours.
+affiché tant qu'il en reste un : les textes `due` et `done` le disent. En **V13**, une durée sans compte (« jusqu'au début
+de son prochain tour ») n'est laissée que jusqu'au round qui suit la pose, si elle attend un tour ou un round qui n'est pas
+venu ; une durée comptée qui n'y finit pas seule (minutes, rounds sans `expiry`) garde la fin générale, pour que l'état ne
+reste pas toujours.
 
 ### Fin de scène
 
@@ -634,7 +637,7 @@ Précisions de l'implémentation (#6) :
 - Faire finir les états sur un événement est une seule fonction interne, pour tous les événements (tour, round,
   rencontre, repos, déplacement ou attaque). En V13 l'effet est supprimé ; en V14 un état
   l'est aussi, et un effet sans état reste marqué (§ 3). L'effet d'un objet n'est jamais supprimé.
-  En V13, seule une durée sans compte (`value: null`) finit ainsi ; une durée comptée est un travail à part.
+  En V13, une durée du monde (minutes, heures) ne finit pas seule.
 
 Repos, santé à 0, blessures et retour à la vie (#7) :
 

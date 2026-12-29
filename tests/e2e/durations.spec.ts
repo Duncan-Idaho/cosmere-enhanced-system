@@ -1,5 +1,6 @@
-// Foundry 14 : une durée finit seule au bon moment, avec le système seul et avec Advanced Encounters, boss à deux tours
-// compris ; l'état est retiré et sa fin annoncée. En Foundry 13, rien n'est demandé ni compté.
+// Une durée finit seule au bon moment, avec le système seul et avec Advanced Encounters, boss à deux tours compris ; l'état
+// est retiré et sa fin annoncée. Le même scénario dans les deux générations, sauf ce que seule la 14 sait faire : la
+// fenêtre de durée de Foundry, le temps du monde et l'effet d'un objet.
 import type { Page } from '@playwright/test';
 import { ALLY, FOE, HERO, record, seat, stopRecording, taken } from './combat';
 import { expect, test } from './fixtures';
@@ -81,7 +82,6 @@ async function throughTurns(gm: Page, player: Page) {
 }
 
 test('système seul : chaque durée finit au tour dit', async ({ gm, player }) => {
-  test.skip(!V14, 'durées comptées : Foundry 14');
   await throughTurns(gm.page, player.page);
 });
 
@@ -89,7 +89,6 @@ test(
   'Advanced Encounters : chaque durée finit au tour dit',
   { tag: '@encounters' },
   async ({ gm, player }) => {
-    test.skip(!V14, 'durées comptées : Foundry 14');
     await throughTurns(gm.page, player.page);
   },
 );
@@ -98,7 +97,6 @@ test(
   'Advanced Encounters : boss à deux tours, pose entre deux tours, effet d’un objet, effet créé sans l’API',
   { tag: '@encounters' },
   async ({ gm, player }) => {
-    test.skip(!V14, 'durées comptées : Foundry 14');
     await gm.page.evaluate(
       (name) => game.actors.getName(name).update({ 'system.role': 'boss' }),
       FOE,
@@ -111,57 +109,69 @@ test(
     await pose(gm.page, 'slowed', { expiry: 'turnEnd' });
     await combat.activate(player.page, HERO);
     expect(await states(gm.page)).toEqual(['slowed']);
-    // Porté par un objet : marqué, jamais supprimé.
-    await gm.page.evaluate(async (name) => {
-      const actor = game.actors.getName(name);
-      const [item] = await actor.createEmbeddedDocuments('Item', [
-        { name: 'Entrave d’essai', type: 'loot' },
-      ]);
-      // Avec un identifiant : le système refuse sinon un effet à un seul état.
-      const effect = {
-        _id: foundry.utils.randomID(),
-        name: 'Entravé',
-        transfer: true,
-        statuses: ['restrained'],
-        duration: { value: 0, units: 'rounds', expiry: 'turnEnd' },
-        start: {
-          time: game.time.worldTime,
-          combat: game.combat.id,
-          combatant: game.combat.combatant.id,
-          round: game.combat.round,
-          turn: game.combat.turn,
-        },
-      };
-      await item.createEmbeddedDocuments('ActiveEffect', [effect], { keepId: true });
-    }, HERO);
+    // Porté par un objet : jamais supprimé ; marqué en Foundry 14, laissé tel quel en 13.
+    await gm.page.evaluate(
+      async ([name, id]) => {
+        const actor = game.actors.getName(name);
+        const [item] = await actor.createEmbeddedDocuments('Item', [
+          { name: 'Entrave d’essai', type: 'loot' },
+        ]);
+        // Avec un identifiant : le système refuse sinon un effet à un seul état.
+        const end = {
+          duration: { value: 0, units: 'rounds', expiry: 'turnEnd' },
+          start: {
+            time: game.time.worldTime,
+            combat: game.combat.id,
+            combatant: game.combat.combatant.id,
+            round: game.combat.round,
+            turn: game.combat.turn,
+          },
+        };
+        const effect = {
+          _id: foundry.utils.randomID(),
+          name: 'Entravé',
+          transfer: true,
+          statuses: ['restrained'],
+          ...(game.release.generation < 14 ? { flags: { [id]: end } } : end),
+        };
+        await item.createEmbeddedDocuments('ActiveEffect', [effect], { keepId: true });
+      },
+      [HERO, MODULE_ID] as const,
+    );
     expect(await states(gm.page)).toEqual(['restrained', 'slowed']);
     await record(gm.page);
     await combat.endTurn(player.page);
     expect(ended(await taken(gm.page)).sort()).toEqual([
-      `state restrained suspended duration ${HERO}`,
+      ...(V14 ? [`state restrained suspended duration ${HERO}`] : []),
       `state slowed removed duration ${HERO}`,
     ]);
     expect(
       await gm.page.evaluate((name) => {
         const item = game.actors.getName(name).items.getName('Entrave d’essai');
-        return item.effects.map((effect: any) => effect.duration.expired as boolean);
+        return item.effects.map((effect: any) => (effect.duration.expired ?? false) as boolean);
       }, HERO),
-    ).toEqual([true]);
+    ).toEqual([V14]);
+    await gm.page.evaluate(
+      (name) => game.actors.getName(name).items.getName('Entrave d’essai').delete(),
+      HERO,
+    );
 
     // Pendant le tour rapide du boss : son prochain tour est le lent, dans le même round.
     await combat.activate(gm.page, FOE, 0);
     await pose(gm.page, 'stunned', turns(1, 'turnEnd'), FOE);
     await pose(gm.page, 'immobilized', turns(2, 'turnEnd'), FOE);
     // Créé sans l'API : Foundry compterait les tours de tout le monde.
-    await gm.page.evaluate(async (name) => {
-      await game.actors.getName(name).createEmbeddedDocuments('ActiveEffect', [
-        {
-          name: 'Aveuglé',
-          statuses: ['blind', 'disoriented'],
-          duration: { value: 1, units: 'turns', expiry: 'turnStart' },
-        },
-      ]);
-    }, HERO);
+    if (V14) {
+      await gm.page.evaluate(async (name) => {
+        await game.actors.getName(name).createEmbeddedDocuments('ActiveEffect', [
+          {
+            name: 'Aveuglé',
+            statuses: ['blind', 'disoriented'],
+            duration: { value: 1, units: 'turns', expiry: 'turnStart' },
+          },
+        ]);
+      }, HERO);
+    }
     await combat.activate(gm.page, FOE, 1);
     expect(await states(gm.page)).toEqual(['immobilized', 'stunned']);
     await combat.activate(gm.page, ALLY);
@@ -174,6 +184,55 @@ test(
     await combat.end();
   },
 );
+
+test('en rounds, sur une étape dite ; porté par un personnage hors de la rencontre ; remis, l’état reste', async ({
+  gm,
+  player,
+}) => {
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  // L'allié quitte la rencontre : ses états se comptent encore sur elle.
+  await gm.page.evaluate(
+    (name) => game.combat.combatants.find((other: any) => other.name === name).delete(),
+    ALLY,
+  );
+  await combat.activate(gm.page, FOE);
+  await pose(gm.page, 'slowed', turns(1, 'turnStart'), FOE, ALLY);
+  await pose(gm.page, 'immobilized', { value: 1, units: 'rounds', expiry: 'roundStart' });
+  await pose(gm.page, 'stunned', { value: 1, units: 'rounds', expiry: 'roundEnd' });
+  await pose(gm.page, 'blind', { value: 1, units: 'rounds', expiry: 'turnEnd' }, FOE);
+  // Des tours sans événement : ils finissent avec eux.
+  await pose(gm.page, 'disoriented', { value: 1, units: 'turns' }, FOE);
+  const undo = gm.page.evaluate(
+    (id) =>
+      new Promise<any>((resolve) => {
+        const hook = Hooks.on(`${id}.stateChange`, (change: any) => {
+          if (change.status !== 'immobilized') return;
+          Hooks.off(`${id}.stateChange`, hook);
+          resolve(change.undo);
+        });
+      }),
+    MODULE_ID,
+  );
+  await combat.activate(player.page, HERO);
+  expect(await states(gm.page)).toEqual(['blind', 'disoriented', 'immobilized', 'stunned']);
+  await combat.nextRound();
+  expect(await states(gm.page)).toEqual(['blind', 'disoriented', 'stunned']);
+  await gm.page.evaluate(([id, undo]) => game.modules.get(id).api.states.restore(undo), [
+    MODULE_ID,
+    await undo,
+  ] as const);
+  expect(await states(gm.page, ALLY)).toEqual(['slowed']);
+  await combat.activate(gm.page, FOE);
+  expect(await states(gm.page, ALLY)).toEqual([]);
+  await combat.activate(player.page, HERO);
+  expect(await states(gm.page)).toEqual(['immobilized', 'stunned']);
+  await combat.nextRound();
+  expect(await states(gm.page)).toEqual(['immobilized']);
+  await combat.nextRound();
+  await combat.end();
+  expect(await states(player.page)).toEqual(['immobilized']);
+});
 
 test('hors rencontre, une durée en minutes finit avec le temps du monde ; remis, l’état reste', async ({
   gm,

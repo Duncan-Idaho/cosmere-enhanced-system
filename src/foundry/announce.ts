@@ -78,7 +78,7 @@ function undoOf(
   // L'effet est toujours là quand il portait d'autres états : seul celui-ci est à remettre.
   if (current) return token({ _id: effect.id, statuses: [status] });
   // Remis après la fin de sa durée, l'état finirait de nouveau aussitôt : il reste, jusqu'à ce qu'on le retire.
-  return token(over && generation() >= 14 ? withoutEnd(effect) : effect.toObject());
+  return token(over ? withoutEnd(effect) : effect.toObject());
 }
 
 /** Ses données sans durée, ni la phrase du socle qui la disait. */
@@ -86,6 +86,13 @@ function withoutEnd(effect: EffectDocument): Record<string, unknown> {
   const data = effect.toObject();
   if (data.description === durationNote(readDuration(effect), readStart(effect))) {
     data.description = '';
+  }
+  if (generation() < 14) {
+    const flags = data.flags as Record<string, Record<string, unknown>>;
+    const own = { ...flags[MODULE_ID] };
+    delete own.duration;
+    delete own.start;
+    return { ...data, flags: { ...flags, [MODULE_ID]: own } };
   }
   return { ...data, duration: { value: null, units: 'seconds', expiry: null } };
 }

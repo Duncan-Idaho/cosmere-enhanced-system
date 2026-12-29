@@ -76,9 +76,8 @@ function startFor(
   user: ActorDocument,
   { turnOf, duration }: EffectTemplate,
 ): StateStart {
-  const expiry = duration?.expiry ?? null;
-  const own = currentStart(recipient, expiry);
-  return turnOf === 'origin' ? { ...own, combatant: currentStart(user, expiry).combatant } : own;
+  const own = currentStart(recipient, duration);
+  return turnOf === 'origin' ? { ...own, combatant: currentStart(user, duration).combatant } : own;
 }
 
 type EffectData = Record<string, unknown> & {
@@ -88,10 +87,11 @@ type EffectData = Record<string, unknown> & {
 /** La durée d'un effet copié, à sa place dans chaque génération. */
 function timed(data: EffectData, duration: StateDuration, start: StateStart): EffectData {
   if (duration.value === null && !duration.expiry) return data;
-  if (generation() >= 14) return { ...data, ...anchor(duration, start) };
+  const posed = anchor(duration, start);
+  if (generation() >= 14) return { ...data, ...posed };
   return {
     ...data,
-    flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], duration, start } },
+    flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], ...posed } },
   };
 }
 

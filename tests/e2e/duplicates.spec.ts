@@ -7,7 +7,6 @@ import { settled } from './foundry';
 import { HANDBOOK } from './modules';
 import { MODULE_ID } from './world';
 
-const V14 = process.env.E2E_GENERATION === '14';
 const ACTION = 'eb20d6c71d32cc9eb44fbb7abe198d687af01d9fb7d490c72bf9f55d1806786f';
 
 /** Donne l'action au personnage, avec 5 d'Investiture ; rend son UUID. */
@@ -171,16 +170,6 @@ for (const who of ['joueur', 'MJ'] as const) {
         await combat.activate(player.page, HERO);
         await expectAll(again);
         await combat.activate(gm.page, FOE);
-        if (!V14) {
-          // Foundry 13 ne compte pas les tours : l'état se retire à la main.
-          await expectAll(again);
-          await page.evaluate(
-            ({ id, name }) =>
-              game.modules.get(id).api.states.remove(game.actors.getName(name), 'enhanced'),
-            { id: MODULE_ID, name: HERO },
-          );
-          await settled(...both);
-        }
         await expectAll({ bonus: [0, 0], states: 0, inv: 3 });
 
         // Après la fin, un nouvel usage donne de nouveau un seul bonus.

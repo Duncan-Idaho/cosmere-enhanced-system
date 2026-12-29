@@ -1,7 +1,7 @@
 // La fin d'un état, en clair, pour la description de son effet.
 import type { StateDuration, StateStart } from '../api/types';
 import { MODULE_ID } from '../constants';
-import { generation, translate } from './environment';
+import { translate } from './environment';
 
 const nameOf = ({ combat, combatant }: StateStart): string | null =>
   (combat && combatant && game.combats!.get(combat)?.combatants.get(combatant)?.name) || null;
@@ -10,8 +10,8 @@ export function describeDuration(duration: StateDuration, start: StateStart): st
   const { value, units, expiry } = duration;
   const name = expiry?.startsWith('turn') ? nameOf(start) : null;
   const whose = name ? ` (${foundry.utils.escapeHTML(name)})` : '';
-  // V14 : compté en rounds sur un tour, le moment se dit (« à la fin du tour (Kal), round 3 »), pas l'attente.
-  if (generation() >= 14 && name && value !== null && units === 'rounds' && start.round !== null) {
+  // Compté en rounds sur un tour, le moment se dit (« à la fin du tour (Kal), round 3 »), pas l'attente.
+  if (name && value !== null && units === 'rounds' && start.round !== null) {
     const round = translate('CES.Duration.InRound', { round: String(start.round + value) });
     const text = `${translate(`CES.Expiry.${label(expiry!)}`)}${whose}, ${round}`;
     return translate('CES.Duration.Ends', { text });

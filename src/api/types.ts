@@ -85,7 +85,7 @@ export type ExpiryEvent =
 export interface StateDuration {
   /**
    * Nombre d'unités ; `null` : jusqu'à l'événement `expiry`, sans compter. En `turns` avec `turnStart` ou `turnEnd` : les
-   * tours de `start.combatant`, 1 pour son prochain tour, 0 pour celui en cours. V14 : rangé en `rounds` à la pose.
+   * tours de `start.combatant`, 1 pour son prochain tour, 0 pour celui en cours ; rangé en `rounds` à la pose.
    */
   value: number | null;
   units: 'rounds' | 'turns' | 'seconds' | 'minutes' | 'hours' | 'days' | 'months' | 'years';

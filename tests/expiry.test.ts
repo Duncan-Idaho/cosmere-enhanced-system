@@ -58,7 +58,7 @@ describe('fin d’une rencontre', () => {
   });
 });
 
-describe('durée comptée (V14)', () => {
+describe('durée comptée', () => {
   const rounds = (value: number | null, expiry: ExpiryEvent | null = 'turnEnd'): StateDuration => ({
     value,
     units: 'rounds',
@@ -139,8 +139,15 @@ describe('un effet qui finit par sa propre durée (#73)', () => {
     expect(endsByItself(uncounted, true, at(5))).toBe(true);
   });
 
-  it('en Foundry 13, ne se fie pas à une durée comptée', () => {
-    expect(endsByItself(counted, false, at(1))).toBe(false);
+  it('en Foundry 13, suit une durée comptée jusqu’à une étape de rencontre, et elle seule', () => {
+    expect(endsByItself(counted, false, at(1))).toBe(true);
+    const other = (given: Partial<StateDuration>) => ({
+      ...counted,
+      duration: { ...counted.duration, ...given },
+    });
+    expect(endsByItself(other({ units: 'turns' }), false, at(1))).toBe(true);
+    expect(endsByItself(other({ units: 'minutes', expiry: null }), false, at(1))).toBe(false);
+    expect(endsByItself(other({ expiry: null }), false, at(1))).toBe(false);
   });
 
   it('en Foundry 13, attend le tour dit, au plus jusqu’au round suivant', () => {
