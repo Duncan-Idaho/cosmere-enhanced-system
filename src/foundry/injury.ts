@@ -14,7 +14,7 @@ interface Injury extends ItemDocument {
   effects: Iterable<EffectDocument>;
   system: ItemDocument['system'] & { duration: { remaining: number | null } };
   update(data: object): Promise<unknown>;
-  createEmbeddedDocuments(type: string, data: object[], operation: object): Promise<unknown>;
+  createEmbeddedDocuments(type: string, data: object[], operation: object): Promise<unknown[]>;
 }
 
 interface InjuryMessage {

@@ -22,7 +22,7 @@ const on = <K extends keyof Announcements>(name: K, handler: Announcements[K]) =
 });
 
 export const examples = {
-  // § 11. `infusions` rejoindra l'API avec le moteur (#88).
+  // § 11.
   async infusions(
     infusions: InfusionsApi,
     author: Ref,

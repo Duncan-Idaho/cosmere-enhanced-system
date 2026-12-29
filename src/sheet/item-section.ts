@@ -108,6 +108,7 @@ function effectForm(item: WritableItem): HTMLElement | null {
   if (!effects.length) return null;
   const block = element('div', 'ces-effects');
   block.append(element('h4', '', text('Effects')));
+  const infuses = !!actionFlag(item).infuses;
   for (const effect of effects) {
     const row = element('div', 'ces-row');
     row.dataset.effect = effect.id;
@@ -123,7 +124,11 @@ function effectForm(item: WritableItem): HTMLElement | null {
     );
     const on = select(
       'on',
-      (['use', 'hit', 'graze'] as const).map((id): [string, string] => [id, text(`On.${id}`)]),
+      // « Avec l'infusion » ne dit quelque chose que d'une action qui en pose une.
+      (infuses || apply?.on === 'infuse'
+        ? (['use', 'hit', 'graze', 'infuse'] as const)
+        : (['use', 'hit', 'graze'] as const)
+      ).map((id): [string, string] => [id, text(`On.${id}`)]),
       apply?.on,
     );
     on.disabled = !target.value;

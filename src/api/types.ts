@@ -591,6 +591,8 @@ export type RuleId =
   | 'life.return'
   /** Ce qu'une action dit faire à son usage : effets posés, conditions retirées (Se relever, Brace, catalogue). */
   | 'action.use'
+  /** La pose de l'infusion que dit une action, à son usage. */
+  | 'infusion.place'
   /** Fins de Braced : déplacement, attaque, fin de la rencontre. */
   | 'braced.end'
   /** Fin de la posture avec la rencontre. */
@@ -764,7 +766,7 @@ export interface SceneApi {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Infusions : format et API validés par l'humain (issue #87), pas encore en place (issues #88 et #89)
+// Infusions : format et API validés par l'humain (issue #87). La dépense au tour viendra avec l'issue #89
 // ---------------------------------------------------------------------------------------------------------------------
 
 /**
@@ -883,7 +885,10 @@ export interface InfusionChange {
   change: 'infused' | 'points' | 'moved' | 'ended' | 'refused';
   before: Infusion | null;
   after: Infusion | null;
-  /** Les points ajoutés (positif) ou retirés (négatif). */
+  /**
+   * Les points ajoutés (positif) ou retirés (négatif). `refused` : ceux de la pose refusée, rendus à l'auteur (négatif) ;
+   * `before` et `after` sont alors `null`, et `reason.item` est l'action.
+   */
   delta: number;
   reason: Reason;
   /** L'utilisateur qui a fait l'écriture. */
@@ -904,6 +909,7 @@ export interface InfusionsApi {
   get(id: string): Infusion | null;
   /** Les poses de cet auteur qui attendent un accord, par identifiant de demande. */
   pending(author: Ref): Record<string, PendingInfusion>;
+  /** Pose une infusion. Rien n'est retiré à l'auteur : le système a déjà pris l'investiture à l'usage de l'action. */
   infuse(author: Ref, options: InfuseOptions): Promise<InfusionResult>;
   /** L'auteur remet des points, payés de son investiture. */
   reinfuse(id: string, points: number, options?: { reason?: Reason }): Promise<InfusionResult>;
@@ -927,7 +933,7 @@ export interface InfusionsApi {
 }
 
 /**
- * Les deux règles des infusions, chacune en manuel ou en auto ; elles rejoindront `RuleId` avec le moteur.
+ * Les deux règles des infusions, chacune en manuel ou en auto ; `infusion.upkeep` rejoindra `RuleId` avec l'issue #89.
  * `infusion.place` : la pose à l'usage. Une action à test n'est jamais posée d'office, même en auto : elle est
  * annoncée `due`, et qui juge le test la pose (`rules.run`) ou la refuse (`infusions.refuse`, l'investiture est
  * rendue). En manuel, la pose sur le personnage d'un autre attend de même l'accord de son propriétaire ou du MJ.
@@ -958,6 +964,7 @@ export interface CosmereEnhancedSystemApi {
   readonly catalog: CatalogApi;
   readonly positions: PositionsApi;
   readonly scene: SceneApi;
+  readonly infusions: InfusionsApi;
   /** La donnée calculée d'un personnage : la même que `actor.flags['cosmere-enhanced-system']`. */
   data(actor: Ref): ActorData;
   /** Peut-il utiliser cette action ? */
@@ -983,7 +990,7 @@ export interface Announcements {
   'cosmere-enhanced-system.rule': (event: RuleEvent) => void;
   /** Chez le MJ actif, une fois l'étape entièrement réglée (règles du socle et travaux inscrits). */
   'cosmere-enhanced-system.turn': (event: TurnEvent) => void;
-  /** Chez tous les clients (pas encore en place : #88). */
+  /** Chez tous les clients. */
   'cosmere-enhanced-system.infusionChange': (change: InfusionChange) => void;
   /** Chez le MJ qui met fin à la scène, même quand aucun état n'est levé. */
   'cosmere-enhanced-system.sceneEnd': (event: SceneEndEvent) => void;

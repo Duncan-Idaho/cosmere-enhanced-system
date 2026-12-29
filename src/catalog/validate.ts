@@ -1,6 +1,7 @@
 // Une entrée du catalogue est-elle bien écrite ? Une erreur dit où, pour l'auteur du module qui l'inscrit.
 import type { ActionRule, EffectTemplate } from '../api/types';
 import { contributionChanges, readContributions } from '../states/contributions';
+import { INFUSION_TARGETS, isAmount as isInfusionAmount, isUpkeep } from '../infusions/data';
 import { isStatusId } from '../states/definitions';
 import { validDuration, wholeDuration } from '../states/expiry';
 
@@ -20,7 +21,9 @@ function checkEffect(effect: unknown, fail: (what: string) => never): void {
   const { target, on, turnOf, status, name, value, duration, changes } =
     effect as unknown as EffectTemplate;
   if (!['self', 'targets'].includes(target)) fail('target must be self or targets');
-  if (!['use', 'hit', 'graze'].includes(on)) fail('on must be use, hit or graze');
+  if (!['use', 'hit', 'graze', 'infuse'].includes(on)) {
+    fail('on must be use, hit, graze or infuse');
+  }
   if (turnOf !== undefined && !['self', 'origin'].includes(turnOf)) {
     fail('turnOf must be self or origin');
   }
@@ -55,13 +58,29 @@ const isOffer = (entry: unknown) =>
   entry.rule === 'life.return' &&
   (entry.talent === undefined || (typeof entry.talent === 'string' && entry.talent !== ''));
 
+function checkInfusion(rule: unknown, fail: (what: string) => never): void {
+  if (!isObject(rule)) return fail('infuses must be an object');
+  const { surge, into, upkeep, more } = rule;
+  if (typeof surge !== 'string' || !surge) fail('infuses.surge must be a surge');
+  const known = (target: unknown) => (INFUSION_TARGETS as readonly unknown[]).includes(target);
+  if (!isList(into, known) || !(into as unknown[]).length) {
+    fail('infuses.into must list self, character, item or location');
+  }
+  if (upkeep !== undefined && !isUpkeep(upkeep)) {
+    fail('infuses.upkeep must be { every?, units?: rounds | minutes, free?: always | held | ask }');
+  }
+  if (more !== undefined && !isInfusionAmount(more)) {
+    fail('infuses.more must be a number >= 1 or { ranks }');
+  }
+}
+
 /** Lève une erreur si la règle est mal écrite. */
 export function checkRule(rule: unknown, path: string): asserts rule is ActionRule {
   const fail = (what: string): never => {
     throw new Error(`${path}: ${what}`);
   };
   if (!isObject(rule)) return fail('must be an object');
-  const { texts, requires, allowedWhile, offers, removes, applies, movement, cost } = rule;
+  const { texts, requires, allowedWhile, offers, removes, applies, movement, infuses, cost } = rule;
   if (texts !== undefined && !isList(texts, isPrint)) {
     fail('texts must be SHA-256 fingerprints (12 characters or more, lower case)');
   }
@@ -113,6 +132,7 @@ export function checkRule(rule: unknown, path: string): asserts rule is ActionRu
     }
     if (ask !== undefined && typeof ask !== 'boolean') fail('movement.ask must be a boolean');
   }
+  if (infuses !== undefined) checkInfusion(infuses, fail);
   if (cost !== undefined) {
     if (!isObject(cost) || !['act', 'rea', 'fre', 'spe'].includes(cost.type as string)) {
       return fail('cost.type must be act, rea, fre or spe');

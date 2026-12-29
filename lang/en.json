@@ -89,6 +89,12 @@
           "Hint": "Using an action applies and removes what it says (Stand up, Brace…)."
         }
       },
+      "infusion": {
+        "place": {
+          "Name": "Placing infusions",
+          "Hint": "Using an action places the infusion it describes. Manual: on someone else's character, it waits for their agreement or the GM's. An action with a test always waits for the test to be judged."
+        }
+      },
       "braced": {
         "end": {
           "Name": "End of Braced",
@@ -293,6 +299,35 @@
       "Ended": "End of the scene",
       "Done": "End of the scene: {count} condition(s) lifted."
     },
+    "Infusions": {
+      "Name": "Infusion",
+      "Title": "Infusions",
+      "Points": "Infused Investiture: {points}",
+      "Own": "Draws on the character's own Investiture",
+      "Linked": "Linked to another infusion",
+      "Recover": "Reclaim",
+      "Reinfuse": "Reinfuse",
+      "RecoverTitle": "Reclaim: {name}",
+      "ReinfuseTitle": "Reinfuse: {name}",
+      "Amount": "Points",
+      "All": "All",
+      "Cancel": "Cancel",
+      "Refused": "Infusion refused: Investiture given back",
+      "WithOrigin": "Ended with the original infusion",
+      "Due": "{name}: an infusion waits for agreement (target: {target})",
+      "Done": "{name} infused {target}",
+      "Failed": "{name}: the infusion could not be placed, the Investiture is given back.",
+      "NothingPaid": "{item}: no Investiture was spent, no infusion is placed.",
+      "NoGM": "No GM is connected: an infusion can only target your own characters.",
+      "Refusal": {
+        "noGM": "No GM is connected.",
+        "noRight": "You do not have the rights on this character.",
+        "notEnough": "Not enough Investiture.",
+        "absent": "This infusion no longer exists.",
+        "settled": "This request is already settled.",
+        "other": "The infusion could not be changed."
+      }
+    },
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",
       "Hint": "An Unconscious character can then only use what their condition allows. Off, those actions are greyed out on the sheet but can still be used."
@@ -373,7 +408,8 @@
       "On": {
         "use": "on use",
         "hit": "on a hit",
-        "graze": "on a hit or graze"
+        "graze": "on a hit or graze",
+        "infuse": "with the infusion"
       },
       "TurnOfOrigin": "counted on the turns of who uses it",
       "AllowedWhile": "Allowed while: {statuses}",
@@ -443,7 +479,14 @@
         "none": "no movement"
       },
       "AlsoStatus": "The condition also applies its own changes: {statuses}.",
-      "Unreadable": "Unreadable change, ignored"
+      "Unreadable": "Unreadable change, ignored",
+      "Infuses": "Infuses: {targets}",
+      "InfusionTarget": {
+        "self": "self",
+        "character": "a character",
+        "item": "an item",
+        "location": "a location"
+      }
     }
   }
 }

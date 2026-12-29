@@ -1,0 +1,223 @@
+// Suivre les infusions chez tous les clients : annoncer ce qui leur arrive, quelle que soit la voie. Un seul client, le MJ
+// actif (sans lui, qui a fait le geste), tient la suite : la liste de l'auteur, l'identifiant d'une copie, les cibles en
+// plus qui finissent avec l'infusion d'origine.
+import type { Infusion, Reason } from '../../api/types';
+import { MODULE_ID } from '../../constants';
+import { hooks, isAuthor, logError, translate } from '../environment';
+import type { ActorDocument, EffectDocument, ItemDocument, TokenDocument } from '../types';
+import { announce, announced, markOf } from './operation';
+import {
+  actorAt,
+  carriedBy,
+  childrenOf,
+  effectOf,
+  findInfusion,
+  hostActor,
+  infusionsBy,
+  infusionsIn,
+  readInfusion,
+} from './read';
+import { exclusive, finish, orphan, register, unregister } from './write';
+
+/**
+ * Un échange (Item Piles) supprime l'objet, puis crée sa copie : le temps d'attendre celle-ci avant de dire que
+ * l'infusion est finie.
+ */
+const EXCHANGE = 1500;
+const leaving = new Map<string, ReturnType<typeof setTimeout>>();
+
+const keeps = (user: string): boolean => {
+  const gm = game.users!.activeGM;
+  return gm ? gm.isSelf : isAuthor(user);
+};
+
+const background = (task: () => Promise<unknown>) =>
+  void exclusive(task).catch((error: unknown) => logError('infusions', error));
+
+function onCreated(effect: EffectDocument, options: object, user: string): void {
+  const infusion = readInfusion(effect);
+  if (!infusion) return;
+  const { infusion: mark, reason, id } = markOf(options);
+  if (mark) {
+    if (!mark.change) return;
+    const { change, before, delta } = mark;
+    announce({ change, before, after: infusion, delta, reason: reason!, user }, id);
+    return;
+  }
+  const waiting = leaving.get(infusion.id);
+  clearTimeout(waiting);
+  leaving.delete(infusion.id);
+  const original = findInfusion(infusion.id);
+  const copied = !!original && original.effect !== infusion.effect;
+  if (keeps(user)) background(() => adopt(effect, infusion, copied));
+  // Une copie s'annonce quand elle reçoit son identifiant ; un échange ne change rien à l'infusion.
+  if (waiting === undefined && !copied) {
+    const delta = infusion.points ?? 0;
+    const manual: Reason = { rule: 'manual' };
+    announce({ change: 'infused', before: null, after: infusion, delta, reason: manual, user });
+  }
+}
+
+/** Une infusion arrivée sans nous : elle entre dans la liste de l'auteur, une copie sous un nouvel identifiant. */
+async function adopt(effect: EffectDocument, infusion: Infusion, copied: boolean): Promise<void> {
+  const host = hostActor(effect);
+  // La copie d'un personnage qui s'est infusé lui-même, ou qui a infusé un lieu : l'auteur est la copie.
+  const own = infusion.target === 'self' || infusion.target === 'location';
+  const author = own ? host : actorAt(infusion.author);
+  if (!host?.isOwner) return;
+  const id = copied ? foundry.utils.randomID() : infusion.id;
+  if (copied || (author && author.uuid !== infusion.author)) {
+    const flag = `flags.${MODULE_ID}.infusion`;
+    const mark = { change: 'infused', id, before: null, delta: infusion.points ?? 0 } as const;
+    await announced({ rule: 'manual' }, mark, (operation) =>
+      effect.update(
+        { [`${flag}.id`]: id, [`${flag}.author`]: author?.uuid ?? infusion.author },
+        operation,
+      ),
+    );
+  }
+  if (author?.isOwner) await register(author, id, effect.uuid);
+}
+
+function onUpdated(effect: EffectDocument, changed: object, options: object, user: string): void {
+  if (!foundry.utils.hasProperty(changed, `flags.${MODULE_ID}.infusion`)) return;
+  const { infusion: mark, reason, id } = markOf(options);
+  if (!mark?.change) return;
+  const { change, before, delta } = mark;
+  announce({ change, before, after: readInfusion(effect), delta, reason: reason!, user }, id);
+}
+
+/** L'infusion n'est plus : annoncée chez tous ; ce qui en dépend finit. */
+function ended(infusion: Infusion, options: object, user: string): void {
+  const { infusion: mark, reason = { rule: 'manual' }, id } = markOf(options);
+  // Un objet peut porter plusieurs infusions : la marque ne vaut que pour celle qu'elle nomme.
+  const own = mark?.id === infusion.id ? mark : undefined;
+  if (own && !own.change) return;
+  announce(
+    {
+      change: 'ended',
+      before: own?.before ?? infusion,
+      after: null,
+      delta: own?.delta ?? -(infusion.points ?? 0),
+      reason,
+      user,
+    },
+    own && id,
+  );
+  if (keeps(user)) background(() => clean(infusion));
+}
+
+async function clean(infusion: Infusion): Promise<void> {
+  const children = childrenOf(infusion);
+  const author = actorAt(infusion.author);
+  if (author?.isOwner) await unregister(author, infusion.id);
+  const reason: Reason = { rule: 'manual', label: translate('CES.Infusions.WithOrigin') };
+  for (const child of children) {
+    const effect = effectOf(child);
+    if (effect && hostActor(effect)?.isOwner) await finish(child, reason);
+  }
+}
+
+/** L'objet part : fini, sauf si l'échange le fait revenir ailleurs. */
+function onItemDeleted(item: ItemDocument, options: object, user: string): void {
+  const known = !!markOf(options).infusion;
+  for (const infusion of infusionsIn(item.effects)) {
+    if (known) ended(infusion, options, user);
+    else {
+      const timer = setTimeout(() => {
+        leaving.delete(infusion.id);
+        ended(infusion, options, user);
+      }, EXCHANGE);
+      leaving.set(infusion.id, timer);
+    }
+  }
+}
+
+/** Le personnage part, avec ce qu'il porte ; ce qu'il a infusé ailleurs reste, sans auteur. */
+function onActorGone(
+  actor: ActorDocument,
+  options: object,
+  user: string,
+  inherited: ReadonlySet<string> = new Set(),
+): void {
+  const authored = infusionsBy(actor);
+  const carried = carriedBy(actor).filter(({ id }) => !inherited.has(id));
+  for (const infusion of carried) ended(infusion, options, user);
+  if (!keeps(user)) return;
+  for (const infusion of authored) {
+    const effect = effectOf(infusion);
+    if (carried.some(({ id }) => id === infusion.id) || !effect || !hostActor(effect)?.isOwner) {
+      continue;
+    }
+    background(() => orphan(infusion, actor));
+  }
+}
+
+/** Une greffe d'écoute qui échoue ne doit pas arrêter les autres modules. */
+const guarded =
+  <T extends unknown[]>(task: (...args: T) => void) =>
+  (...args: T): void => {
+    try {
+      task(...args);
+    } catch (error) {
+      logError('infusions', error);
+    }
+  };
+
+export function watchInfusions(): void {
+  const { on } = hooks();
+  on('createActiveEffect', guarded(onCreated));
+  on('updateActiveEffect', guarded(onUpdated));
+  on(
+    'deleteActiveEffect',
+    guarded((effect: EffectDocument, options: object, user: string) => {
+      const infusion = readInfusion(effect);
+      if (infusion) ended(infusion, options, user);
+    }),
+  );
+  on(
+    'createItem',
+    guarded((item: ItemDocument, options: object, user: string) => {
+      for (const effect of item.effects ?? []) onCreated(effect, options, user);
+    }),
+  );
+  on('deleteItem', guarded(onItemDeleted));
+  on(
+    'createActor',
+    guarded((actor: ActorDocument, options: object, user: string) => {
+      const effects = [
+        ...actor.effects,
+        ...[...actor.items].flatMap((item) => [...(item.effects ?? [])]),
+      ];
+      for (const effect of effects) onCreated(effect, options, user);
+    }),
+  );
+  on(
+    'deleteActor',
+    guarded((actor: ActorDocument, options: object, user: string) =>
+      onActorGone(actor, options, user),
+    ),
+  );
+  on(
+    'deleteToken',
+    guarded((token: TokenDocument & { actorLink?: boolean }, options: object, user: string) => {
+      // Un jeton non lié hérite des infusions de son acteur, qui restent sur lui.
+      if (token.actorLink || !token.actor) return;
+      const base = game.actors!.get(token.actorId!) as unknown as ActorDocument | undefined;
+      const inherited = new Set(base ? carriedBy(base).map(({ id }) => id) : []);
+      onActorGone(token.actor, options, user, inherited);
+    }),
+  );
+  // Un refus n'a pas d'effet à lire : il voyage avec l'investiture rendue.
+  on(
+    'updateActor',
+    guarded((_actor: ActorDocument, _data: object, options: object, user: string) => {
+      const { infusion: mark, reason, id } = markOf(options);
+      if (mark?.change !== 'refused') return;
+      announce(
+        { change: 'refused', before: null, after: null, delta: mark.delta, reason: reason!, user },
+        id,
+      );
+    }),
+  );
+}

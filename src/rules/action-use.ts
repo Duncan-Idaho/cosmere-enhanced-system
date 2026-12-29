@@ -34,6 +34,8 @@ export function partition(rule: ActionRule, { from, systemId, announce }: Contex
   const catalogued = from === 'module' || from === 'builtin';
   const held = from === 'text' || (announce && catalogued && systemId !== ALWAYS_FOLLOWS);
   rule.applies?.forEach(({ on, status, value }, index) => {
+    // Le corps d'une infusion : posé avec elle (règle `infusion.place`).
+    if (on === 'infuse') return;
     // Les cibles touchées ou effleurées ne se connaissent pas ici ; sans montant lisible, il est à demander.
     // Une valeur lue d'un effet sans montant est vide : elle est à demander aussi.
     const missing = !value || !Object.values(value).every(Boolean);

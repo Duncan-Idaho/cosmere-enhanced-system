@@ -1,0 +1,67 @@
+// Ce que l'infusion fait à sa cible (`on: 'infuse'`, docs/api.md, § 11) : les effets que l'action range pour elle, ou que le
+// catalogue décrit, réunis dans l'unique effet de l'infusion.
+import type { ActionRule, EffectTemplate } from '../../api/types';
+import { MODULE_ID } from '../../constants';
+import { contributionChanges, type EffectChange } from '../../states/contributions';
+import { catalogApi, usedEffects } from '../catalog';
+import { generation } from '../environment';
+import type { ItemDocument } from '../types';
+import { itemStateEffect } from '../write';
+
+export interface Body {
+  statuses: string[];
+  changes: EffectChange[];
+  description?: string;
+  flags: Record<string, unknown>;
+}
+
+interface Data {
+  statuses?: string[];
+  changes?: EffectChange[];
+  system?: { changes?: EffectChange[] };
+  description?: string;
+  flags?: Record<string, Record<string, unknown> | undefined>;
+}
+
+/** Le drapeau d'un effet rangé, sans ce qui dit quand le poser ni sa durée : les points sont la durée. */
+const STORED = ['apply', 'copied', 'duration', 'start', 'phase'];
+
+function bodyOf(data: Data): Body {
+  const flags = Object.entries(data.flags?.[MODULE_ID] ?? {}).filter(
+    ([key]) => !STORED.includes(key),
+  );
+  return {
+    statuses: data.statuses ?? [],
+    changes: (generation() >= 14 ? data.system?.changes : data.changes) ?? [],
+    ...(data.description ? { description: data.description } : {}),
+    flags: Object.fromEntries(flags),
+  };
+}
+
+async function described({ status, value, changes = {} }: EffectTemplate): Promise<Body> {
+  const own = status
+    ? bodyOf((await itemStateEffect(status, { value: value ?? undefined }, null)) as Data)
+    : bodyOf({});
+  return { ...own, changes: [...own.changes, ...contributionChanges(changes, generation())] };
+}
+
+/** `null` : l'action n'en dit rien, l'infusion est un effet nu. */
+export async function infusionBody(item: ItemDocument | null): Promise<Body | null> {
+  const rule = item && (catalogApi.find(item as never) as (ActionRule & { from: string }) | null);
+  if (!item || !rule?.applies) return null;
+  const stored = rule.from === 'item' ? usedEffects(item) : [];
+  const bodies: Body[] = [];
+  for (const [index, template] of rule.applies.entries()) {
+    if (template.on !== 'infuse') continue;
+    const effect = stored[index];
+    bodies.push(effect ? bodyOf(effect.toObject() as Data) : await described(template));
+  }
+  if (!bodies.length) return null;
+  const description = bodies.flatMap((body) => body.description ?? []).join('');
+  return {
+    statuses: [...new Set(bodies.flatMap(({ statuses }) => statuses))],
+    changes: bodies.flatMap(({ changes }) => changes),
+    ...(description ? { description } : {}),
+    flags: Object.assign({}, ...bodies.map(({ flags }) => flags)) as Record<string, unknown>,
+  };
+}
