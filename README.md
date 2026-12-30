@@ -71,7 +71,9 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   else's character waits for their agreement or the GM's, and an action with a test always waits for the test to be judged.
   Refused, the Investiture comes back. At the start of the author's turn each infusion spends
   a point; with the rule on auto, a window first asks which infusions on themselves to continue and which others to reinfuse.
-  Reinfusing uses the *Reinfuse* action, once per infusion (a free action for an illusion), even when the sheet lacks it.
+  Reinfusing uses the *Reinfuse* action, once per infusion (a single free action for all illusions), even when the sheet lacks it.
+  An infusion shared by several characters shows its points on each of them; draining, reinfusing or reclaiming it from any of
+  them changes it for all.
 - **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts
   until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for
   confirmation.
@@ -101,8 +103,10 @@ An action a condition forbids (an Unconscious character) is greyed out but can s
 actions forbidden by a condition" (**off by default**) refuses it with a warning.
 
 An action that reclaims infusions opens a window with the distance to each one. Reinfusing shows it too. The
-world setting "Reinfuse and reclaim only within reach" (**on by default**) refuses those more than 5 feet away; a longer
-weapon does not change that. An unknown distance, or an illusion, is never refused.
+world setting "Reinfuse and reclaim only within reach" (**on by default**) refuses those out of range: 5 feet, or
+30 (the spren bond) for an illusion, further with the talents that say so; a longer weapon does not change that. An
+unknown distance is never refused. The setting "Range to reclaim an illusion" chooses between the spren bond (default)
+and reach.
 
 A rule started by someone's gesture (an action, a movement, a rest, a change of health, an injury card) is applied by that
 person's client, as they have rights on the characters it changes. The active GM's client applies everything else: turns and

@@ -1,13 +1,13 @@
-// Réinfuser est une action du personnage (« Réinfuser », dans le pack du socle) : une par infusion, que le suivi de combat
+// Réinfuser est une action du personnage (« Réinfuser », dans le pack du socle) : une par infusion, une seule pour toutes les illusions, que le suivi de combat
 // compte. La fenêtre de l'action, celle du début du tour et le bouton de la fiche passent tous par elle.
 import type { Infusion, InfusionResult, Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
-import { reinfuseCost } from '../../infusions/terms';
+import { isIllusion, reinfuseCost } from '../../infusions/terms';
 import { packActions, REINFUSE } from '../actions';
 import { hooks, logError, translate } from '../environment';
 import type { ActorDocument, ItemDocument } from '../types';
 import { infusionsApi } from './api';
-import { rangeTo } from './range';
+import { closest, rangeTo } from './range';
 import { effectOf, infusionsBy, investitureOf } from './read';
 import { report } from './report';
 
@@ -48,18 +48,24 @@ async function actionFor(author: ActorDocument, surge: string): Promise<ItemDocu
   );
 }
 
-/** `null` : l'usage a été refusé, par le système ou par un module, qui l'a déjà dit. */
+/**
+ * `null` : l'usage a été refusé, par le système ou par un module, qui l'a déjà dit. `used` : l'action a déjà servi, les
+ * illusions se réinfusent toutes par un seul usage.
+ */
 async function reinfuseOne(
   author: ActorDocument,
   infusion: Infusion,
   points: number,
   reason?: Reason,
+  used = false,
 ): Promise<InfusionResult | null> {
   // Avant l'usage : une action refusée ici ne se compte pas.
   if (investitureOf(author).value < points) return { ok: false, refused: 'notEnough' };
-  const mark: Mark = { used: false };
-  const action = await actionFor(author, infusion.surge);
-  await (author as User).useItem(action, { [MODULE_ID]: mark });
+  const mark: Mark = { used };
+  if (!used) {
+    const action = await actionFor(author, infusion.surge);
+    await (author as User).useItem(action, { [MODULE_ID]: mark });
+  }
   return mark.used ? infusionsApi.reinfuse(infusion.id, points, { reason }) : null;
 }
 
@@ -133,7 +139,7 @@ function contentOf(author: ActorDocument, { own = [], external, hint, alone = 0 
     ...part(
       text('Offer.External'),
       external.map((infusion) => {
-        const { label, blocked } = rangeTo(author, infusion);
+        const { label, blocked } = rangeTo(author, infusion, 'reinfuse');
         const cost = text(`Offer.Cost.${reinfuseCost(infusion.surge).type}`);
         const row = field(
           `${placedName(infusion)} (${label}, ${cost})`,
@@ -219,9 +225,18 @@ export async function reinfuseWindow(
   for (const { id } of choice.ended) {
     report(await infusionsApi.end(id, { reason: reasons.ended }));
   }
+  let illusions = false;
   for (const [infusion, points] of choice.added) {
-    const result = await reinfuseOne(author, infusion, points, reasons.added);
+    const illusion = isIllusion(infusion.surge);
+    const result = await reinfuseOne(
+      author,
+      infusion,
+      points,
+      reasons.added,
+      illusion && illusions,
+    );
     if (!result) return;
+    illusions ||= illusion;
     report(result);
     if (!result.ok) return;
   }
@@ -234,7 +249,7 @@ export async function reinfuseBy(author: ActorDocument, infusions: Infusion[]): 
   await reinfuseWindow(author, { external: infusions, hint: text('Offer.Hint'), alone: 1 });
 }
 
-/** L'usage de l'action ouvre d'abord la fenêtre : c'est elle qui l'utilise, une fois par infusion réinfusée. */
+/** L'usage de l'action ouvre d'abord la fenêtre : c'est elle qui l'utilise, une fois par infusion, une seule pour les illusions. */
 export function registerReinfuse(): void {
   const { on } = hooks();
   on('cosmere-rpg.preUseItem', ((
@@ -244,7 +259,9 @@ export function registerReinfuse(): void {
     if (item.system.id !== REINFUSE || options[MODULE_ID]) return true;
     const author = options.actor ?? item.actor;
     if (!author) return true;
-    const infusions = infusionsBy(author).filter(({ points }) => points !== null);
+    const infusions = infusionsBy(author)
+      .filter(({ points }) => points !== null)
+      .map((each) => closest(author, each, 'reinfuse'));
     reinfuseBy(author, infusions).catch((error: unknown) => logError('reinfuse window', error));
     return false;
   }) as (...args: never[]) => void);

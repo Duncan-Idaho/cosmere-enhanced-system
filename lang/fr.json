@@ -261,7 +261,7 @@
       },
       "reinfuse": {
         "Name": "Réinfuser",
-        "Description": "<p>Au début de votre tour, avant que vos infusions ne perdent un point, vous remettez de l’investiture dans l’une d’elles, à 5 pieds au plus. Chaque infusion demande sa propre action ; réinfuser une illusion est gratuit, sans contrôle de distance.</p>"
+        "Description": "<p>Au début de votre tour, avant que vos infusions ne perdent un point, vous remettez de l’investiture dans l’une d’elles, à 5 pieds au plus, davantage avec certains talents. Chaque infusion demande sa propre action. Les illusions se réinfusent toutes ensemble par une action gratuite, à la portée de votre lien de spren.</p>"
       }
     },
     "Requires": {
@@ -346,7 +346,7 @@
       "Offer": {
         "Title": "Infusions : {name}",
         "TurnHint": "Avant la dépense du tour : ce qui continue, et ce qui reçoit des points.",
-        "Hint": "Combien de points remettre. Chaque infusion demande un usage de l'action Réinfuser.",
+        "Hint": "Combien de points remettre. Chaque infusion demande un usage de l'action Réinfuser ; les illusions, un seul pour toutes.",
         "Left": "Investiture restante : {points}",
         "Own": "Infusions sur soi",
         "Keep": "Continuer {infusion} (1 investiture)",
@@ -367,8 +367,15 @@
       },
       "InReach": {
         "Name": "Réinfuser et reprendre seulement à portée",
-        "Hint": "Les fenêtres refusent une infusion à plus de 5 pieds. Coupé, elles le disent seulement. Une distance inconnue ne bloque jamais, une illusion non plus."
+        "Hint": "Les fenêtres refusent une infusion hors de portée : plus de 5 pieds, ou de 30 (le lien de spren) pour une illusion, davantage avec certains talents. Coupé, elles le disent seulement. Une distance inconnue ne bloque jamais."
       },
+      "IllusionRecovery": {
+        "Name": "Portée pour reprendre une illusion",
+        "Hint": "D'où un personnage peut reprendre l'investiture d'une illusion. La réinfuser suit toujours le lien de spren.",
+        "bond": "Le lien de spren",
+        "reach": "L'allonge, comme les autres infusions"
+      },
+      "KeptBy": "Entretenue par {name}, avec son investiture.",
       "Stopped": "Non poursuivie",
       "NothingToReinfuse": "Aucune infusion à points à réinfuser."
     },
@@ -531,7 +538,9 @@
         "item": "un objet",
         "location": "un lieu"
       },
-      "Recovers": "Reprend des points de ses infusions"
+      "Recovers": "Reprend des points de ses infusions",
+      "InfusionReach": "Portée des infusions : {feet} pieds",
+      "InfusionBond": "Portée du lien de spren : {feet} pieds"
     }
   }
 }

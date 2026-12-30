@@ -123,6 +123,13 @@ export function allInfusions(): Infusion[] {
   return [...found.values()];
 }
 
+/** Celle qui porte les points : d'une cible en plus, l'infusion d'origine ; `null` : disparue. */
+export const originOf = (infusion: Infusion): Infusion | null =>
+  infusion.parent ? findInfusion(infusion.parent) : infusion;
+
+/** Les points dont elle vit ; `null` : l'auteur l'entretient, sans points. */
+export const pointsOf = (infusion: Infusion): number | null => originOf(infusion)?.points ?? null;
+
 /** Les cibles en plus d'une infusion. */
 export const childrenOf = ({ id, author }: Pick<Infusion, 'id' | 'author'>): Infusion[] => {
   const wanted = ({ parent }: Infusion) => parent === id;

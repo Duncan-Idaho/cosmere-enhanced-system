@@ -3,6 +3,7 @@ import type { InfusionData } from '../src/api/types';
 import { checkRule } from '../src/catalog/validate';
 import {
   credited,
+  following,
   infusionName,
   neededRanks,
   rangeOf,
@@ -67,10 +68,22 @@ describe('les données d’une infusion', () => {
     expect([rangeOf(5, 5), rangeOf(10, 5), rangeOf(null, 5)]).toEqual(['in', 'out', 'unknown']);
   });
 
-  it('5 pieds et une action pour réinfuser ; une illusion est gratuite, et sa distance n’est pas jugée', () => {
+  it('5 pieds et une action pour réinfuser ; une illusion est gratuite, à la portée du lien de spren', () => {
     expect([infusionReach('grv'), reinfuseCost('grv')]).toEqual([5, { type: 'act', value: 1 }]);
-    expect(rangeOf(200, infusionReach('ill'))).toBe('in');
-    expect(reinfuseCost('ill').type).toBe('fre');
+    expect([infusionReach('ill'), reinfuseCost('ill').type]).toEqual([30, 'fre']);
+    expect(infusionReach('ill', [], false)).toBe(5);
+  });
+
+  it('le talent qui porte le plus loin l’emporte, pour ses surges', () => {
+    const distant = { feet: 20 };
+    const bond = { bond: 100 };
+    expect(infusionReach('grv', [distant, bond])).toBe(20);
+    expect(infusionReach('ill', [distant])).toBe(30);
+    expect(infusionReach('ill', [distant, bond])).toBe(100);
+    expect(infusionReach('ill', [distant, bond], false)).toBe(20);
+    expect(infusionReach('grv', [{ feet: 3 }])).toBe(5);
+    const spark = { feet: 20, surges: ['dvs'] };
+    expect([infusionReach('grv', [spark]), infusionReach('dvs', [spark])]).toEqual([5, 20]);
   });
 
   it('le nom dit les points, tant que personne ne l’a changé', () => {
@@ -79,6 +92,11 @@ describe('les données d’une infusion', () => {
     expect(renamed('Entrave [3]', 3, 2)).toBe('Entrave [2]');
     expect(renamed('Ma botte', 3, 2)).toBe('Ma botte');
     expect(renamed('Entrave [4]', 3, 2)).toBe('Entrave [4]');
+  });
+
+  it('le nom d’une cible en plus suit les points de l’origine, même après en avoir manqué', () => {
+    expect(following('Entrave [4]', 2)).toBe('Entrave [2]');
+    expect(following('Ma botte', 2)).toBe('Ma botte');
   });
 });
 
@@ -139,6 +157,21 @@ describe('l’infusion d’une action, dans le catalogue', () => {
   it('peut dire que l’action reprend des infusions', () => {
     expect(() => checkRule({ recovers: true }, 'essai')).not.toThrow();
     expect(() => checkRule({ recovers: 1 }, 'essai')).toThrow('recovers');
+  });
+
+  it('un talent peut dire d’où l’on touche ses infusions', () => {
+    const reach = (infusionReach: unknown) => () => checkRule({ infusionReach }, 'essai');
+    expect(reach({ feet: 20 })).not.toThrow();
+    expect(reach({ bond: 100, surges: ['ill'] })).not.toThrow();
+    for (const bad of [
+      20,
+      {},
+      { feet: '20' },
+      { feet: 20, bond: 30 },
+      { feet: 20, surges: 'grv' },
+    ]) {
+      expect(reach(bad)).toThrow('infusionReach');
+    }
   });
 
   it('dit ce qui est faux', () => {

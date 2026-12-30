@@ -1,18 +1,22 @@
 // À quelle distance de son auteur est une infusion, et ce que le MJ permet hors de portée.
-import type { Infusion } from '../../api/types';
+import type { ActionRule, Infusion, InfusionReach } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { rangeOf } from '../../infusions/data';
 import { infusionReach } from '../../infusions/terms';
+import { catalogApi } from '../catalog';
 import { resolve, translate } from '../environment';
 import { distanceBetween, tokenOf } from '../positions';
 import { holder } from '../read';
 import type { ActorDocument, ItemDocument } from '../types';
+import { childrenOf } from './read';
 
 const BLOCK = 'infusionsInReach';
+const ILLUSIONS = 'illusionRecovery';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-enhanced-system.infusionsInReach': boolean;
+    'cosmere-enhanced-system.illusionRecovery': 'bond' | 'reach';
   }
 }
 
@@ -29,17 +33,49 @@ function distanceTo(author: ActorDocument, { carrier, target }: Infusion): numbe
   return Number.isFinite(distance) ? distance : null;
 }
 
+/** Le geste : une illusion se réinfuse à la portée du lien de spren ; sa reprise suit le réglage du MJ. */
+export type Gesture = 'reinfuse' | 'recover';
+
+const talentsOf = (author: ActorDocument): InfusionReach[] =>
+  [...author.items].flatMap(
+    (item) => (catalogApi.find(item as never) as ActionRule | null)?.infusionReach ?? [],
+  );
+
+function measure(author: ActorDocument, infusion: Infusion, gesture: Gesture) {
+  const distance = distanceTo(author, infusion);
+  const bonded = gesture === 'reinfuse' || game.settings!.get(MODULE_ID, ILLUSIONS) === 'bond';
+  return {
+    distance,
+    range: rangeOf(distance, infusionReach(infusion.surge, talentsOf(author), bonded)),
+  };
+}
+
 /** La distance en clair, et si elle interdit de réinfuser ou de reprendre. */
 export function rangeTo(
   author: ActorDocument,
   infusion: Infusion,
+  gesture: Gesture,
 ): { label: string; blocked: boolean } {
-  const distance = distanceTo(author, infusion);
-  const range = rangeOf(distance, infusionReach(infusion.surge));
+  const { distance, range } = measure(author, infusion, gesture);
   return {
     label: translate(`CES.Infusions.Range.${range}`, { distance: String(distance ?? '') }),
     blocked: range === 'out' && game.settings!.get(MODULE_ID, BLOCK),
   };
+}
+
+const RANGES = ['in', 'unknown', 'out'];
+
+/** D'une infusion partagée, la cible que l'auteur touche le mieux : agir sur l'une agit sur toutes. */
+export function closest(author: ActorDocument, infusion: Infusion, gesture: Gesture): Infusion {
+  const others = childrenOf(infusion);
+  if (!others.length) return infusion;
+  const [best] = [infusion, ...others]
+    .map((each) => ({ each, ...measure(author, each, gesture) }))
+    .sort(
+      (a, b) =>
+        RANGES.indexOf(a.range) - RANGES.indexOf(b.range) || (a.distance ?? 0) - (b.distance ?? 0),
+    );
+  return best!.each;
 }
 
 export function registerInfusionRange(): void {
@@ -50,5 +86,17 @@ export function registerInfusionRange(): void {
     config: true,
     type: Boolean,
     default: true,
+  });
+  game.settings!.register(MODULE_ID, ILLUSIONS, {
+    name: 'CES.Infusions.IllusionRecovery.Name',
+    hint: 'CES.Infusions.IllusionRecovery.Hint',
+    scope: 'world',
+    config: true,
+    type: String,
+    choices: {
+      bond: 'CES.Infusions.IllusionRecovery.bond',
+      reach: 'CES.Infusions.IllusionRecovery.reach',
+    },
+    default: 'bond',
   });
 }

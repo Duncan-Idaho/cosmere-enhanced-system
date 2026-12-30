@@ -3,13 +3,13 @@
 import type { InfusionChange } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { hooks, logError } from '../foundry/environment';
-import type { ActorDocument } from '../foundry/types';
+import type { ActorDocument, EffectDocument } from '../foundry/types';
 import { ruleMode } from '../rules/automation';
 import { automation, SHEET, sheetEnabled } from '../settings/settings';
 import { markActions } from './actions';
 import { addEffectSection, type EffectApplicationWindow } from './effect-section';
 import { addItemSection, type ItemApplication } from './item-section';
-import { addInfusions, refreshAuthors } from './infusions';
+import { addInfusions, refreshAuthorOf, refreshAuthors } from './infusions';
 import { addShardbladeButton } from './shardblade';
 import { markSpeed, startFromSystemSpeed } from './speed';
 import { listenHud, listenSheet } from './valued-states';
@@ -75,6 +75,9 @@ export function registerSheet(): void {
   });
   on(`${MODULE_ID}.infusionChange`, (change: InfusionChange) =>
     graft('infusions', () => refreshAuthors(change)),
+  );
+  on('updateActiveEffect', (effect: EffectDocument, changed: object) =>
+    graft('infusions', () => refreshAuthorOf(effect, changed)),
   );
   on('renderItemSheetV2', (sheet: ItemApplication) => {
     if (observes({ actor: sheet.document as never })) {

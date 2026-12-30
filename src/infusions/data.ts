@@ -73,6 +73,10 @@ export function renamed(name: string, before: number | null, after: number | nul
   return end && name.endsWith(end) ? infusionName(name.slice(0, -end.length), after) : name;
 }
 
+/** Le nom d'une cible en plus dit les points de l'infusion d'origine : ce qui finit par `[n]` les suit. */
+export const following = (name: string, points: number): string =>
+  name.replace(/ \[\d+\]$/, ` [${points}]`);
+
 /** Les rangs à garder quand l'auteur disparaît : ceux de la surge, et ceux que la cadence lit. */
 export const neededRanks = ({ surge, upkeep }: InfusionData): string[] => [
   ...new Set([surge, ...(isObject(upkeep.every) ? [upkeep.every.ranks as string] : [])]),

@@ -980,7 +980,7 @@ interface InfusionData {
   author: string; // UUID de l'auteur
   surge: string;
   target: 'self' | 'character' | 'item' | 'location';
-  points: number | null; // null : sur soi, ou cible en plus
+  points: number | null; // null : sur soi, ou cible en plus (voir `parent`)
   upkeep: { every?: Amount; units?: 'rounds' | 'minutes'; free?: 'always' | 'held' | 'ask' };
   progress: number; // rounds déjà comptés vers le prochain point
   last: { combat: string | null; round: number | null; time: number | null } | null;
@@ -996,6 +996,13 @@ interface InfusionData {
   non, et suit l'objet.
 - **Les points sont la durée** : l'effet n'a pas de durée de Foundry. Une infusion sur soi n'a pas de points : elle puise
   dans l'investiture de l'auteur. Une cible en plus (`parent`) n'en a pas non plus, et finit avec l'infusion d'origine.
+- **Une infusion partagée** (l'origine et ses cibles en plus) n'a qu'un compte de points, sur l'origine ; pour les lire depuis
+  une cible en plus : `infusions.get(parent).points`.
+  - Le nom de chaque effet les dit et les suit : `Voler [3]` chez tous.
+  - `drain`, `reinfuse` et `recover` avec l'identifiant d'une cible en plus agissent sur l'origine, et `change` la décrit. À 0,
+    tout finit. Les droits de `drain` se jugent sur la cible nommée.
+  - `end`, ou retirer l'effet d'une cible en plus, ne libère qu'elle ; finir l'origine finit tout.
+  - Origine sur soi : pas de points, `drain` est refusé (`invalid`), et la description de l'effet dit qui l'entretient.
 - **Le reste est natif** : l'action d'origine est `origin`, ce que l'infusion fait est dans les changements de l'effet.
 - **Rien n'est copié de l'auteur** : ses rangs sont lus au moment voulu (`Amount`). `orphan` n'est écrit que s'il disparaît.
   `Amount` est aussi l'écriture prévue pour les durées tirées des rangs (#55).
@@ -1020,6 +1027,15 @@ infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[];
 ```
 
 `recovers: true` : l'usage de l'action ouvre la fenêtre de reprise (ci-dessous).
+
+```ts
+infusionReach?: ({ feet: number } | { bond: number }) & { surges?: string[] }
+```
+
+`infusionReach`, sur un talent : d'où son possesseur réinfuse et reprend. `feet` est la portée, `bond` celle du lien de
+spren ; `surges` la limite à ces surges. De plusieurs talents, le plus grand l'emporte. La liste intégrée le dit des
+talents du Handbook qui portent toutes les surges à 20 pieds, ou le lien à 100. Une condition que le socle ne juge pas (une
+surface continue à toucher) n'est pas vérifiée.
 
 `more` : des cibles en plus, liées à la première. Ce que l'infusion fait à sa cible est un effet rangé dans l'action, avec
 le drapeau `apply` et `on: 'infuse'` : posé avec l'infusion, fini avec elle. Sans lui, l'infusion est un effet nu au nom
@@ -1069,15 +1085,21 @@ Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
   de l'auteur qui ont des points, et combien en reprendre. Seule, une infusion est prise en entier par défaut ; à plusieurs, on
   choisit. Sans infusion, l'usage de l'action n'ouvre rien.
   - **Distance** : à côté de chaque infusion, celle de l'auteur au porteur (celui de l'objet, si elle est dans un objet), et
-    si elle est hors de portée : plus de 5 pieds, sans l'allonge d'une arme. Un lieu, ou un jeton absent de la scène :
-    « distance inconnue ». Une illusion (`ill`) n'est pas jugée : le socle ne connaît pas la portée du lien de spren.
+    si elle est hors de portée. Un lieu, ou un jeton absent de la scène : « distance inconnue ».
+  - **Portée** : 5 pieds, sans l'allonge d'une arme ; pour une illusion (`ill`), celle du lien de spren, 30 pieds. Les talents la
+    changent (`infusionReach`). Réglage `illusionRecovery` : reprendre une illusion suit le lien de spren (`bond`, par défaut)
+    ou l'allonge comme les autres (`reach`) ; la réinfuser suit toujours le lien.
+  - **Infusion partagée** : depuis le bouton d'une cible, la distance est celle de cette cible. Dans les fenêtres qui listent toutes les
+    infusions, elle a une seule ligne, avec la cible la plus proche.
+  - **Limite** : une infusion posée par une attaque à distance se réinfuse à la portée normale, pour l'instant (#95) ; le MJ peut
+    couper `infusionsInReach`.
   - **Réglage `infusionsInReach`** (actif par défaut, décision de l'humain, #89) : hors de portée, une infusion se voit mais ne
     se reprend ni ne se réinfuse. Une distance inconnue ne bloque jamais. `recover` et `reinfuse`, par l'API, ne la vérifient pas.
-- **Réinfuser est une action** (`ces-reinfuse`), utilisée une fois par infusion : 1 action, ou une action gratuite pour une
-  illusion. Un suivi de combat la compte donc comme les autres. La fenêtre du début du tour, le bouton de la fiche et l'usage
+- **Réinfuser est une action** (`ces-reinfuse`), utilisée une fois par infusion : 1 action ; les illusions se réinfusent toutes par un seul
+  usage, une action gratuite. Un suivi de combat la compte donc comme les autres. La fenêtre du début du tour, le bouton de la fiche et l'usage
   de l'action ouvrent la même fenêtre.
   - Utilisée par la fiche ou un autre module, l'action ouvre d'abord la fenêtre : `cosmere-rpg.preUseItem` refuse ce premier
-    usage, puis chaque infusion choisie fait le sien. `actor.useItem` rend donc `null` à qui l'a appelée.
+    usage, puis chaque infusion choisie fait le sien (un seul pour les illusions). `actor.useItem` rend donc `null` à qui l'a appelée.
   - Absente de la fiche, celle du compendium est utilisée à sa place, sans rien ajouter au personnage.
   - Un usage refusé (plus d'action, au réglage d'Advanced Encounters) ne réinfuse rien.
   - `infusions.reinfuse`, par l'API, n'utilise pas l'action : elle ne compte rien.
@@ -1157,8 +1179,9 @@ Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres rè
   les infusions sur soi, une case « continuer » cochée par infusion (décochée, elle finit sans rien coûter) ; les autres, avec
   les points à remettre. Ce qui est coché se paie d'abord : les points à remettre se limitent au reste.
   - Elle s'ouvre chez le joueur de l'auteur ; sans joueur connecté, chez le MJ actif. Fermée sans valider : dépense seule.
-  - Seulement s'il y a de quoi décider : un point à payer pour une infusion sur soi, ou à dépenser sur une autre que l'auteur
-    peut réinfuser d'où il est ; 1 d'investiture ; et un auteur ni mort ni Unconscious. Sinon la dépense est immédiate.
+  - Seulement s'il y a un point à payer pour une infusion sur soi ou à dépenser sur une autre, 1 d'investiture, et un auteur ni
+    mort ni Unconscious. Sinon la dépense est immédiate. Même quand tout est hors de portée : elle dit alors pourquoi rien ne
+    se réinfuse (décision de l'humain, #89).
   - La file des tours ne l'attend pas : l'annonce `turnStart` peut donc partir avant la dépense. Sans réponse, elle se ferme à
     la fin du tour, et la dépense a lieu avant l'annonce `turnEnd`.
   - En manuel, aucune fenêtre : la dépense attend le clic.

@@ -41,6 +41,7 @@ import {
   hostActor,
   infusionsIn,
   investitureOf,
+  originOf,
   pendingOf,
   ranksOf,
 } from './read';
@@ -231,7 +232,11 @@ export async function infuse(
 ): Promise<InfusionResult> {
   const points = host.target === 'self' || parent ? null : (given ?? null);
   if (points === null && host.target !== 'self' && !parent) return refuse('invalid');
-  if (parent && findInfusion(parent)?.author !== author.uuid) return refuse('absent');
+  const linked = parent ? findInfusion(parent) : null;
+  if (parent && linked?.author !== author.uuid) return refuse('absent');
+  // Une cible en plus d'une cible en plus dépend de la même origine.
+  const source = linked && originOf(linked);
+  if (parent && !source) return refuse('absent');
   const data = readInfusionData({
     id: foundry.utils.randomID(),
     author: author.uuid,
@@ -240,12 +245,16 @@ export async function infuse(
     upkeep,
     progress: 0,
     last: startOf(author.uuid, host.actor.uuid),
-    ...(parent ? { parent } : {}),
+    ...(source ? { parent: source.id } : {}),
     ...located(host),
   });
   if (!data) return refuse('invalid');
   const mark = { change: 'infused', id: data.id, before: null, delta: points ?? 0 } as const;
-  const content = await contentFor(origin, points, host);
+  const content = await contentFor(origin, source ? source.points : points, host);
+  if (source && source.points === null) {
+    const kept = translate('CES.Infusions.KeptBy', { name: foundry.utils.escapeHTML(author.name) });
+    content.description = `${(content.description as string | undefined) ?? ''}<p>${kept}</p>`;
+  }
   if (immune(host, content)) return refuse('immune');
   let effect: string | null = null;
   const change = await announced(reason, mark, async (operation) => {
@@ -503,11 +512,24 @@ function prepare(
     return now ? play(now) : refuse('absent');
   };
 
+  // Les points d'une cible en plus sont ceux de l'infusion d'origine : c'est elle qui change.
+  const source = originOf(infusion);
+  const origin = source && effectOf(source);
+  if (!source || !origin) return { refused: 'absent' };
+  const shared = (play: (now: Infusion) => Promise<InfusionResult>) =>
+    fresh(async (now) => {
+      const from = originOf(now);
+      return from ? play(from) : refuse('absent');
+    });
+
   if (request.type === 'drain') {
     const by = request.by ? actorOfDocument(request.by) : null;
     if (!owns(user, carrier) && !(by && owns(user, by))) return { refused: 'noRight' };
-    if (infusion.points === null || !isPoints(request.points)) return { refused: 'invalid' };
-    return { writes: [carrier], play: fresh((now) => withdraw(now, request.points, reason)) };
+    if (source.points === null || !isPoints(request.points)) return { refused: 'invalid' };
+    return {
+      writes: [hostActor(origin)],
+      play: shared((now) => withdraw(now, request.points, reason)),
+    };
   }
 
   if (!owns(user, author)) return { refused: 'noRight' };
@@ -525,19 +547,19 @@ function prepare(
     };
   }
   const { points } = request;
-  if (infusion.points === null || (points !== undefined && !isPoints(points))) {
+  if (source.points === null || (points !== undefined && !isPoints(points))) {
     return { refused: 'invalid' };
   }
   if (request.type === 'reinfuse') {
     if (points === undefined) return { refused: 'invalid' };
     return {
-      writes: [author, carrier],
-      play: fresh((now) => reinfuse(author, now, points, reason)),
+      writes: [author, hostActor(origin)],
+      play: shared((now) => reinfuse(author, now, points, reason)),
     };
   }
   return {
-    writes: [author, carrier],
-    play: fresh((now) => recover(author, now, points ?? now.points!, reason)),
+    writes: [author, hostActor(origin)],
+    play: shared((now) => recover(author, now, points ?? now.points!, reason)),
   };
 }
 

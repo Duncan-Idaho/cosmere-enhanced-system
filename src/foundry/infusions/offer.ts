@@ -6,6 +6,7 @@ import { MODULE_ID } from '../../constants';
 import { config, logError, translate } from '../environment';
 import type { ActorDocument } from '../types';
 import { actorAt, findInfusion } from './read';
+import { closest } from './range';
 import { reinfuseWindow } from './reinfuse';
 
 const QUERY = `${MODULE_ID}.reinfuse`;
@@ -57,7 +58,7 @@ async function open({ key, author: uuid, own, external }: Opened): Promise<void>
         author,
         {
           own: found(own),
-          external: found(external),
+          external: found(external).map((each) => closest(author, each, 'reinfuse')),
           hint: translate('CES.Infusions.Offer.TurnHint'),
           opened: (dialog) => void dialogs.set(key, dialog),
         },
