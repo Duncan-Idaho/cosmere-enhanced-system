@@ -124,6 +124,22 @@
   width: 100%;
 }
 
+.ces-reinfuse .ces-ends {
+  padding: 0 0.35em;
+  border-radius: 3px;
+  background: #ffd54a;
+  color: #111;
+  white-space: nowrap;
+}
+
+.ces-reinfuse p.ces-ends {
+  white-space: normal;
+}
+
+.ces-reinfuse [hidden] {
+  display: none;
+}
+
 .ces-sr {
   position: absolute;
   width: 1px;

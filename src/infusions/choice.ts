@@ -1,5 +1,4 @@
-// Ce que la fenêtre « Réinfuser » propose et retient (issue #105) : une seule infusion extérieure par tour, les illusions à
-// part.
+// Ce que la fenêtre « Réinfuser » propose (issue #105) : une seule infusion extérieure à la fois, les illusions à part.
 
 /** Jusqu'à 4 infusions, des boutons radio ; au-delà, une liste déroulante. */
 export const asList = (count: number): boolean => count > 4;
@@ -44,27 +43,17 @@ export function allot(
   return { points, left };
 }
 
-/** L'infusion extérieure d'une part, les illusions de l'autre : chacune une fois par tour. */
-export type Part = 'one' | 'illusions';
-
-/** Le compte d'un tour à l'autre, en mémoire seulement. */
-export function createTurnLimit() {
-  const used = new Set<string>();
-  const key = (combat: string, author: string, part: Part) => `${combat}|${author}|${part}`;
-  return {
-    taken: (combat: string, author: string, part: Part) => used.has(key(combat, author, part)),
-    /** Faux : déjà pris ce tour. */
-    take(combat: string, author: string, part: Part): boolean {
-      if (used.has(key(combat, author, part))) return false;
-      used.add(key(combat, author, part));
-      return true;
-    },
-    release(combat: string, author: string, part: Part): void {
-      used.delete(key(combat, author, part));
-    },
-    newTurn(combat: string, author: string): void {
-      this.release(combat, author, 'one');
-      this.release(combat, author, 'illusions');
-    },
-  };
+/**
+ * Au début du tour, ce qui finirait à la validation : les infusions de la fenêtre perdent toutes un point. Sur soi, elle
+ * finit si on ne la continue pas, ou si l'investiture ne la paie pas ; les autres, à leur dernier point et sans ajout.
+ */
+export function ending(
+  own: { id: string; kept: boolean }[],
+  others: { id: string; points: number; added: number }[],
+  investiture: number,
+): string[] {
+  let left = investiture;
+  const unpaid = own.filter(({ kept }) => !kept || left-- < 1);
+  const empty = others.filter(({ points, added }) => points + added <= 1);
+  return [...unpaid, ...empty].map(({ id }) => id);
 }

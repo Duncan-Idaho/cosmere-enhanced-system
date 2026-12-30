@@ -60,14 +60,21 @@ const REINFUSE = /reinfuse|réinfuser/i;
 
 const windowOf = (page: Page) => page.locator('dialog.ces-reinfuse, .application.ces-reinfuse');
 
+/** L'identifiant de l'infusion de cette surge. */
+const idOf = (page: Page, surge: string): Promise<string> =>
+  page.evaluate(
+    ({ id, hero, surge }) =>
+      game.modules
+        .get(id)
+        .api.infusions.by(game.actors.getName(hero))
+        .find((each: any) => each.surge === surge).id as string,
+    { id: MODULE_ID, hero: HERO, surge },
+  );
+
 /** Choisit l'infusion à prolonger, par sa surge, et combien y remettre. */
 async function pick(page: Page, surge: string, value: number) {
   const window = windowOf(page);
-  await window
-    .locator('label.ces-choice')
-    .filter({ hasText: `${surge} [` })
-    .locator('input')
-    .check();
+  await window.locator(`input[name="pick"][value="${await idOf(page, surge)}"]`).check();
   await window.locator('input[name="points"]').fill(String(value));
 }
 
@@ -311,7 +318,7 @@ test('la fenêtre s’ouvre pour une infusion sur soi seule ; cochée, elle pass
 });
 
 test(
-  'Advanced Encounters compte une action pour l’infusion prolongée, une seule gratuite pour deux illusions, une fois par tour',
+  'Advanced Encounters compte une action pour l’infusion prolongée, une seule gratuite pour deux illusions, et de nouveau dans le tour',
   { tag: ['@encounters'] },
   async ({ gm, player }) => {
     await automate(gm.page, 'auto');
@@ -354,39 +361,16 @@ test(
       await expect.poll(() => actions(page)).toEqual([before! - 1, 1]);
     }
 
-    // Le même tour, depuis la fiche, chez le joueur puis chez le MJ : les deux parties sont prises, et disent pourquoi.
-    for (const page of [player.page, gm.page]) {
-      await page.evaluate(
-        async ({ id, hero }) => {
-          const actor = game.actors.getName(hero);
-          const [first] = game.modules.get(id).api.infusions.by(actor);
-          await actor.sheet.render(true);
-          return first.id;
-        },
-        { id: MODULE_ID, hero: HERO },
-      );
-      const sheet = page.locator('.application.sheet.actor').last();
-      await sheet.locator('nav [data-tab="effects"]').first().click();
-      await sheet.locator('.ces-infusion').first().getByRole('button', { name: REINFUSE }).click();
-      const window = windowOf(page);
-      await expect(window).toContainText(/once|only one per turn|une seule par tour/);
-      for (const input of await window.locator('input[name="pick"][value]:not([value=""])').all()) {
-        await expect(input).toBeDisabled();
-      }
-      for (const input of await window.locator('input[name^="add."]').all()) {
-        await expect(input).toBeDisabled();
-      }
-      await window.locator('[data-action="close"]').first().click();
-      await expect(window).toHaveCount(0);
-      await page.evaluate((hero) => game.actors.getName(hero).sheet.close(), HERO);
-    }
-
-    // Au tour suivant, c'est de nouveau permis.
-    await combat.nextRound();
-    await combat.activate(player.page, HERO);
-    await expect(windowOf(player.page).locator('input[name="pick"]').nth(1)).toBeEnabled();
-    await expect(windowOf(player.page).locator('input[name^="add."]').first()).toBeEnabled();
-    await answer(player.page, combat);
+    // Le même tour, depuis la fiche : de nouveau permis, pour une nouvelle action, et sans marque.
+    await player.page.evaluate((hero) => game.actors.getName(hero).sheet.render(true), HERO);
+    const sheet = player.page.locator('.application.sheet.actor').last();
+    await sheet.locator('nav [data-tab="effects"]').first().click();
+    const row = sheet.locator(`.ces-infusion[data-infusion="${await idOf(player.page, 'grv')}"]`);
+    await row.getByRole('button', { name: REINFUSE }).click();
+    await expect(windowOf(player.page).locator('.ces-ends:not([hidden])')).toHaveCount(0);
+    await windowOf(player.page).locator('button[data-action="ok"]').click();
+    await expect.poll(all).toEqual([3, 1, 2, 2]);
+    await expect.poll(() => actions(gm.page)).toEqual([before! - 2, 1]);
     await combat.end();
   },
 );
@@ -462,8 +446,7 @@ test('l’action « Réinfuser » : radios puis liste, « Aucune » ne coûte ri
     await expect(option).toHaveText(/^▶ /);
   }
   await expect(select).toHaveValue('');
-  const cinq = select.locator('option').filter({ hasText: 'cinq [' });
-  await select.selectOption((await cinq.getAttribute('value'))!);
+  await select.selectOption(await idOf(player.page, 'cinq'));
   await windowOf(player.page).locator('button[data-action="ok"]').click();
   await expect.poll(async () => (await points(gm.page)).cinq).toBe(2);
   await expect.poll(() => invested(gm.page)).toBe(0);
@@ -541,5 +524,35 @@ test('en manuel : annoncée une fois par tour, payée par qui clique, une seule 
   expect(
     (await taken(gm.page)).filter((line) => line.startsWith('rule infusion.upkeep done')),
   ).toHaveLength(3);
+  await combat.end();
+});
+
+test('au début du tour, ce qui finirait est marqué et le reste, et la marque suit la saisie', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await invest(gm.page, 3);
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await combat.activate(player.page, HERO);
+  await infuse(gm.page, 'un', FOE, 1);
+  await infuse(gm.page, 'trois', FOE, 3);
+  await infuse(gm.page, 'soi', 'self');
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  const marked = async (surge: string) =>
+    windowOf(player.page).locator(`[data-ends="${await idOf(player.page, surge)}"]`);
+  await expect(await marked('un')).toBeVisible();
+  await expect(await marked('un')).toHaveText(/will end|finira/);
+  await expect(await marked('trois')).toBeHidden();
+  await expect(await marked('soi')).toBeHidden();
+  await pick(player.page, 'un', 1);
+  await expect(await marked('un')).toBeHidden();
+  await windowOf(player.page).locator('input[type="checkbox"]').uncheck();
+  await expect(await marked('soi')).toBeVisible();
+  await windowOf(player.page).locator('input[type="checkbox"]').check();
+  await answer(player.page, combat);
+  await expect.poll(() => points(gm.page)).toEqual({ un: 1, trois: 2, soi: null });
   await combat.end();
 });

@@ -1,15 +1,14 @@
-// Réinfuser est une action du personnage (« Réinfuser », dans le pack du socle), que le suivi de combat compte : une
-// seule infusion extérieure par tour, et un seul usage gratuit pour toutes les illusions. La fenêtre de l'action, celle du début du tour et le bouton de la fiche
+// Réinfuser est une action du personnage (« Réinfuser », dans le pack du socle), que le suivi de combat compte : la
+// fenêtre propose une seule infusion extérieure à la fois, et un seul usage gratuit pour toutes les illusions. La fenêtre de l'action, celle du début du tour et le bouton de la fiche
 // passent tous par elle.
 import type { Infusion, InfusionResult, Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
-import { allot, asList, type Origin, type Part, preselect } from '../../infusions/choice';
+import { allot, asList, ending, type Origin, preselect } from '../../infusions/choice';
 import { isIllusion, reinfuseCost } from '../../infusions/terms';
 import { packActions, REINFUSE } from '../actions';
 import { hooks, logError, translate } from '../environment';
 import type { ActorDocument, ItemDocument } from '../types';
 import { infusionsApi } from './api';
-import { alreadyReinfused, takeTurn } from './limit';
 import { closest, rangeTo } from './range';
 import { effectOf, infusionsBy, investitureOf, pointsOf } from './read';
 import { report } from './report';
@@ -104,6 +103,7 @@ interface Asked {
 /** Une infusion extérieure de la fenêtre, avec ce qu'on en dit. */
 interface Listed {
   infusion: Infusion;
+  points: number;
   label: string;
   blocked: boolean;
 }
@@ -137,6 +137,11 @@ const number = (max: number, value: number): Record<string, string> => ({
   value: String(value),
 });
 
+/** « finira », en jaune : montré pendant la saisie, au début du tour. */
+function mark(id: string): HTMLElement {
+  return node('span', text('Offer.Ends'), 'ces-ends', { 'data-ends': id, hidden: '' });
+}
+
 /** ▶ ou ▷ du système, et ce qu'il dit à un lecteur d'écran. */
 function cost(type: 'act' | 'fre'): HTMLElement[] {
   return [
@@ -156,12 +161,12 @@ function part(title: Node[], rows: HTMLElement[]): HTMLElement[] {
 
 const hint = (key: string) => node('p', text(key), 'hint');
 
-function radio({ label, blocked, infusion }: Listed, picked: string, off: boolean) {
+function radio({ label, blocked, infusion }: Listed, picked: string) {
   const row = node('label', '', 'ces-choice');
   const input = node('input', '', '', { type: 'radio', name: 'pick', value: infusion.id });
   input.toggleAttribute('checked', picked === infusion.id);
-  input.toggleAttribute('disabled', blocked || off);
-  row.append(input, ...cost('act'), node('span', label));
+  input.toggleAttribute('disabled', blocked);
+  row.append(input, ...cost('act'), node('span', label), mark(infusion.id));
   return row;
 }
 
@@ -173,17 +178,17 @@ function noneRadio(picked: string) {
   return row;
 }
 
-function list(listed: Listed[], picked: string, off: boolean) {
+function list(listed: Listed[], picked: string) {
   const select = node('select', '', 'ces-choice', {
     name: 'pick',
     'aria-label': text('Offer.External'),
   });
-  select.toggleAttribute('disabled', off);
   select.append(node('option', text('Offer.None'), '', { value: '' }));
   for (const { infusion, label, blocked } of listed) {
     const option = node('option', `▶ ${label}`, '', {
       value: infusion.id,
       'aria-label': `${text('Offer.Cost.act')} : ${label}`,
+      'data-label': label,
     });
     option.toggleAttribute('selected', picked === infusion.id);
     option.toggleAttribute('disabled', blocked);
@@ -205,7 +210,7 @@ function contentOf(
       points: String(pointsOf(infusion)),
       distance: range.label,
     });
-    return { infusion, label, blocked: range.blocked };
+    return { infusion, points: pointsOf(infusion)!, label, blocked: range.blocked };
   });
   const ones = listed.filter(({ infusion }) => !isIllusion(infusion.surge));
   const illusions = listed.filter(({ infusion }) => isIllusion(infusion.surge));
@@ -217,15 +222,14 @@ function contentOf(
     })),
     origin,
   );
-  const usedOne = alreadyReinfused(author, 'one');
-  const usedIllusions = alreadyReinfused(author, 'illusions');
-  const picked = usedOne ? '' : chosen.pick;
+  const picked = chosen.pick;
   const outOfReach = (rows: Listed[]) =>
     rows.some(({ blocked }) => blocked) ? [hint('Blocked')] : [];
 
+  // Dans une liste, la marque d'une ligne fermée ne se voit pas : elles sont redites dessous.
   const choices = asList(ones.length)
-    ? [list(ones, picked, usedOne)]
-    : [noneRadio(picked), ...ones.map((each) => radio(each, picked, usedOne))];
+    ? [list(ones, picked), node('p', '', 'ces-ends ces-ending', { hidden: '' })]
+    : [noneRadio(picked), ...ones.map((each) => radio(each, picked))];
   const points = field(text('Offer.Points'), 'points', { ...number(value, 1), min: '1' }, !picked);
 
   const content = node('div');
@@ -234,33 +238,35 @@ function contentOf(
     node('p', '', 'ces-left'),
     ...part(
       [node('span', text('Offer.Own'))],
-      own.map((infusion) =>
-        field(text('Offer.Keep', { infusion: nameOf(infusion) }), `keep.${infusion.id}`, {
-          type: 'checkbox',
-          checked: '',
-        }),
-      ),
+      own.map((infusion) => {
+        const row = field(
+          text('Offer.Keep', { infusion: nameOf(infusion) }),
+          `keep.${infusion.id}`,
+          { type: 'checkbox', checked: '' },
+        );
+        row.append(mark(infusion.id));
+        return row;
+      }),
     ),
     ...part(
       [node('span', text('Offer.External'))],
-      ones.length
-        ? [...choices, points, ...outOfReach(ones), ...(usedOne ? [hint('Offer.UsedOne')] : [])]
-        : [],
+      ones.length ? [...choices, points, ...outOfReach(ones)] : [],
     ),
     ...part(
       [...cost('fre'), node('span', text('Offer.Illusions'))],
       illusions.length
         ? [
-            ...illusions.map(({ infusion, label, blocked }) =>
-              field(
+            ...illusions.map(({ infusion, label, blocked }) => {
+              const row = field(
                 label,
                 `add.${infusion.id}`,
-                number(value, chosen.illusion === infusion.id && !usedIllusions ? 1 : 0),
-                blocked || usedIllusions,
-              ),
-            ),
+                number(value, chosen.illusion === infusion.id ? 1 : 0),
+                blocked,
+              );
+              row.append(mark(infusion.id));
+              return row;
+            }),
             ...outOfReach(illusions),
-            ...(usedIllusions ? [hint('Offer.UsedIllusions')] : []),
           ]
         : [],
     ),
@@ -301,6 +307,48 @@ function readChoice(form: HTMLElement, { own = [], external }: Asked, value: num
   };
 }
 
+/** Marque ce qui finirait à la validation ; au début du tour seulement, ailleurs valider ne finit rien. */
+function showEnding(form: HTMLElement, { own = [], external }: Asked, value: number): void {
+  const { one, illusions } = readChoice(
+    form,
+    { own, external, hint: '', origin: { from: 'turn' } },
+    value,
+  );
+  const added = new Map([...(one ? [one] : []), ...illusions].map(([each, n]) => [each.id, n]));
+  const ids = new Set(
+    ending(
+      own.map(({ id }) => ({
+        id,
+        kept: form.querySelector<HTMLInputElement>(`input[name="keep.${id}"]`)?.checked !== false,
+      })),
+      external.map((each) => ({
+        id: each.id,
+        points: pointsOf(each)!,
+        added: added.get(each.id) ?? 0,
+      })),
+      value,
+    ),
+  );
+  for (const each of form.querySelectorAll<HTMLElement>('[data-ends]')) {
+    each.hidden = !ids.has(each.dataset.ends!);
+  }
+  const options = [...form.querySelectorAll<HTMLOptionElement>('option[data-label]')];
+  for (const option of options) {
+    const ends = ids.has(option.value) ? ` · ${text('Offer.Ends')}` : '';
+    option.textContent = `▶ ${option.dataset.label}${ends}`;
+    option.classList.toggle('ces-ends', !!ends);
+    option.setAttribute('aria-label', `${text('Offer.Cost.act')} : ${option.dataset.label}${ends}`);
+  }
+  const summary = form.querySelector<HTMLElement>('.ces-ending');
+  if (summary) {
+    const names = external
+      .filter(({ id, surge }) => !isIllusion(surge) && ids.has(id))
+      .map(placedName);
+    summary.hidden = !names.length;
+    summary.textContent = `${text('Offer.Ends')} : ${names.join(', ')}`;
+  }
+}
+
 async function ask(author: ActorDocument, asked: Asked): Promise<Choice | null> {
   const { value } = investitureOf(author);
   const { DialogV2 } = foundry.applications.api as unknown as {
@@ -326,8 +374,10 @@ async function ask(author: ActorDocument, asked: Asked): Promise<Choice | null> 
         if (points) points.disabled = !pickedIn(dialog.element);
         const { left } = readChoice(dialog.element, asked, value);
         dialog.element.querySelector('.ces-left')!.textContent = text('Offer.Left', {
+          value: String(value),
           points: String(left),
         });
+        if (asked.origin.from === 'turn') showEnding(dialog.element, asked, value);
       };
       dialog.element.addEventListener('input', tell);
       dialog.element.addEventListener('change', tell);
@@ -339,39 +389,21 @@ async function ask(author: ActorDocument, asked: Asked): Promise<Choice | null> 
   return answer && typeof answer === 'object' ? answer : null;
 }
 
-/** Une autre fenêtre a pu servir entre l'ouverture et la validation. */
-const tooLate = (part: Part) =>
-  void ui.notifications!.warn(text(part === 'one' ? 'Offer.UsedOne' : 'Offer.UsedIllusions'));
-
-/**
- * Les infusions d'une partie, par un seul usage de l'action. Faux : arrêtée en route, le reste ne se fait pas. Rien de
- * réinfusé : la partie reste à prendre ce tour.
- */
+/** Des infusions réinfusées par un seul usage de l'action. Faux : arrêtée en route, le reste ne se fait pas. */
 async function reinfusePart(
   author: ActorDocument,
-  part: Part,
   added: Added[],
   reason?: Reason,
 ): Promise<boolean> {
-  if (!added.length) return true;
-  const release = takeTurn(author, part);
-  if (!release) {
-    tooLate(part);
-    return true;
+  let used = false;
+  for (const [infusion, points] of added) {
+    const result = await reinfuseOne(author, infusion, points, reason, used);
+    if (!result) return false;
+    report(result);
+    if (!result.ok) return false;
+    used = true;
   }
-  let done = false;
-  try {
-    for (const [infusion, points] of added) {
-      const result = await reinfuseOne(author, infusion, points, reason, done);
-      if (!result) return false;
-      report(result);
-      if (!result.ok) return false;
-      done = true;
-    }
-    return true;
-  } finally {
-    if (!done) release();
-  }
+  return true;
 }
 
 /** Ouvre la fenêtre, puis fait ce qui est décidé. Fermée sans valider : rien. */
@@ -386,8 +418,8 @@ export async function reinfuseWindow(
     report(await infusionsApi.end(id, { reason: reasons.ended }));
   }
   const one = choice.one ? [choice.one] : [];
-  if (!(await reinfusePart(author, 'one', one, reasons.added))) return;
-  await reinfusePart(author, 'illusions', choice.illusions, reasons.added);
+  if (!(await reinfusePart(author, one, reasons.added))) return;
+  await reinfusePart(author, choice.illusions, reasons.added);
 }
 
 /** Le geste, hors de la fenêtre du tour : depuis l'action, ou pour une infusion de la fiche. */

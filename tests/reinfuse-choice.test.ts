@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allot, createTurnLimit, preselect, asList } from '../src/infusions/choice';
+import { allot, asList, ending, preselect } from '../src/infusions/choice';
 
 const entry = (id: string, illusion = false, blocked = false) => ({ id, illusion, blocked });
 
@@ -40,26 +40,17 @@ describe('réinfuser : le choix de la fenêtre', () => {
   });
 });
 
-describe('réinfuser : une seule fois par tour', () => {
-  it('une partie prise ne se reprend qu’au tour suivant de son auteur', () => {
-    const limit = createTurnLimit();
-    expect(limit.take('c1', 'hero', 'one')).toBe(true);
-    expect(limit.take('c1', 'hero', 'one')).toBe(false);
-    // Les illusions ont leur propre compte, et un autre auteur aussi.
-    expect(limit.take('c1', 'hero', 'illusions')).toBe(true);
-    expect(limit.take('c1', 'other', 'one')).toBe(true);
-    limit.newTurn('c1', 'hero');
-    expect([limit.taken('c1', 'hero', 'one'), limit.taken('c1', 'other', 'one')]).toEqual([
-      false,
-      true,
-    ]);
-    expect(limit.taken('c1', 'hero', 'illusions')).toBe(false);
+describe('réinfuser : ce qui finirait au début du tour', () => {
+  const other = (id: string, points: number, added = 0) => ({ id, points, added });
+
+  it('à son dernier point et sans ajout ; avec 3 points, jamais', () => {
+    expect(ending([], [other('a', 1), other('b', 3)], 5)).toEqual(['a']);
+    expect(ending([], [other('a', 1, 1), other('b', 3)], 5)).toEqual([]);
   });
 
-  it('une réinfusion refusée ou annulée ne compte pas', () => {
-    const limit = createTurnLimit();
-    limit.take('c1', 'hero', 'one');
-    limit.release('c1', 'hero', 'one');
-    expect(limit.take('c1', 'hero', 'one')).toBe(true);
+  it('sur soi : décochée, ou sans investiture pour la payer', () => {
+    const own = (id: string, kept = true) => ({ id, kept });
+    expect(ending([own('s'), own('t', false)], [], 5)).toEqual(['t']);
+    expect(ending([own('s', false), own('t'), own('u')], [], 1)).toEqual(['s', 'u']);
   });
 });
