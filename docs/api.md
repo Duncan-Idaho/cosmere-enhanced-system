@@ -569,7 +569,7 @@ Précisions de l'implémentation (#6) :
   des effets dont la durée nomme `combatStart`, investiture d'Empowered. Début de tour : fin des effets à `turnStart`
   (le malus de vitesse d'après s'être relevé), relevé des Surprised que le personnage porte, investiture d'Empowered,
   dépense de ses infusions (§ 11).
-  Fin de tour : fin de Surprised (celui d'une blessure compris, avec un suivi des tours), dégâts d'Afflicted, fin des
+  Fin de tour : dépense des infusions restée en attente (§ 11), fin de Surprised (celui d'une blessure compris, avec un suivi des tours), dégâts d'Afflicted, fin des
   effets à `turnEnd`. Fin de round : Surprised d'une blessure, fin des effets à `roundEnd`, infusions des auteurs sans tour. Fin de rencontre :
   Surprised d'une blessure, fin des effets à `combatEnd`, fin de Braced, fin de la posture (#25). Ce qu'une règle
   déclenche à son tour (des dégâts qui font tomber à 0) est réglé avant l'annonce `turn` : à la fin du tour annoncée, le
@@ -1124,6 +1124,13 @@ Choisies sans l'humain, faciles à changer :
 Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres règles de l'étape.
 
 - **Au début du tour de l'auteur**, chaque infusion compte un round. Le premier des deux tours d'un boss compte seul.
+- **En auto, une fenêtre propose d'abord de réinfuser** (décision de l'humain, #89) : la dépense part quand elle se referme.
+  - Elle s'ouvre chez le joueur de l'auteur ; sans joueur connecté, chez le MJ actif. Fermée sans rien saisir : dépense seule.
+  - Seulement s'il y a de quoi décider : un point à dépenser sur une infusion extérieure, 1 d'investiture, et un auteur ni mort
+    ni Unconscious. Sinon la dépense est immédiate.
+  - La file des tours ne l'attend pas : l'annonce `turnStart` peut donc partir avant la dépense. Sans réponse, elle se ferme à
+    la fin du tour, et la dépense a lieu avant l'annonce `turnEnd`.
+  - En manuel, aucune fenêtre : la dépense attend le clic.
 - **À la fin du round**, celles d'un auteur qui n'y a pas eu de tour : mort, vaincu, passé, retiré du suivi, absent ou
   supprimé. Une infusion posée à N points dure donc toujours N rounds.
 - **Quelle rencontre compte** : celle de l'auteur ; à défaut, celle qui la comptait déjà ; à défaut, celle du porteur. Si

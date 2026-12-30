@@ -52,6 +52,23 @@ const points = (page: Page): Promise<Record<string, number | null>> =>
     { id: MODULE_ID, hero: HERO },
   );
 
+const windowOf = (page: Page) => page.locator('dialog.ces-reinfuse, .application.ces-reinfuse');
+
+/** Répond à la fenêtre du début du tour ; `added` : les points à remettre, par rang dans la liste. */
+async function answer(
+  page: Page,
+  combat: Awaited<ReturnType<typeof seat>>,
+  added: Record<number, number> = {},
+) {
+  await expect(windowOf(page)).toHaveCount(1);
+  for (const [index, value] of Object.entries(added)) {
+    await windowOf(page).locator('input[data-infusion]').nth(Number(index)).fill(String(value));
+  }
+  await windowOf(page).locator('button[data-action="ok"]').click();
+  await expect(windowOf(page)).toHaveCount(0);
+  await combat.wait();
+}
+
 const goBack = async (page: Page, combat: Awaited<ReturnType<typeof seat>>) => {
   await page.evaluate(() => game.combat.previousRound());
   await combat.wait();
@@ -76,7 +93,12 @@ for (const [label, tag] of [
       await infuse(gm.page, 'tot', FOE, 2);
       expect(await points(gm.page)).toEqual({ avant: 2, tot: 2 });
       await combat.activate(player.page, HERO);
-      expect(await points(gm.page)).toEqual({ avant: 1, tot: 1 });
+      // La fenêtre est chez le joueur, et rien ne part avant sa réponse.
+      await expect(windowOf(player.page)).toHaveCount(1);
+      expect(await windowOf(gm.page).count()).toBe(0);
+      expect(await points(gm.page)).toEqual({ avant: 2, tot: 2 });
+      await answer(player.page, combat);
+      await expect.poll(() => points(gm.page)).toEqual({ avant: 1, tot: 1 });
 
       // Pendant son tour : ce tour-ci ne compte pas.
       await infuse(gm.page, 'un', FOE, 1);
@@ -90,10 +112,11 @@ for (const [label, tag] of [
       expect(await points(gm.page)).toEqual(placed);
 
       await combat.activate(player.page, HERO);
+      await answer(player.page, combat);
       const second = { deux: 1, lent: 2, soi: null };
       for (const page of [gm.page, player.page]) {
         await expect.poll(() => points(page)).toEqual(second);
-        expect(await invested(page)).toBe(0);
+        await expect.poll(() => invested(page)).toBe(0);
       }
 
       // Rechargement, puis retour en arrière : le round 2 ne se paie pas deux fois.
@@ -142,6 +165,8 @@ for (const [label, tag] of [
       await combat.activate(gm.page, FOE);
       await combat.nextRound();
       await combat.activate(player.page, HERO);
+      await answer(player.page, combat);
+      await expect.poll(async () => (await points(gm.page)).mort).toBe(1);
       // Gratuit tant qu'il a de l'investiture.
       expect(await points(gm.page)).toEqual({ mort: 1, retire: 3, gratuit: 2 });
       await infuse(gm.page, 'dernier', FOE, 2);
@@ -170,6 +195,46 @@ for (const [label, tag] of [
     },
   );
 }
+
+test('en auto, la fenêtre du début du tour réinfuse avant la dépense ; sans réponse, elle part à la fin du tour', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await invest(gm.page, 3);
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await combat.activate(player.page, HERO);
+  await infuse(gm.page, 'un', FOE, 1);
+  await infuse(gm.page, 'deux', FOE, 2);
+  await infuse(gm.page, 'soi', 'self');
+
+  // Remise à 2, puis dépensée : elle survit. L'investiture paie 1 de réinfusion et 1 pour soi.
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  await answer(player.page, combat, { 0: 1 });
+  await expect.poll(() => points(gm.page)).toEqual({ un: 1, deux: 1, soi: null });
+  await expect.poll(() => invested(gm.page)).toBe(1);
+
+  // Jamais plus que l'investiture.
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  await answer(player.page, combat, { 0: 9, 1: 9 });
+  await expect.poll(() => points(gm.page)).toEqual({ un: 1 });
+  await expect.poll(() => invested(gm.page)).toBe(0);
+
+  // Sans réponse : la fin du tour ferme la fenêtre et fait la dépense.
+  await invest(gm.page, 2);
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  await expect(windowOf(player.page)).toHaveCount(1);
+  expect(await points(gm.page)).toEqual({ un: 1 });
+  await combat.activate(gm.page, FOE);
+  await expect(windowOf(player.page)).toHaveCount(0);
+  await expect.poll(() => points(gm.page)).toEqual({});
+  expect(await invested(gm.page)).toBe(2);
+  await combat.end();
+});
 
 test('en manuel : annoncée une fois par tour, payée par qui clique, une seule fois', async ({
   gm,
@@ -219,6 +284,7 @@ test('en manuel : annoncée une fois par tour, payée par qui clique, une seule 
   expect([unsure!.request.data.infusions.length, unsure!.request.data.ask]).toEqual([1, true]);
   const before = { deux: 2, lent: 2, lien: 2 };
   expect(await points(gm.page)).toEqual(before);
+  expect(await windowOf(player.page).count()).toBe(0);
 
   // Un round à venir ne se paie pas d'avance.
   const forged = {

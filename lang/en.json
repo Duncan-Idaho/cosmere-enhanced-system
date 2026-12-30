@@ -96,7 +96,7 @@
         },
         "upkeep": {
           "Name": "Infusions spending Investiture",
-          "Hint": "At the start of its author's turn, each infusion spends one point; empty, it ends. To make it last, reinfuse before that turn. Author with no turn in the round (dead, absent): at the end of the round. Outside combat, nothing.",
+          "Hint": "At the start of its author's turn, each infusion spends one point; empty, it ends. In auto, a window first offers to reinfuse. Author with no turn in the round (dead, absent): at the end of the round. Outside combat, nothing.",
           "Due": "{name}: infusions spend their Investiture ({infusions}).",
           "Ask": "{name}: {infusions} spends one point, unless it is maintained for free.",
           "Done": "{name}: infusions spent ({infusions}).",
@@ -339,7 +339,14 @@
       "End": "End",
       "Over": "{infusion}, ended",
       "Spent": "Spent on the turn",
-      "EndedByDeath": "Death of the author"
+      "EndedByDeath": "Death of the author",
+      "Offer": {
+        "Title": "Reinfuse: {name}",
+        "Hint": "Points to add before this turn's spending. Investiture: {investiture}.",
+        "Own": "Infusions on yourself will take {points}.",
+        "Continue": "Continue"
+      },
+      "Reinfused": "Reinfused at the start of the turn"
     },
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",

@@ -96,7 +96,7 @@
         },
         "upkeep": {
           "Name": "Dépense des infusions",
-          "Hint": "Au début du tour de son auteur, chaque infusion dépense un point ; vide, elle finit. Pour la prolonger, réinfuser avant ce tour. Auteur sans tour dans le round (mort, absent) : à la fin du round. Hors rencontre, rien.",
+          "Hint": "Au début du tour de son auteur, chaque infusion dépense un point ; vide, elle finit. En auto, une fenêtre propose d'abord de réinfuser. Auteur sans tour dans le round (mort, absent) : à la fin du round. Hors rencontre, rien.",
           "Due": "{name} : les infusions dépensent leur investiture ({infusions}).",
           "Ask": "{name} : {infusions} dépense un point, sauf si elle est maintenue gratuitement.",
           "Done": "{name} : infusions dépensées ({infusions}).",
@@ -339,7 +339,14 @@
       "End": "Arrêter",
       "Over": "{infusion}, finie",
       "Spent": "Dépense au tour",
-      "EndedByDeath": "Mort de l'auteur"
+      "EndedByDeath": "Mort de l'auteur",
+      "Offer": {
+        "Title": "Réinfuser : {name}",
+        "Hint": "Points à remettre avant la dépense du tour. Investiture : {investiture}.",
+        "Own": "Les infusions sur soi en prendront {points}.",
+        "Continue": "Continuer"
+      },
+      "Reinfused": "Réinfusée au début du tour"
     },
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",

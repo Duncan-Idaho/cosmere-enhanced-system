@@ -2,7 +2,7 @@
 // suit la rencontre s'inscrit ici, pour que l'ordre se lise en un endroit.
 import { endBracedWithCombat } from '../braced-end';
 import { expireInCombat } from '../expiry';
-import { forgetUpkeep, upkeepAtRoundEnd, upkeepAtTurnStart } from '../infusions/upkeep';
+import { closeOffer, forgetUpkeep, upkeepAtRoundEnd, upkeepAtTurnStart } from '../infusions/upkeep';
 import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
 import { endStanceWithCombat } from '../stance-end';
 import { onDiscard, onStep, phaseOf, type StepContext } from '../turns';
@@ -32,7 +32,7 @@ export function registerTurnRules(): void {
   // Les infusions dépensent après Empowered : son investiture pleine paie celles qui puisent en lui.
   onStep('turnStart', expireStep, noteSurprised, refillAtTurnStart, upkeepAtTurnStart);
   // Afflicted agit encore au dernier tour d'un effet qui finit avec lui.
-  onStep('turnEnd', endSurprised, restInjuredAtTurnEnd, afflictedAtTurnEnd, expireStep);
+  onStep('turnEnd', closeOffer, endSurprised, restInjuredAtTurnEnd, afflictedAtTurnEnd, expireStep);
   onStep(
     'combatEnd',
     restInjured,

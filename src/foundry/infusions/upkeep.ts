@@ -6,12 +6,13 @@ import { countRound, roundsPerPoint, type Verdict, verdictOf } from '../../infus
 import { ruleMode } from '../../rules/automation';
 import type { RuleCall } from '../../rules/engine';
 import { automation } from '../../settings/settings';
-import { hooks, isAuthor, resolve, translate } from '../environment';
+import { hooks, isAuthor, logError, resolve, translate } from '../environment';
 import { holder } from '../read';
 import { propose, registerRule, trigger } from '../rules';
 import type { StepContext } from '../turns';
 import type { ActorDocument, CombatDocument, ItemDocument } from '../types';
 import { clockOf, lastAt } from './clock';
+import { type Offer, offer } from './offer';
 import {
   actorAt,
   allInfusions,
@@ -22,7 +23,7 @@ import {
   investitureOf,
   ranksOf,
 } from './read';
-import { exclusive, finish, owns, setPoints, trackRounds, userAt } from './write';
+import { exclusive, finish, owns, request, setPoints, trackRounds, userAt } from './write';
 
 const RULE = 'infusion.upkeep';
 
@@ -159,6 +160,46 @@ async function play(request: RuleRequest) {
   };
 }
 
+/** Les fenêtres ouvertes, par rencontre et auteur, et la dépense qui les attend. */
+const offers = new Map<string, { offer: Offer; spent: Promise<unknown> }>();
+const offerKey = (combat: string, actor: string) => `${combat}|${actor}`;
+
+/** La fenêtre d'abord, puis la dépense : la file des tours n'attend pas. */
+function offerThen(
+  key: string,
+  actor: ActorDocument,
+  external: Infusion[],
+  own: number,
+  next: () => Promise<unknown>,
+): void {
+  const listed = external.map((each) => ({ id: each.id, name: nameOf(each) }));
+  // Après un retour en arrière, celle d'avant a pu rester ouverte.
+  offers.get(key)?.offer.close();
+  const opened = offer(actor, listed, own);
+  const reason: Reason = { rule: RULE, label: translate('CES.Infusions.Reinfused') };
+  const task = async () => {
+    const added = await opened.added;
+    for (const { id } of external) {
+      if (added[id]) await request({ type: 'reinfuse', id, points: added[id], reason });
+    }
+  };
+  const spent = task()
+    .catch((error: unknown) => logError('reinfuse', error))
+    .then(next)
+    .finally(() => {
+      if (offers.get(key)?.offer === opened) offers.delete(key);
+    });
+  offers.set(key, { offer: opened, spent });
+}
+
+/** La fin du tour de l'auteur : une fenêtre restée ouverte se ferme, et la dépense a lieu. */
+export async function closeOffer({ event, actor }: StepContext): Promise<void> {
+  const open = actor && offers.get(offerKey(event.combat, actor.uuid));
+  if (!open) return;
+  open.offer.close();
+  await open.spent;
+}
+
 /** Compte ce round pour ces infusions d'un même personnage. */
 async function spend(
   actor: ActorDocument,
@@ -184,16 +225,32 @@ async function spend(
   const auto = isAuto();
   const wanted: string[] = [];
   const unsure: string[] = [];
+  /** Celles qu'il peut encore réinfuser, et ce que coûtent les siennes. */
+  const external: Infusion[] = [];
+  let own = 0;
   for (const infusion of infusions) {
     const verdict = judge(infusion);
     if (infusion.parent || verdict === 'free') continue;
     const counted = count(infusion, event.combat, round, auto && verdict !== 'ask');
     if (!counted) continue;
+    if (verdict === 'spend' && counted.falls) {
+      if (infusion.points === null) own += 1;
+      else external.push(infusion);
+    }
     // En auto, un round sans point à dépenser s'écrit quand même ; en manuel, il n'y a rien à proposer.
     if (verdict === 'ask') unsure.push(...(counted.falls ? [infusion.id] : []));
     else if (auto || counted.falls || verdict === 'end') wanted.push(infusion.id);
   }
-  if (wanted.length) await ask({ round, infusions: wanted }, trigger, 'Due');
+  if (wanted.length) {
+    const next = () => ask({ round, infusions: wanted }, trigger, 'Due');
+    const able = ['dead', 'unconscious'].every((status) => !actor.statuses.has(status));
+    const offered = auto && event.step === 'turnStart' && able && external.length > 0;
+    if (offered && investitureOf(actor).value > 0) {
+      offerThen(offerKey(event.combat, actor.uuid), actor, external, own, next);
+    } else {
+      await next();
+    }
+  }
   for (const id of unsure) await ask({ round, infusions: [id], ask: true }, propose, 'Ask');
 }
 
