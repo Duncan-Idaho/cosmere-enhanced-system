@@ -32,7 +32,7 @@ function row(infusion: Infusion, author: ActorDocument): HTMLElement {
     return line;
   }
   line.append(
-    button(text('Reinfuse'), 'plus', () => reinfuseBy(author, [infusion]), fail),
+    button(text('Reinfuse'), 'plus', () => reinfuseBy(author, infusion), fail),
     button(text('Recover'), 'rotate-left', () => recoverWindow(author, [infusion]), fail),
   );
   return line;

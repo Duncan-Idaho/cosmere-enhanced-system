@@ -14,6 +14,7 @@ import { registerInjurySurprised } from './foundry/injury-surprised';
 import { registerRest } from './foundry/rest';
 import { registerSceneEnd } from './foundry/scene-end';
 import { registerInfusionPlace } from './foundry/infusions/place';
+import { registerReinfuseLimit } from './foundry/infusions/limit';
 import { registerOfferQuery } from './foundry/infusions/offer';
 import { registerInfusionRange } from './foundry/infusions/range';
 import { registerReinfuse } from './foundry/infusions/reinfuse';
@@ -57,6 +58,7 @@ Hooks.once('init', () => {
   registerRulesQuery();
   registerInfusionsQuery();
   registerOfferQuery();
+  registerReinfuseLimit();
   registerTurnsQuery();
   registerTurnRules();
   watchTurns();

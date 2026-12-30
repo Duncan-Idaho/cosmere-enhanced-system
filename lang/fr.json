@@ -261,7 +261,7 @@
       },
       "reinfuse": {
         "Name": "Réinfuser",
-        "Description": "<p>Au début de votre tour, avant que vos infusions ne perdent un point, vous remettez de l’investiture dans l’une d’elles, à 5 pieds au plus, davantage avec certains talents. Chaque infusion demande sa propre action. Les illusions se réinfusent toutes ensemble par une action gratuite, à la portée de votre lien de spren.</p>"
+        "Description": "<p>Au début de votre tour, avant que vos infusions ne perdent un point, vous remettez de l’investiture dans l’une d’elles, à 5 pieds au plus, davantage avec certains talents. Vous ne pouvez en réinfuser qu’une seule par tour, pour une action. Les illusions se réinfusent toutes ensemble par une action gratuite, à la portée de votre lien de spren.</p>"
       }
     },
     "Requires": {
@@ -347,11 +347,17 @@
       "Offer": {
         "Title": "Infusions : {name}",
         "TurnHint": "Avant la dépense du tour : ce qui continue, et ce qui reçoit des points.",
-        "Hint": "Combien de points remettre. Chaque infusion demande un usage de l'action Réinfuser ; les illusions, un seul pour toutes.",
+        "Hint": "Une seule infusion à prolonger, et les illusions que vous voulez.",
         "Left": "Investiture restante : {points}",
         "Own": "Infusions sur soi",
         "Keep": "Continuer {infusion} (1 investiture)",
-        "External": "Autres infusions",
+        "External": "Prolonger une infusion",
+        "None": "Aucune",
+        "Choice": "{infusion} · {points} d'investiture · {distance}",
+        "Points": "Points à remettre",
+        "Illusions": "Illusions",
+        "UsedOne": "Une infusion a déjà été prolongée ce tour : une seule par tour.",
+        "UsedIllusions": "Les illusions ont déjà été réinfusées ce tour : une seule action gratuite par tour.",
         "Cost": {
           "act": "1 action",
           "fre": "action gratuite"

@@ -3,6 +3,7 @@
 import { endBracedWithCombat } from '../braced-end';
 import { expireInCombat } from '../expiry';
 import { closeOffer, forgetUpkeep, upkeepAtRoundEnd, upkeepAtTurnStart } from '../infusions/upkeep';
+import { newReinfuseTurn } from '../infusions/limit';
 import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
 import { endStanceWithCombat } from '../stance-end';
 import { onDiscard, onStep, phaseOf, type StepContext } from '../turns';
@@ -30,7 +31,15 @@ export function registerTurnRules(): void {
   onStep('roundEnd', restInjured, expireStep, upkeepAtRoundEnd);
   // Le malus de vitesse d'après s'être relevé finit ici, avant que le tour ne soit compté.
   // Les infusions dépensent après Empowered : son investiture pleine paie celles qui puisent en lui.
-  onStep('turnStart', expireStep, noteSurprised, refillAtTurnStart, upkeepAtTurnStart);
+  onStep(
+    'turnStart',
+    // Avant la dépense : sa fenêtre voit un tour neuf.
+    newReinfuseTurn,
+    expireStep,
+    noteSurprised,
+    refillAtTurnStart,
+    upkeepAtTurnStart,
+  );
   // Afflicted agit encore au dernier tour d'un effet qui finit avec lui.
   onStep('turnEnd', closeOffer, endSurprised, restInjuredAtTurnEnd, afflictedAtTurnEnd, expireStep);
   onStep(
