@@ -593,6 +593,8 @@ export type RuleId =
   | 'action.use'
   /** La pose de l'infusion que dit une action, à son usage. */
   | 'infusion.place'
+  /** La dépense des infusions, au début du tour de leur auteur. */
+  | 'infusion.upkeep'
   /** Fins de Braced : déplacement, attaque, fin de la rencontre. */
   | 'braced.end'
   /** Fin de la posture avec la rencontre. */
@@ -933,13 +935,13 @@ export interface InfusionsApi {
 }
 
 /**
- * Les deux règles des infusions, chacune en manuel ou en auto ; `infusion.upkeep` rejoindra `RuleId` avec l'issue #89.
+ * Les deux règles des infusions, chacune en manuel ou en auto.
  * `infusion.place` : la pose à l'usage. Une action à test n'est jamais posée d'office, même en auto : elle est
  * annoncée `due`, et qui juge le test la pose (`rules.run`) ou la refuse (`infusions.refuse`, l'investiture est
  * rendue). En manuel, la pose sur le personnage d'un autre attend de même l'accord de son propriétaire ou du MJ.
  * `infusion.upkeep` : la dépense au début du tour de l'auteur, jamais de la cible.
  */
-export type InfusionRuleId = 'infusion.place' | 'infusion.upkeep';
+export type InfusionRuleId = Extract<RuleId, `infusion.${string}`>;
 
 /** Les drapeaux du socle sur un personnage : ce qu'il a infusé. */
 export interface ActorFlags {

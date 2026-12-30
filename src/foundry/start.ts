@@ -24,6 +24,10 @@ function seatingOf(combat: CombatDocument, actor: string | undefined): Seating {
   };
 }
 
+/** A-t-il commencé un tour dans ce round ? */
+export const hasBegun = (combat: CombatDocument, actor: string): boolean =>
+  seatingOf(combat, actor).seats.some(({ started }) => started);
+
 /** La rencontre en cours du personnage ; à défaut, celle qui est affichée. */
 export function combatFor(actor: ActorDocument): CombatDocument | undefined {
   const all = [game.combat, ...game.combats!] as unknown as (CombatDocument | null)[];

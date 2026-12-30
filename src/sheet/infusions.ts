@@ -105,8 +105,14 @@ function row(infusion: Infusion, author: ActorDocument): HTMLElement {
       : text('Points', { points: String(points) });
   const where = location ?? carrier.name;
   line.append(element('span', '', [nameOf(infusion), where, state].join(' · ')));
-  if (points === null || !author.isOwner) return line;
+  if (parent || !author.isOwner) return line;
   const fail = () => report({ ok: false, refused: 'invalid' });
+  if (points === null) {
+    // Sur soi : rien à reprendre, mais l'arrêter est toujours possible.
+    const end = async () => report(await infusionsApi.end(id));
+    line.append(button(text('End'), 'xmark', end, fail));
+    return line;
+  }
   line.append(
     button(text('Reinfuse'), 'plus', () => reinfuse(infusion, author), fail),
     button(text('Recover'), 'rotate-left', () => recover(infusion), fail),

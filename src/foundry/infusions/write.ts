@@ -30,6 +30,7 @@ import { senderOf } from '../sender';
 import type { ActorDocument, EffectDocument, ItemDocument } from '../types';
 import { idFor } from '../action-apply';
 import { infusionBody } from './body';
+import { startOf } from './clock';
 import { announced } from './operation';
 import {
   actorAt,
@@ -237,7 +238,7 @@ export async function infuse(
     points,
     upkeep,
     progress: 0,
-    last: null,
+    last: startOf(author.uuid, host.actor.uuid),
     ...(parent ? { parent } : {}),
     ...located(host),
   });
@@ -254,11 +255,24 @@ export async function infuse(
   return { ok: true, change };
 }
 
+/** Où en est la cadence. */
+type Track = Pick<InfusionData, 'progress' | 'last'>;
+
+const tracked = ({ progress, last }: Track) => ({
+  [`${FLAGS}.infusion.progress`]: progress,
+  [`${FLAGS}.infusion.last`]: last,
+});
+
+/** Note un round compté, sans annonce : rien ne se voit changer. */
+export const trackRounds = (infusion: Infusion, track: Track) =>
+  effectOf(infusion)?.update(tracked(track));
+
 /** Change les points d'une infusion qui dure. */
-async function setPoints(
+export async function setPoints(
   infusion: Infusion,
   points: number,
   reason: Reason,
+  track?: Track,
 ): Promise<InfusionResult> {
   const effect = effectOf(infusion);
   if (!effect) return refuse('absent');
@@ -273,6 +287,7 @@ async function setPoints(
       {
         name: renamed(effect.name, infusion.points, points),
         [`${FLAGS}.infusion.points`]: points,
+        ...(track ? tracked(track) : {}),
       },
       operation,
     ),

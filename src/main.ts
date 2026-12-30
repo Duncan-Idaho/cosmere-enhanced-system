@@ -14,6 +14,8 @@ import { registerInjurySurprised } from './foundry/injury-surprised';
 import { registerRest } from './foundry/rest';
 import { registerSceneEnd } from './foundry/scene-end';
 import { registerInfusionPlace } from './foundry/infusions/place';
+import { registerOfferQuery } from './foundry/infusions/offer';
+import { registerInfusionUpkeep } from './foundry/infusions/upkeep';
 import { watchInfusions } from './foundry/infusions/watch';
 import { registerInfusionsQuery } from './foundry/infusions/write';
 import { watchSenders } from './foundry/sender';
@@ -51,6 +53,7 @@ Hooks.once('init', () => {
   watchSenders();
   registerRulesQuery();
   registerInfusionsQuery();
+  registerOfferQuery();
   registerTurnsQuery();
   registerTurnRules();
   watchTurns();
@@ -69,6 +72,7 @@ Hooks.once('init', () => {
   registerSceneEnd();
   watchInfusions();
   registerInfusionPlace();
+  registerInfusionUpkeep();
   registerErudition();
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {
