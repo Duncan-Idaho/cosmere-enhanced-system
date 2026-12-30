@@ -323,6 +323,7 @@
       "RecoverTitle": "Reclaim Investiture: {name}",
       "All": "All",
       "Cancel": "Cancel",
+      "Inherited": "Takes over the points of a freed target",
       "Refused": "Infusion refused: Investiture given back",
       "WithOrigin": "Ended with the original infusion",
       "Due": "{name}: an infusion waits for agreement (target: {target})",

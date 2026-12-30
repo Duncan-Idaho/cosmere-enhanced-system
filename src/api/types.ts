@@ -827,7 +827,10 @@ export interface InfusionData {
    * supérieur : ni un rechargement ni un retour en arrière ne débitent deux fois.
    */
   last: { combat: string | null; round: number | null; time: number | null } | null;
-  /** Cible en plus : l'identifiant de l'infusion d'origine, avec laquelle elle finit. */
+  /**
+   * Cible en plus : l'identifiant de l'infusion d'origine, avec laquelle elle finit. Si l'origine est seulement retirée de
+   * son porteur, une cible en plus en reçoit les points et perd ce champ ; les autres la désignent alors.
+   */
   parent?: string;
   /** Le texte du lieu (porte, mur, sol), quand l'effet vit sur l'auteur. */
   location?: string;

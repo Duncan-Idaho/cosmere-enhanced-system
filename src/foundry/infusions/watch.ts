@@ -18,7 +18,7 @@ import {
   infusionsIn,
   readInfusion,
 } from './read';
-import { exclusive, finish, orphan, register, unregister } from './write';
+import { bequeath, exclusive, finish, orphan, register, unregister } from './write';
 
 /**
  * Un échange (Item Piles) supprime l'objet, puis crée sa copie : le temps d'attendre celle-ci avant de dire que
@@ -109,26 +109,29 @@ function ended(infusion: Infusion, options: object, user: string): void {
   // Un objet peut porter plusieurs infusions : la marque ne vaut que pour celle qu'elle nomme.
   const own = mark?.id === infusion.id ? mark : undefined;
   if (own && !own.change) return;
+  // Partie autrement que par `end` ou faute de points, elle ne libère que cette cible : les points passent à une autre.
+  const left = !own && infusion.points !== null;
+  const passed = left && childrenOf(infusion).length > 0;
   announce(
     {
       change: 'ended',
       before: own?.before ?? infusion,
       after: null,
-      delta: own?.delta ?? -(infusion.points ?? 0),
+      delta: own?.delta ?? (passed ? 0 : -(infusion.points ?? 0)),
       reason,
       user,
     },
     own && id,
   );
-  if (keeps(user)) background(() => clean(infusion));
+  if (keeps(user)) background(() => clean(infusion, left));
 }
 
-async function clean(infusion: Infusion): Promise<void> {
-  const children = childrenOf(infusion);
+async function clean(infusion: Infusion, left: boolean): Promise<void> {
   const author = actorAt(infusion.author);
   if (author?.isOwner) await unregister(author, infusion.id);
+  if (left) return bequeath(infusion);
   const reason: Reason = { rule: 'manual', label: translate('CES.Infusions.WithOrigin') };
-  for (const child of children) {
+  for (const child of childrenOf(infusion)) {
     const effect = effectOf(child);
     if (effect && hostActor(effect)?.isOwner) await finish(child, reason);
   }

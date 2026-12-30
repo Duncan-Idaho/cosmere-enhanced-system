@@ -383,6 +383,131 @@ test('une infusion partagée se draine, se réinfuse et se reprend depuis chaque
   expect(description).toContain(WORLD.character);
 });
 
+test('libérer la cible qui porte les points les passe à une autre, même quand plusieurs partent à la fois', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page, 'manual', player.page);
+  /** Un groupe à 3 points, sur ces personnages ou ces jetons non liés nouveaux ; le premier porte les points. */
+  const group = (...bearers: string[]) =>
+    gm.page.evaluate(
+      async ({ id, character, adversary, bearers }) => {
+        const { infusions } = game.modules.get(id).api;
+        const author = game.actors.getName(character);
+        let parent: string | undefined;
+        const made = [];
+        for (const bearer of bearers) {
+          let into = game.actors.getName(bearer);
+          if (bearer.startsWith('jeton')) {
+            const actorId = game.actors.getName(adversary).id;
+            const data = { name: bearer, actorId, actorLink: false, x: 300, y: 300 };
+            const [token] = await canvas.scene.createEmbeddedDocuments('Token', [data]);
+            into = token.actor;
+          } else if (bearer === 'objet') {
+            const items = [{ name: 'Gourde', type: 'loot' }];
+            [into] = await game.actors.getName(adversary).createEmbeddedDocuments('Item', items);
+          }
+          const options = { surge: 'grv', into, ...(parent ? { parent } : { points: 3 }) };
+          const result = await infusions.infuse(author, options);
+          if (!result.ok) throw new Error(result.refused);
+          parent ??= result.change.after.id;
+          made.push(result.change.after.effect as string);
+        }
+        return made;
+      },
+      { ...names, bearers },
+    );
+  /** Les points écrits, et combien de cibles en plus désignent celle qui les porte. */
+  const state = (page: Page) =>
+    page.evaluate(({ id, character }) => {
+      const all = game.modules.get(id).api.infusions.by(game.actors.getName(character));
+      const origins = all.filter((each: any) => !each.parent);
+      return [
+        origins.map((each: any) => each.points),
+        all.filter((each: any) => each.parent === origins[0]?.id).length,
+        all.length,
+        all.every((each: any) => /\[\d+\]$/.test(fromUuidSync(each.effect).name)),
+      ];
+    }, names);
+  const remove = (page: Page, uuid: string) =>
+    page.evaluate(async (uuid) => void (await fromUuidSync(uuid).delete()), uuid);
+  const drainLast = () =>
+    gm.page.evaluate(async ({ id, character }) => {
+      const { infusions } = game.modules.get(id).api;
+      const last = infusions.by(game.actors.getName(character)).at(-1);
+      return (await infusions.drain(last.id, 9)).change.delta as number;
+    }, names);
+  const both = async (expected: unknown) => {
+    for (const page of [gm.page, player.page])
+      await expect.poll(() => state(page)).toEqual(expected);
+  };
+  const none = [[], 0, 0, true];
+  const infused = ['infused 3', 'infused 0', 'infused 0'];
+
+  // Par le MJ : l'adversaire est seul libéré.
+  const [first] = await group(WORLD.adversary, WORLD.ally, WORLD.character);
+  await both([[3], 2, 3, true]);
+  await remove(gm.page, first!);
+  await both([[3], 1, 2, true]);
+  for (const page of [gm.page, player.page]) {
+    await expect.poll(() => changes(page)).toEqual([...infused, 'ended 0', 'points 0']);
+  }
+  expect(await drainLast()).toBe(-3);
+  await both(none);
+
+  // Par un joueur, vers un personnage qui n'est pas à lui.
+  const [mine] = await group(WORLD.ally, WORLD.adversary);
+  await both([[3], 1, 2, true]);
+  await remove(player.page, mine!);
+  await both([[3], 0, 1, true]);
+  expect(await drainLast()).toBe(-3);
+  await both(none);
+
+  // Un objet : après le temps laissé à un échange.
+  const [flask] = await group('objet', WORLD.ally);
+  await remove(gm.page, flask!.split('.ActiveEffect.')[0]!);
+  await both([[3], 0, 1, true]);
+  expect(await drainLast()).toBe(-3);
+  await both(none);
+
+  const tokens = async (count: number, together: boolean) => {
+    await gm.page.evaluate(
+      async ([count, together]) => {
+        const ids = canvas.scene.tokens
+          .filter((token: any) => token.name.startsWith('jeton'))
+          .map((token: any) => token.id as string)
+          .slice(0, count);
+        if (together) await canvas.scene.deleteEmbeddedDocuments('Token', ids);
+        else await Promise.all(ids.map((id: string) => canvas.scene.tokens.get(id).delete()));
+      },
+      [count, together] as const,
+    );
+    await settled(gm.page, player.page);
+  };
+  for (const together of [true, false]) {
+    await group('jeton 1', 'jeton 2', 'jeton 3', WORLD.ally);
+    await both([[3], 3, 4, true]);
+    await tokens(2, together);
+    await both([[3], 1, 2, true]);
+    await tokens(1, together);
+    await both([[3], 0, 1, true]);
+    expect(await drainLast()).toBe(-3);
+    await both(none);
+  }
+  // Tous partis d'un coup : les points sont perdus, et annoncés perdus une fois.
+  await group('jeton 1', 'jeton 2');
+  await listen(gm.page);
+  await tokens(2, true);
+  await both(none);
+  expect((await changes(gm.page)).sort()).toEqual(['ended -3', 'ended 0']);
+
+  // Arrêtée par l'auteur, elle finit pour tous.
+  await group(WORLD.adversary, WORLD.ally);
+  await both([[3], 1, 2, true]);
+  expect(await call(player.page, 'end', '@first')).toEqual({ ok: true, delta: -3 });
+  await both(none);
+});
+
 test('la portée suit les talents, et le lien de spren pour une illusion ; d’un groupe, la cible la plus proche', async ({
   gm,
   player,
