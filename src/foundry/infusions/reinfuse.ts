@@ -1,5 +1,6 @@
-// Réinfuser est une action du personnage (« Réinfuser », dans le pack du socle) : une par infusion, une seule pour toutes les illusions, que le suivi de combat
-// compte. La fenêtre de l'action, celle du début du tour et le bouton de la fiche passent tous par elle.
+// Réinfuser est une action du personnage (« Réinfuser », dans le pack du socle) : une par infusion, une seule pour toutes
+// les illusions, que le suivi de combat compte. La fenêtre de l'action, celle du début du tour et le bouton de la fiche
+// passent tous par elle.
 import type { Infusion, InfusionResult, Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { isIllusion, reinfuseCost } from '../../infusions/terms';
@@ -249,7 +250,7 @@ export async function reinfuseBy(author: ActorDocument, infusions: Infusion[]): 
   await reinfuseWindow(author, { external: infusions, hint: text('Offer.Hint'), alone: 1 });
 }
 
-/** L'usage de l'action ouvre d'abord la fenêtre : c'est elle qui l'utilise, une fois par infusion, une seule pour les illusions. */
+/** L'usage de l'action ouvre d'abord la fenêtre : c'est elle qui l'utilise ensuite. */
 export function registerReinfuse(): void {
   const { on } = hooks();
   on('cosmere-rpg.preUseItem', ((

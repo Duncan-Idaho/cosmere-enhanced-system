@@ -512,6 +512,20 @@ function prepare(
     return now ? play(now) : refuse('absent');
   };
 
+  if (request.type !== 'drain' && !owns(user, author)) return { refused: 'noRight' };
+  if (request.type === 'end') {
+    return { writes: [carrier], play: fresh((now) => finish(now, reason)) };
+  }
+  if (request.type === 'move') {
+    if (!author) return { refused: 'absent' };
+    const host = hostOf(request.into, author);
+    if (!host) return { refused: 'invalid' };
+    return {
+      writes: [author, carrier, host.actor],
+      play: fresh((now) => move(author, now, host, reason)),
+    };
+  }
+
   // Les points d'une cible en plus sont ceux de l'infusion d'origine : c'est elle qui change.
   const source = originOf(infusion);
   const origin = source && effectOf(source);
@@ -532,20 +546,8 @@ function prepare(
     };
   }
 
-  if (!owns(user, author)) return { refused: 'noRight' };
-  if (request.type === 'end') {
-    return { writes: [carrier], play: fresh((now) => finish(now, reason)) };
-  }
   // L'auteur a disparu : personne à payer, ni à qui rendre.
   if (!author) return { refused: 'absent' };
-  if (request.type === 'move') {
-    const host = hostOf(request.into, author);
-    if (!host) return { refused: 'invalid' };
-    return {
-      writes: [author, carrier, host.actor],
-      play: fresh((now) => move(author, now, host, reason)),
-    };
-  }
   const { points } = request;
   if (source.points === null || (points !== undefined && !isPoints(points))) {
     return { refused: 'invalid' };
