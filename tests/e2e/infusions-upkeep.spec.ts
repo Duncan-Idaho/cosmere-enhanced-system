@@ -556,3 +556,25 @@ test('au début du tour, ce qui finirait est marqué et le reste, et la marque s
   await expect.poll(() => points(gm.page)).toEqual({ un: 1, trois: 2, soi: null });
   await combat.end();
 });
+
+test('le MJ prolonge depuis la fiche, l’infusion du bouton déjà choisie : 3 points d’un coup', async ({
+  gm,
+}) => {
+  await automate(gm.page, 'manual');
+  await invest(gm.page, 4);
+  await infuse(gm.page, 'un', FOE, 1);
+  await infuse(gm.page, 'deux', FOE, 2);
+  await gm.page.evaluate((name) => game.actors.getName(name).sheet.render(true), HERO);
+  const sheet = gm.page.locator('.application.sheet.actor').last();
+  await sheet.locator('nav [data-tab="effects"]').first().click();
+  const id = await idOf(gm.page, 'deux');
+  await sheet
+    .locator(`.ces-infusion[data-infusion="${id}"]`)
+    .getByRole('button', { name: REINFUSE })
+    .click();
+  await expect(windowOf(gm.page).locator(`input[name="pick"][value="${id}"]`)).toBeChecked();
+  await windowOf(gm.page).locator('input[name="points"]').fill('3');
+  await windowOf(gm.page).locator('button[data-action="ok"]').click();
+  await expect.poll(() => points(gm.page)).toEqual({ un: 1, deux: 5 });
+  await expect.poll(() => invested(gm.page)).toBe(1);
+});
