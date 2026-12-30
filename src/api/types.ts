@@ -728,6 +728,8 @@ export interface ActionRule {
   infuses?: InfusionRule;
   /** Son usage ouvre la fenêtre de reprise : l'auteur y reprend des points de ses infusions. */
   recovers?: boolean;
+  /** Pour qui possède l'objet (un talent) : d'où il peut réinfuser et reprendre ses infusions. */
+  infusionReach?: InfusionReach;
   /** Le coût réel, quand celui de l'objet ne le dit pas. */
   cost?: { type: 'act' | 'rea' | 'fre' | 'spe'; value?: number };
 }
@@ -812,7 +814,10 @@ export interface InfusionData {
   /** Clé de la surge. */
   surge: string;
   target: InfusionTarget;
-  /** Investiture infusée. `null` : sur soi (elle puise dans l'investiture de l'auteur) ou cible en plus. */
+  /**
+   * Investiture infusée. `null` : sur soi (elle puise dans l'investiture de l'auteur), ou cible en plus (ses points sont
+   * ceux de l'infusion d'origine, `parent`).
+   */
   points: number | null;
   upkeep: InfusionUpkeep;
   /** Rounds déjà comptés vers le prochain point, de 0 à `every` − 1. */
@@ -841,6 +846,15 @@ export interface InfusionRule {
   /** Cibles en plus, liées à la première (`parent`), sans points propres. */
   more?: Amount;
 }
+
+/**
+ * Ce qu'un talent change à la portée des infusions, en pieds : `feet`, la portée elle-même (5 sans talent) ; `bond`, celle
+ * du lien de spren (30 sans talent), que seule Illumination utilise. De plusieurs talents, le plus grand l'emporte.
+ */
+export type InfusionReach = ({ feet: number } | { bond: number }) & {
+  /** Seulement pour ces surges ; absent : toutes. */
+  surges?: string[];
+};
 
 /** Une pose qui attend un accord : l'investiture est déjà dépensée. */
 export interface PendingInfusion {
@@ -915,7 +929,10 @@ export interface InfusionsApi {
   pending(author: Ref): Record<string, PendingInfusion>;
   /** Pose une infusion. Rien n'est retiré à l'auteur : le système a déjà pris l'investiture à l'usage de l'action. */
   infuse(author: Ref, options: InfuseOptions): Promise<InfusionResult>;
-  /** L'auteur remet des points, payés de son investiture. */
+  /**
+   * L'auteur remet des points, payés de son investiture. Comme `drain` et `recover`, l'identifiant d'une cible en plus
+   * vaut celui de l'infusion d'origine : les points sont à tout le groupe, et `change` décrit l'origine.
+   */
   reinfuse(id: string, points: number, options?: { reason?: Reason }): Promise<InfusionResult>;
   /**
    * Une créature ou un objet (`by`) retire des points ; à 0, l'infusion finit. Personne n'est crédité : `change.delta`

@@ -13,7 +13,6 @@ import type { StepContext } from '../turns';
 import type { ActorDocument, CombatDocument, ItemDocument } from '../types';
 import { clockOf, lastAt } from './clock';
 import { type Offer, offer } from './offer';
-import { rangeTo } from './range';
 import {
   actorAt,
   allInfusions,
@@ -217,7 +216,6 @@ async function spend(
   /** Ce qui se décide avant la dépense : poursuivre les siennes, réinfuser les autres. */
   const own: string[] = [];
   const external: string[] = [];
-  let reachable = false;
   for (const infusion of infusions) {
     const verdict = judge(infusion);
     if (infusion.parent || verdict === 'free') continue;
@@ -225,7 +223,6 @@ async function spend(
     if (!counted) continue;
     if (verdict === 'spend' && counted.falls) {
       (infusion.points === null ? own : external).push(infusion.id);
-      reachable ||= infusion.points !== null && !rangeTo(actor, infusion).blocked;
     }
     // En auto, un round sans point à dépenser s'écrit quand même ; en manuel, il n'y a rien à proposer.
     if (verdict === 'ask') unsure.push(...(counted.falls ? [infusion.id] : []));
@@ -234,8 +231,8 @@ async function spend(
   if (wanted.length) {
     const next = () => ask({ round, infusions: wanted }, trigger, 'Due');
     const able = ['dead', 'unconscious'].every((status) => !actor.statuses.has(status));
-    // Rien à poursuivre et tout hors de portée : la fenêtre n'aurait rien à demander.
-    const offered = auto && event.step === 'turnStart' && able && (own.length > 0 || reachable);
+    // Même hors de portée : la fenêtre dit pourquoi rien ne se réinfuse (décision de l'humain, #89).
+    const offered = auto && event.step === 'turnStart' && able && own.length + external.length > 0;
     if (offered && investitureOf(actor).value > 0) {
       offerThen(offerKey(event.combat, actor.uuid), actor, own, external, next);
     } else {

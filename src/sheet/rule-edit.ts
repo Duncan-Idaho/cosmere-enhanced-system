@@ -82,6 +82,8 @@ export function setRank(flag: ActionFlag, rank: Rank | null): ActionFlag {
 
 /** Ce qu'on recopie d'une règle héritée sur l'objet : tout, sauf les effets, rangés à part. */
 export function flagOf(rule: ActionRule): ActionFlag {
-  const { removes, requires, movement, cost } = rule;
-  return structuredClone(pruned({ removes, requires, movement, cost }) ?? {});
+  const { removes, requires, movement, infuses, recovers, infusionReach, cost } = rule;
+  return structuredClone(
+    pruned({ removes, requires, movement, infuses, recovers, infusionReach, cost }) ?? {},
+  );
 }

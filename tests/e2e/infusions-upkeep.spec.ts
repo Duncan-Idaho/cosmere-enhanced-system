@@ -270,7 +270,7 @@ test('la fenêtre s’ouvre pour une infusion sur soi seule ; cochée, elle pass
   await expect.poll(() => points(gm.page)).toEqual({ soi: null, un: 1 });
   await expect.poll(() => invested(gm.page)).toBe(0);
 
-  // Rien à poursuivre et tout hors de portée : la dépense part sans rien demander.
+  // Rien à poursuivre et tout hors de portée : la fenêtre s'ouvre pour le dire, sans rien laisser saisir.
   await invest(gm.page, 3);
   await gm.page.evaluate(
     async ([id, hero]) => {
@@ -283,13 +283,16 @@ test('la fenêtre s’ouvre pour une infusion sur soi seule ; cochée, elle pass
   );
   await combat.nextRound();
   await combat.activate(player.page, HERO);
+  await expect(windowOf(player.page)).toContainText(/out of range|hors de portée/);
+  await expect(windowOf(player.page).locator('input[type="number"]')).toBeDisabled();
+  await answer(player.page, combat);
   await expect.poll(() => points(gm.page)).toEqual({});
-  expect(await windowOf(player.page).count()).toBe(0);
+  expect(await invested(gm.page)).toBe(3);
   await combat.end();
 });
 
 test(
-  'Advanced Encounters compte une action par infusion réinfusée au début du tour, aucune pour une illusion',
+  'Advanced Encounters compte une action par infusion réinfusée au début du tour, une seule gratuite pour deux illusions',
   { tag: ['@encounters'] },
   async ({ gm, player }) => {
     await automate(gm.page, 'auto');
@@ -300,6 +303,7 @@ test(
     await infuse(gm.page, 'grv', FOE, 2);
     await infuse(gm.page, 'adh', FOE, 2);
     await infuse(gm.page, 'ill', FOE, 2);
+    await infuse(gm.page, 'ill', ALLY, 2);
     /** Les actions qui restent au personnage, et ses actions gratuites. */
     const actions = (page: Page) =>
       page.evaluate((id) => {
@@ -313,8 +317,20 @@ test(
     await combat.nextRound();
     await combat.activate(player.page, HERO);
     const [before] = await actions(gm.page);
-    await answer(player.page, combat, { 0: 1, 1: 1, 2: 1 });
-    await expect.poll(() => points(gm.page)).toEqual({ grv: 2, adh: 2, ill: 2 });
+    const cards = () => gm.page.evaluate(() => game.messages.size as number);
+    const said = await cards();
+    await answer(player.page, combat, { 0: 1, 1: 1, 2: 1, 3: 1 });
+    const all = () =>
+      gm.page.evaluate(
+        ([id, hero]) =>
+          game.modules
+            .get(id)
+            .api.infusions.by(game.actors.getName(hero))
+            .map((each: any) => each.points as number),
+        [MODULE_ID, HERO] as const,
+      );
+    await expect.poll(all).toEqual([2, 2, 2, 2]);
+    expect(await cards()).toBe(said + 3);
     for (const page of [gm.page, player.page]) {
       await expect.poll(() => actions(page)).toEqual([before! - 2, 1]);
     }

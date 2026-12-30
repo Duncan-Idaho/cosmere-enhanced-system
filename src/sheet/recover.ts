@@ -4,8 +4,8 @@ import type { ActionRule, Infusion } from '../api/types';
 import { catalogApi } from '../foundry/catalog';
 import { hooks, logError, translate } from '../foundry/environment';
 import { infusionsApi } from '../foundry/infusions/api';
-import { rangeTo } from '../foundry/infusions/range';
-import { infusionsBy, investitureOf } from '../foundry/infusions/read';
+import { closest, rangeTo } from '../foundry/infusions/range';
+import { infusionsBy, investitureOf, pointsOf } from '../foundry/infusions/read';
 import { placedName } from '../foundry/infusions/reinfuse';
 import { report } from '../foundry/infusions/report';
 import type { ActorDocument, ItemDocument } from '../foundry/types';
@@ -27,11 +27,11 @@ interface Row {
 }
 
 function rowOf(infusion: Infusion, author: ActorDocument): Row {
-  const { label, blocked } = rangeTo(author, infusion);
+  const { label, blocked } = rangeTo(author, infusion, 'recover');
   const { value, max } = investitureOf(author);
   return {
     infusion,
-    most: Math.min(infusion.points!, room(value, max)),
+    most: Math.min(pointsOf(infusion) ?? 0, room(value, max)),
     label: `${placedName(infusion)} (${label})`,
     blocked,
   };
@@ -130,7 +130,9 @@ export function registerRecover(): void {
   hooks().on('cosmere-rpg.useItem', (item: ItemDocument & { actor?: ActorDocument | null }) => {
     const { actor } = item;
     if (!actor || !recovers(item)) return;
-    const infusions = infusionsBy(actor).filter(({ points }) => points !== null);
+    const infusions = infusionsBy(actor)
+      .filter(({ points }) => points !== null)
+      .map((each) => closest(actor, each, 'recover'));
     // Rien d'infusé : l'usage reste ce qu'il est dans le système.
     if (!infusions.length) return;
     recoverWindow(actor, infusions).catch((error: unknown) => logError('recover window', error));

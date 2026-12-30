@@ -317,6 +317,9 @@ export const BUILTIN: Entries = {
       ],
     },
   ],
+  '4a51e76b5328069aae4be082d3eb6acb56e4f7e8e97fc8eab71ee001fef448eb': {
+    infusionReach: { feet: 20 },
+  },
   '4ad5910e9dafb92df1358304678516ec2a2b4b10c3c38e248317a40608f1e945': {
     applies: [
       {
@@ -501,6 +504,9 @@ export const BUILTIN: Entries = {
       texts: ['c68112d10f6a'],
     },
   ],
+  '8d20bc921ea6326ae011c7b276994744b3a6a0b8484006865e170f800348e152': {
+    infusionReach: { feet: 20 },
+  },
   '8d4f40fe54daad69c1d11c4d8e8528747b1df626722c44f6f307218df05b4a1a': {
     texts: ['278847e272d9', '73ad10100174'],
     movement: { distance: { feet: 10 } },
@@ -543,6 +549,9 @@ export const BUILTIN: Entries = {
   },
   '9ad9e902222059e831ca9c03cd168d2ea53629098724e6e3d0907b8126b199f3': {
     cost: { type: 'act', value: 2 },
+  },
+  '9b223e612efa7b685a0abe4b3a4a1c8bccb6fad0e85e27d364428b5ed32b251f': {
+    infusionReach: { bond: 100 },
   },
   '9b2380476533c0b39016d0060ff06f4729db61574bb4886fea6ff7e78cfa9adf': {
     applies: [{ status: 'focused', target: 'targets', on: 'use' }],
@@ -759,6 +768,7 @@ export const BUILTIN: Entries = {
       },
     ],
   },
+  ce845803ab16a7e6dd68f07dd35fc493af5c699c53df75f10b87c18dbf7f5199: { infusionReach: { feet: 20 } },
   cf1e36b44feb6d72793341d0c98d014084028a3d3a6340e2d8aa67e757bab192: {
     applies: [
       { status: 'restrained', target: 'targets', on: 'hit' },

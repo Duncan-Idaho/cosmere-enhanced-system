@@ -261,7 +261,7 @@
       },
       "reinfuse": {
         "Name": "Reinfuse",
-        "Description": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet. Each infusion takes its own action; reinfusing an illusion is free and has no distance check.</p>"
+        "Description": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Each infusion takes its own action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>"
       }
     },
     "Requires": {
@@ -346,7 +346,7 @@
       "Offer": {
         "Title": "Infusions: {name}",
         "TurnHint": "Before this turn's spending: what goes on, and what gets more points.",
-        "Hint": "How many points to add. Each infusion is one use of the Reinfuse action.",
+        "Hint": "How many points to add. Each infusion is one use of the Reinfuse action; illusions take a single one together.",
         "Left": "Investiture left: {points}",
         "Own": "Infusions on yourself",
         "Keep": "Continue {infusion} (1 Investiture)",
@@ -367,8 +367,15 @@
       },
       "InReach": {
         "Name": "Reinfuse and reclaim only within reach",
-        "Hint": "The windows refuse an infusion more than 5 feet away. Off, they only say so. An unknown distance never blocks, nor does an illusion."
+        "Hint": "The windows refuse an infusion out of range: more than 5 feet, or 30 (the spren bond) for an illusion, further with some talents. Off, they only say so. An unknown distance never blocks."
       },
+      "IllusionRecovery": {
+        "Name": "Range to reclaim an illusion",
+        "Hint": "How far a character can reclaim the Investiture of an illusion. Reinfusing it always follows the spren bond.",
+        "bond": "The spren bond",
+        "reach": "Reach, like other infusions"
+      },
+      "KeptBy": "Kept up by {name}, with their Investiture.",
       "Stopped": "Not continued",
       "NothingToReinfuse": "No infusion with points to reinfuse."
     },
@@ -531,7 +538,9 @@
         "item": "an item",
         "location": "a location"
       },
-      "Recovers": "Reclaims points from one's infusions"
+      "Recovers": "Reclaims points from one's infusions",
+      "InfusionReach": "Infusion range: {feet} ft",
+      "InfusionBond": "Spren bond range: {feet} ft"
     }
   }
 }

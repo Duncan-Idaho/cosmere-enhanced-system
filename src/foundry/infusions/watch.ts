@@ -3,6 +3,7 @@
 // plus qui finissent avec l'infusion d'origine.
 import type { Infusion, Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
+import { following } from '../../infusions/data';
 import { hooks, isAuthor, logError, translate } from '../environment';
 import type { ActorDocument, EffectDocument, ItemDocument, TokenDocument } from '../types';
 import { announce, announced, markOf } from './operation';
@@ -84,7 +85,22 @@ function onUpdated(effect: EffectDocument, changed: object, options: object, use
   const { infusion: mark, reason, id } = markOf(options);
   if (!mark?.change) return;
   const { change, before, delta } = mark;
-  announce({ change, before, after: readInfusion(effect), delta, reason: reason!, user }, id);
+  const after = readInfusion(effect);
+  announce({ change, before, after, delta, reason: reason!, user }, id);
+  if (after && change === 'points' && keeps(user)) background(() => tellPoints(after));
+}
+
+/** Les cibles en plus disent les points de l'origine : leur nom les suit. */
+async function tellPoints({ id }: Infusion): Promise<void> {
+  // Relue : les points ont pu changer encore.
+  const origin = findInfusion(id);
+  if (!origin?.points) return;
+  for (const child of childrenOf(origin)) {
+    const effect = effectOf(child);
+    if (!effect || !hostActor(effect)?.isOwner) continue;
+    const name = following(effect.name, origin.points);
+    if (name !== effect.name) await effect.update({ name });
+  }
 }
 
 /** L'infusion n'est plus : annoncée chez tous ; ce qui en dépend finit. */

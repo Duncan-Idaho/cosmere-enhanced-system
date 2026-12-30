@@ -74,6 +74,18 @@ function checkInfusion(rule: unknown, fail: (what: string) => never): void {
   }
 }
 
+function checkReach(reach: unknown, fail: (what: string) => never): void {
+  if (!isObject(reach)) return fail('infusionReach must be an object');
+  const { feet, bond, surges } = reach;
+  // L'un ou l'autre, jamais les deux.
+  if ((feet === undefined) === (bond === undefined) || !isAmount(feet ?? bond)) {
+    fail('infusionReach must be { feet } or { bond }, a number >= 0');
+  }
+  if (surges !== undefined && !isList(surges, (id) => typeof id === 'string' && id !== '')) {
+    fail('infusionReach.surges must be a list of surges');
+  }
+}
+
 /** Lève une erreur si la règle est mal écrite. */
 export function checkRule(rule: unknown, path: string): asserts rule is ActionRule {
   const fail = (what: string): never => {
@@ -90,6 +102,7 @@ export function checkRule(rule: unknown, path: string): asserts rule is ActionRu
     movement,
     infuses,
     recovers,
+    infusionReach,
     cost,
   } = rule;
   if (texts !== undefined && !isList(texts, isPrint)) {
@@ -145,6 +158,7 @@ export function checkRule(rule: unknown, path: string): asserts rule is ActionRu
   }
   if (infuses !== undefined) checkInfusion(infuses, fail);
   if (recovers !== undefined && typeof recovers !== 'boolean') fail('recovers must be a boolean');
+  if (infusionReach !== undefined) checkReach(infusionReach, fail);
   if (cost !== undefined) {
     if (!isObject(cost) || !['act', 'rea', 'fre', 'spe'].includes(cost.type as string)) {
       return fail('cost.type must be act, rea, fre or spe');

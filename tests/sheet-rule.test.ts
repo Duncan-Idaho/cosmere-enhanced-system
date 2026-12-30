@@ -67,6 +67,12 @@ describe('les conditions saisies', () => {
         texts: ['0123456789ab'],
       }),
     ).toEqual({ movement: { distance: { rate: 1 } } });
+    const infusions = {
+      infuses: { surge: 'grv', into: ['self' as const] },
+      recovers: true,
+      infusionReach: { feet: 20 },
+    };
+    expect(flagOf(infusions)).toEqual(infusions);
   });
 });
 

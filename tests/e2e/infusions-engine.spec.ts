@@ -257,8 +257,13 @@ test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fi
   await prepare(gm.page, 'auto', player.page);
   await target(player.page, WORLD.adversary, WORLD.ally);
   await use(player.page, gm.page, PLAIN.name, 2);
-  // La cible en plus est liée à la première, sans points.
-  const linked = { target: 'character', points: null, carrier: WORLD.ally, name: PLAIN.name };
+  // La cible en plus est liée à la première, sans points à elle : son nom dit ceux de l'origine.
+  const linked = (points: number) => ({
+    target: 'character',
+    points: null,
+    carrier: WORLD.ally,
+    name: `${PLAIN.name} [${points}]`,
+  });
   const first = (points: number) => ({
     target: 'character',
     points,
@@ -266,7 +271,7 @@ test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fi
     name: `${PLAIN.name} [${points}]`,
   });
   for (const page of [gm.page, player.page]) {
-    await expect.poll(() => made(page)).toEqual([first(2), linked]);
+    await expect.poll(() => made(page)).toEqual([first(2), linked(2)]);
     await expect.poll(() => invested(page)).toBe(INVESTED - 2);
   }
 
@@ -275,7 +280,7 @@ test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fi
   await inReach(gm.page, false);
   const cards = () => gm.page.evaluate(() => game.messages.size as number);
   const before = await cards();
-  await reinfuseWindow(player.page, 1);
+  await reinfuseWindow(player.page, 2);
   // L'action manque à la fiche : elle sert quand même, et rien n'y est ajouté.
   await expect.poll(cards).toBe(before + 1);
   expect(
@@ -285,12 +290,12 @@ test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fi
       WORLD.character,
     ),
   ).toBe(false);
-  await expect.poll(() => made(player.page)).toEqual([first(3), linked]);
-  await expect.poll(() => invested(player.page)).toBe(INVESTED - 3);
+  await expect.poll(() => made(player.page)).toEqual([first(4), linked(4)]);
+  await expect.poll(() => invested(player.page)).toBe(INVESTED - 4);
 
   await pointsWindow(player.page, /reclaim|reprendre/i, 1);
-  await expect.poll(() => made(player.page)).toEqual([first(2), linked]);
-  await expect.poll(() => invested(player.page)).toBe(INVESTED - 2);
+  await expect.poll(() => made(player.page)).toEqual([first(3), linked(3)]);
+  await expect.poll(() => invested(player.page)).toBe(INVESTED - 3);
 
   // Tout reprendre finit l'infusion, et celle qui en dépend.
   await pointsWindow(player.page, /reclaim|reprendre/i, null);
@@ -308,8 +313,172 @@ test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fi
   for (const page of [gm.page, player.page]) {
     await expect
       .poll(() => changes(page))
-      .toEqual(['infused 2', 'infused 0', 'points 1', 'points -1', 'ended -2', 'ended 0']);
+      .toEqual(['infused 2', 'infused 0', 'points 2', 'points -1', 'ended -3', 'ended 0']);
   }
+});
+
+test('une infusion partagée se draine, se réinfuse et se reprend depuis chaque cible ; retirer une cible en plus ne libère qu’elle', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page, 'auto', player.page);
+  /** Un geste sur la dernière infusion du personnage : la cible en plus. */
+  const onChild = (page: Page, method: string, ...args: unknown[]): Promise<any> =>
+    page.evaluate(
+      async ({ id, character, method, args }) => {
+        const { infusions } = game.modules.get(id).api;
+        const child = infusions.by(game.actors.getName(character)).find((each: any) => each.parent);
+        const result = await infusions[method](child.id, ...args);
+        return result.ok ? { ok: true, delta: result.change.delta } : result;
+      },
+      { ...names, method, args },
+    );
+  const seen = async (page: Page) =>
+    (await made(page)).map(({ carrier, name }: any) => [
+      carrier,
+      name.replace(PLAIN.name, '').trim(),
+    ]);
+  const group = (points: number) => [
+    [WORLD.adversary, `[${points}]`],
+    [WORLD.ally, `[${points}]`],
+  ];
+  await target(player.page, WORLD.adversary, WORLD.ally);
+  await use(player.page, gm.page, PLAIN.name, 3);
+  await expect.poll(() => seen(player.page)).toEqual(group(3));
+
+  // Le joueur possède l'allié, pas l'adversaire qui porte les points.
+  expect(await onChild(player.page, 'drain', 1)).toEqual({ ok: true, delta: -1 });
+  for (const page of [gm.page, player.page]) await expect.poll(() => seen(page)).toEqual(group(2));
+  expect(await invested(gm.page)).toBe(INVESTED - 3);
+  expect(await onChild(player.page, 'reinfuse', 2)).toEqual({ ok: true, delta: 2 });
+  for (const page of [gm.page, player.page]) await expect.poll(() => seen(page)).toEqual(group(4));
+  expect(await onChild(player.page, 'recover', 1)).toEqual({ ok: true, delta: -1 });
+  await expect.poll(() => seen(player.page)).toEqual(group(3));
+
+  // Finir une cible en plus ne libère qu'elle.
+  expect(await onChild(player.page, 'end')).toEqual({ ok: true, delta: 0 });
+  await expect.poll(() => seen(gm.page)).toEqual(group(3).slice(0, 1));
+
+  // Vidée par une cible, elle finit pour toutes.
+  const parent = await gm.page.evaluate(
+    ({ id, character }) =>
+      game.modules.get(id).api.infusions.by(game.actors.getName(character))[0].id as string,
+    names,
+  );
+  const link = (into: string, parent: string) =>
+    call(gm.page, 'infuse', `@${WORLD.character}`, { surge: 'grv', into, parent });
+  expect((await link(`@${WORLD.ally}`, parent)).ok).toBe(true);
+  expect(await onChild(player.page, 'drain', 9)).toEqual({ ok: true, delta: -3 });
+  await expect.poll(() => made(gm.page)).toEqual([]);
+
+  // Une origine sur soi n'a pas de points : rien à drainer, et l'effet dit qui l'entretient.
+  const own = await call(gm.page, 'infuse', `@${WORLD.character}`, { surge: 'grv', into: 'self' });
+  expect(own.ok).toBe(true);
+  expect((await link(`@${WORLD.ally}`, '@first')).ok).toBe(true);
+  expect(await onChild(gm.page, 'drain', 1)).toEqual({ ok: false, refused: 'invalid' });
+  const description = await gm.page.evaluate(
+    (name) => [...game.actors.getName(name).effects][0].description as string,
+    WORLD.ally,
+  );
+  expect(description).toContain(WORLD.character);
+});
+
+test('la portée suit les talents, et le lien de spren pour une illusion ; d’un groupe, la cible la plus proche', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page, 'manual', player.page);
+  const reach = (infusionReach: object) =>
+    gm.page.evaluate(
+      ([name, id, infusionReach]) =>
+        game.actors.getName(name).createEmbeddedDocuments('Item', [
+          {
+            name: 'Portée (essai)',
+            type: 'talent',
+            flags: { [id]: { action: { infusionReach } } },
+          },
+        ]),
+      [WORLD.character, MODULE_ID, infusionReach] as const,
+    );
+  const add = (surge: string, into: unknown, more: object = {}) =>
+    call(gm.page, 'infuse', `@${WORLD.character}`, { surge, into, ...more });
+  await gm.page.evaluate(
+    (name) => game.actors.getName(name).update({ 'system.resources.inv.value': 1 }),
+    WORLD.character,
+  );
+  expect((await add('grv', `@${WORLD.adversary}`, { points: 2 })).ok).toBe(true);
+  expect((await add('ill', `@${WORLD.adversary}`, { points: 2 })).ok).toBe(true);
+  await expect.poll(async () => (await made(player.page)).length).toBe(2);
+  /** Pour chaque infusion de la fenêtre qu'ouvre ce bouton : est-elle hors de portée ? */
+  const blocked = async (label: RegExp, row: number) => {
+    const sheet = player.page.locator('.application.sheet.actor').last();
+    await player.page.evaluate(
+      (name) => game.actors.getName(name).sheet.render(true),
+      WORLD.character,
+    );
+    await sheet.locator('nav [data-tab="effects"]').first().click();
+    await sheet.locator('.ces-infusion').nth(row).getByRole('button', { name: label }).click();
+    const dialog = player.page.locator('.ces-reinfuse, .ces-recover');
+    const result = await dialog.locator('input[type="number"]').isDisabled();
+    await dialog.locator('[data-action="close"]').first().click();
+    await expect(dialog).toHaveCount(0);
+    return result;
+  };
+  const REINFUSE = /reinfuse|réinfuser/i;
+  const RECOVER = /reclaim|reprendre/i;
+  // À 25 pieds : hors de l'allonge, mais dans le lien de spren.
+  expect(await blocked(REINFUSE, 0)).toBe(true);
+  expect(await blocked(REINFUSE, 1)).toBe(false);
+  expect(await blocked(RECOVER, 1)).toBe(false);
+  await gm.page.evaluate((id) => game.settings.set(id, 'illusionRecovery', 'reach'), MODULE_ID);
+  await settled(gm.page, player.page);
+  expect(await blocked(RECOVER, 1)).toBe(true);
+  expect(await blocked(REINFUSE, 1)).toBe(false);
+
+  await reach({ feet: 30, surges: ['adh'] });
+  await settled(gm.page, player.page);
+  expect(await blocked(REINFUSE, 0)).toBe(true);
+  await reach({ feet: 30 });
+  await settled(gm.page, player.page);
+  expect(await blocked(REINFUSE, 0)).toBe(false);
+  expect(await blocked(RECOVER, 1)).toBe(false);
+
+  // Un groupe se prend par sa cible la plus proche.
+  expect((await add('grv', `@${WORLD.ally}`, { parent: '@first' })).ok).toBe(true);
+  await gm.page.evaluate(async ({ character, ally }) => {
+    const token = (name: string) =>
+      canvas.scene.tokens.find((each: any) => each.name === name) as any;
+    const { x, y } = token(character);
+    await token(ally).update({ x: x + canvas.grid.size, y });
+    const actor = game.actors.getName(character);
+    await actor.deleteEmbeddedDocuments(
+      'Item',
+      actor.items.filter((item: any) => item.type === 'talent').map((item: any) => item.id),
+    );
+  }, names);
+  await settled(gm.page, player.page);
+  // Le geste depuis l'origine reste jugé à sa distance ; depuis la cible en plus, à la sienne.
+  expect(await blocked(REINFUSE, 0)).toBe(true);
+  expect(await blocked(REINFUSE, 2)).toBe(false);
+  await player.page.evaluate(async (name) => {
+    const actor = game.actors.getName(name);
+    const pack = game.packs.find((each: any) =>
+      each.collection.endsWith('enhanced-system.actions'),
+    );
+    const action = (await pack.getDocuments()).find(
+      (each: any) => each.system.id === 'ces-reinfuse',
+    );
+    const [own] = await actor.createEmbeddedDocuments('Item', [action.toObject()]);
+    void actor.useItem(own);
+  }, WORLD.character);
+  const dialog = player.page.locator('.ces-reinfuse');
+  await expect(dialog).toContainText(WORLD.ally);
+  await expect(dialog.locator('input[type="number"]').first()).toBeEnabled();
+  await dialog.locator('input[type="number"]').first().fill('1');
+  await dialog.locator('button[data-action="ok"]').click();
+  await expect
+    .poll(async () => (await made(player.page)).map(({ points }: any) => points))
+    .toEqual([3, 2, null]);
 });
 
 test('une action de reprise ouvre la fenêtre : distances, place qui reste, et refus hors de portée par défaut', async ({
