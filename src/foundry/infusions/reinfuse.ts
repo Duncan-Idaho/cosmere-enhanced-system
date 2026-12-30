@@ -1,6 +1,6 @@
-// Réinfuser est une action du personnage (« Réinfuser », dans le pack du socle), que le suivi de combat compte : la
-// fenêtre propose une seule infusion extérieure à la fois, et un seul usage gratuit pour toutes les illusions. La fenêtre de l'action, celle du début du tour et le bouton de la fiche
-// passent tous par elle.
+// Réinfuser est une action du personnage (« Réinfuser », dans le pack du socle), que le suivi de combat compte. La fenêtre
+// de l'action, celle du début du tour et le bouton de la fiche passent tous par elle : une seule infusion extérieure à la
+// fois, et un seul usage gratuit pour toutes les illusions.
 import type { Infusion, InfusionResult, Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { allot, asList, ending, type Origin, preselect } from '../../infusions/choice';
