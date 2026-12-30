@@ -1001,7 +1001,12 @@ interface InfusionData {
   - Le nom de chaque effet les dit et les suit : `Voler [3]` chez tous.
   - `drain`, `reinfuse` et `recover` avec l'identifiant d'une cible en plus agissent sur l'origine, et `change` la décrit. À 0,
     tout finit. Les droits de `drain` se jugent sur la cible nommée.
-  - `end`, ou retirer l'effet d'une cible en plus, ne libère qu'elle ; finir l'origine finit tout.
+  - **Retirer l'effet d'une cible ne libère qu'elle**, même celle qui porte les points (décision de l'humain, #86) : ils passent,
+    avec la cadence en cours, à une cible en plus, qui devient l'origine des autres. De même quand son porteur est supprimé
+    (personnage, jeton non lié, objet). L'annonce est `ended` avec `delta: 0` pour la cible libérée, puis `points` avec
+    `delta: 0` pour celle qui reçoit : l'identifiant à suivre est désormais le sien.
+  - `end` sur l'origine finit tout ; sur une cible en plus, elle seule. Une origine sur soi, sans points, finit tout aussi.
+  - Le MJ actif fait le passage. Sans MJ, celui qui a fait le geste, et seulement vers un personnage qu'il possède.
   - Origine sur soi : pas de points, `drain` est refusé (`invalid`), et la description de l'effet dit qui l'entretient.
 - **Le reste est natif** : l'action d'origine est `origin`, ce que l'infusion fait est dans les changements de l'effet.
 - **Rien n'est copié de l'auteur** : ses rangs sont lus au moment voulu (`Amount`). `orphan` n'est écrit que s'il disparaît.

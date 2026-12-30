@@ -17,6 +17,7 @@ import type {
 import { MODULE_ID } from '../../constants';
 import {
   credited,
+  following,
   infusionName,
   isPoints,
   isUpkeep,
@@ -35,6 +36,7 @@ import { startOf } from './clock';
 import { announced } from './operation';
 import {
   actorAt,
+  childrenOf,
   dataOf,
   effectOf,
   findInfusion,
@@ -303,6 +305,52 @@ export async function setPoints(
     ),
   );
   return change ? { ok: true, change } : refuse('invalid');
+}
+
+/**
+ * Celle qui portait les points n'est plus : une de ses cibles en plus les reçoit et devient l'origine des autres. Les
+ * autres sont reliées avant qu'elle ne reçoive les points : partie à son tour, elle a déjà ses héritières. Partie avant de
+ * les recevoir, elle laisse sa place à la suivante.
+ */
+export async function bequeath(gone: Infusion): Promise<void> {
+  const owned = childrenOf(gone).filter((child) => {
+    const effect = effectOf(child);
+    return effect && hostActor(effect)?.isOwner;
+  });
+  const reason: Reason = { rule: 'manual', label: translate('CES.Infusions.Inherited') };
+  /** Faux : l'effet a disparu pendant l'écriture. */
+  const written = async (child: Infusion, write: (effect: EffectDocument) => Promise<unknown>) => {
+    const effect = effectOf(child);
+    if (!effect) return false;
+    try {
+      return !!(await write(effect));
+    } catch (error) {
+      if (effectOf(child)) throw error;
+      return false;
+    }
+  };
+  for (const heir of owned) {
+    if (!effectOf(heir)) continue;
+    for (const other of owned) {
+      if (other.id === heir.id) continue;
+      await written(other, (effect) => effect.update({ [`${FLAGS}.infusion.parent`]: heir.id }));
+    }
+    const mark = { change: 'points', id: heir.id, before: heir, delta: 0 } as const;
+    const done = await written(heir, (effect) =>
+      announced(reason, mark, (operation) =>
+        effect.update(
+          {
+            name: following(effect.name, gone.points!),
+            [`${FLAGS}.infusion.points`]: gone.points,
+            ...tracked(gone),
+            ...without(`${FLAGS}.infusion`, 'parent'),
+          },
+          operation,
+        ),
+      ),
+    );
+    if (done) return;
+  }
 }
 
 /** Retire l'effet, et l'objet créé pour lui. Celui qui veille (watch.ts) finit ce qui en dépend et tient la liste. */

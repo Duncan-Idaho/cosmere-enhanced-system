@@ -325,6 +325,7 @@
       "Cancel": "Annuler",
       "Refused": "Pose refusée : investiture rendue",
       "WithOrigin": "Finie avec l'infusion d'origine",
+      "Inherited": "Reçoit les points d'une cible libérée",
       "Due": "{name} : une infusion attend un accord (cible : {target})",
       "Done": "{name} a infusé {target}",
       "Failed": "{name} : l'infusion n'a pas pu être posée, l'investiture est rendue.",
