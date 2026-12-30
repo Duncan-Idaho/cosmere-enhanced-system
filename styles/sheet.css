@@ -140,6 +140,23 @@
   display: none;
 }
 
+.ces-reinfuse .ces-cost {
+  margin-right: 0.3em;
+}
+
+/* Une ligne d'illusion : son nom est long, son champ court, sa marque à sa taille. */
+.ces-reinfuse fieldset .form-group label {
+  flex: 3;
+}
+
+.ces-reinfuse fieldset .form-group input[type='number'] {
+  flex: 0 0 4em;
+}
+
+.ces-reinfuse .form-group .ces-ends {
+  flex: 0 0 auto;
+}
+
 .ces-sr {
   position: absolute;
   width: 1px;

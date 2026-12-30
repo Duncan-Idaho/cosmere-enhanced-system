@@ -416,8 +416,8 @@ test('l’action « Réinfuser » : radios puis liste, « Aucune » ne coûte ri
   await expect(choices.first().locator('input')).toBeChecked();
   await expect(choices.first().locator('.ces-cost')).toHaveCount(0);
   await expect(choices.nth(1).locator('.ces-cost')).toHaveText('▶');
-  await expect(windowOf(player.page).getByRole('radio', { name: /1 action.*un \[/ })).toHaveCount(
-    1,
+  await expect(windowOf(player.page).getByRole('radio', { name: /(1 action).* : / })).toHaveCount(
+    2,
   );
   await windowOf(player.page).locator('button[data-action="ok"]').click();
   await expect(windowOf(player.page)).toHaveCount(0);

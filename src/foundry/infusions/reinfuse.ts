@@ -345,7 +345,7 @@ function showEnding(form: HTMLElement, { own = [], external }: Asked, value: num
       .filter(({ id, surge }) => !isIllusion(surge) && ids.has(id))
       .map(placedName);
     summary.hidden = !names.length;
-    summary.textContent = `${text('Offer.Ends')} : ${names.join(', ')}`;
+    summary.textContent = text('Offer.Ending', { infusions: names.join(', ') });
   }
 }
 

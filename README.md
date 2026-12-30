@@ -70,8 +70,9 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   infusions linked to it. An action that describes one places it when used; with the rule manual, placing it on someone
   else's character waits for their agreement or the GM's, and an action with a test always waits for the test to be judged.
   Refused, the Investiture comes back. At the start of the author's turn each infusion spends
-  a point; with the rule on auto, a window first asks which infusions on themselves to continue and which others to reinfuse.
-  Reinfusing uses the *Reinfuse* action, once per infusion (a single free action for all illusions), even when the sheet lacks it.
+  a point; with the rule on auto, a window first asks which infusions on themselves to continue and offers to extend one other,
+  marking those about to end. Reinfusing uses the *Reinfuse* action (a single free action for all illusions), even when the
+  sheet lacks it.
   An infusion shared by several characters shows its points on each of them; draining, reinfusing or reclaiming it from any of
   them changes it for all.
 - **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts

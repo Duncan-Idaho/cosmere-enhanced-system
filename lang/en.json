@@ -350,6 +350,7 @@
         "Hint": "A single infusion to extend, and any illusions you want.",
         "Left": "Investiture: {value}, left after these points: {points}",
         "Ends": "will end",
+        "Ending": "Will end: {infusions}",
         "Own": "Infusions on yourself",
         "Keep": "Continue {infusion} (1 Investiture)",
         "External": "Extend an infusion",

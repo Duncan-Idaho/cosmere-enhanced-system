@@ -350,6 +350,7 @@
         "Hint": "Une seule infusion à prolonger, et les illusions que vous voulez.",
         "Left": "Investiture : {value}, restante après ces points : {points}",
         "Ends": "finira",
+        "Ending": "Finiront : {infusions}",
         "Own": "Infusions sur soi",
         "Keep": "Continuer {infusion} (1 investiture)",
         "External": "Prolonger une infusion",
