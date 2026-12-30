@@ -237,7 +237,7 @@ async function reinfuseWindow(page: Page, points: number | null) {
     .click();
   const dialog = page.locator('.ces-reinfuse');
   const input = dialog.locator('input[type="number"]');
-  await expect(input).toHaveValue(points === null ? '0' : '1');
+  await expect(input).toHaveValue('1');
   if (points === null) await expect(input).toBeDisabled();
   else await input.fill(String(points));
   await dialog.locator('button[data-action="ok"]').click();
@@ -544,7 +544,15 @@ test('la portée suit les talents, et le lien de spren pour une illusion ; d’u
     await sheet.locator('nav [data-tab="effects"]').first().click();
     await sheet.locator('.ces-infusion').nth(row).getByRole('button', { name: label }).click();
     const dialog = player.page.locator('.ces-reinfuse, .ces-recover');
-    const result = await dialog.locator('input[type="number"]').isDisabled();
+    // Pour réinfuser, la fenêtre liste tout : le bouton radio ou le champ de cette infusion.
+    const id = await sheet.locator('.ces-infusion').nth(row).getAttribute('data-infusion');
+    const result = await dialog
+      .locator(
+        label === REINFUSE
+          ? `input[value="${id}"], input[name="add.${id}"]`
+          : 'input[type="number"]',
+      )
+      .isDisabled();
     await dialog.locator('[data-action="close"]').first().click();
     await expect(dialog).toHaveCount(0);
     return result;
@@ -598,8 +606,11 @@ test('la portée suit les talents, et le lien de spren pour une illusion ; d’u
   }, WORLD.character);
   const dialog = player.page.locator('.ces-reinfuse');
   await expect(dialog).toContainText(WORLD.ally);
-  await expect(dialog.locator('input[type="number"]').first()).toBeEnabled();
-  await dialog.locator('input[type="number"]').first().fill('1');
+  // Deux à portée : rien n'est choisi d'avance.
+  const group = dialog.locator('input[name="pick"]').nth(1);
+  await expect(group).toBeEnabled();
+  await group.check();
+  await dialog.locator('input[name="points"]').fill('1');
   await dialog.locator('button[data-action="ok"]').click();
   await expect
     .poll(async () => (await made(player.page)).map(({ points }: any) => points))

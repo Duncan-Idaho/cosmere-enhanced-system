@@ -9,9 +9,9 @@
     "id": "ces-reinfuse",
     "type": "basic",
     "description": {
-      "value": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Each infusion takes its own action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>",
-      "chat": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Each infusion takes its own action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>",
-      "short": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Each infusion takes its own action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>"
+      "value": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Its window extends one such infusion at a time, for one action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>",
+      "chat": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Its window extends one such infusion at a time, for one action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>",
+      "short": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Its window extends one such infusion at a time, for one action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>"
     },
     "activation": {
       "type": "utility",

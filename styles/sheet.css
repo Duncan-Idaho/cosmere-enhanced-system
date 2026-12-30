@@ -99,3 +99,69 @@
 .ces-field[hidden] {
   display: none;
 }
+
+/* Fenêtre « Réinfuser » : ▶ et ▷ sont ceux du système, et eux seuls prennent sa police, jusque dans la liste. */
+@font-face {
+  font-family: 'CES Cost';
+  src: url('../../../systems/cosmere-rpg/assets/fonts/cosmere-dingbats/CosmereDingbats-Regular.woff2');
+  unicode-range: U+25B6, U+25B7;
+}
+
+.ces-reinfuse .ces-cost,
+.ces-reinfuse legend,
+.ces-reinfuse select,
+.ces-reinfuse option {
+  font-family: 'CES Cost', var(--cosmere-font-normal);
+}
+
+.ces-reinfuse label.ces-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.ces-reinfuse select.ces-choice {
+  width: 100%;
+}
+
+.ces-reinfuse .ces-ends {
+  padding: 0 0.35em;
+  border-radius: 3px;
+  background: #ffd54a;
+  color: #111;
+  white-space: nowrap;
+}
+
+.ces-reinfuse p.ces-ends {
+  white-space: normal;
+}
+
+.ces-reinfuse [hidden] {
+  display: none;
+}
+
+.ces-reinfuse .ces-cost {
+  margin-right: 0.3em;
+}
+
+/* Une ligne d'illusion : son nom est long, son champ court, sa marque à sa taille. */
+.ces-reinfuse fieldset .form-group label {
+  flex: 3;
+}
+
+.ces-reinfuse fieldset .form-group input[type='number'] {
+  flex: 0 0 4em;
+}
+
+.ces-reinfuse .form-group .ces-ends {
+  flex: 0 0 auto;
+}
+
+.ces-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

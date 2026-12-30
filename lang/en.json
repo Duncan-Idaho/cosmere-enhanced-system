@@ -261,7 +261,7 @@
       },
       "reinfuse": {
         "Name": "Reinfuse",
-        "Description": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Each infusion takes its own action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>"
+        "Description": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Its window extends one such infusion at a time, for one action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>"
       }
     },
     "Requires": {
@@ -347,11 +347,17 @@
       "Offer": {
         "Title": "Infusions: {name}",
         "TurnHint": "Before this turn's spending: what goes on, and what gets more points.",
-        "Hint": "How many points to add. Each infusion is one use of the Reinfuse action; illusions take a single one together.",
-        "Left": "Investiture left: {points}",
+        "Hint": "A single infusion to extend, and any illusions you want.",
+        "Left": "Investiture: {value}, left after these points: {points}",
+        "Ends": "will end",
+        "Ending": "Will end: {infusions}",
         "Own": "Infusions on yourself",
         "Keep": "Continue {infusion} (1 Investiture)",
-        "External": "Other infusions",
+        "External": "Extend an infusion",
+        "None": "None",
+        "Choice": "{infusion} · {points} Investiture · {distance}",
+        "Points": "Points to add",
+        "Illusions": "Illusions",
         "Cost": {
           "act": "1 action",
           "fre": "free action"

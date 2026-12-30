@@ -1100,11 +1100,18 @@ Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
     couper `infusionsInReach`.
   - **Réglage `infusionsInReach`** (actif par défaut, décision de l'humain, #89) : hors de portée, une infusion se voit mais ne
     se reprend ni ne se réinfuse. Une distance inconnue ne bloque jamais. `recover` et `reinfuse`, par l'API, ne la vérifient pas.
-- **Réinfuser est une action** (`ces-reinfuse`), utilisée une fois par infusion : 1 action ; les illusions se réinfusent toutes par un seul
-  usage, une action gratuite. Un suivi de combat la compte donc comme les autres. La fenêtre du début du tour, le bouton de la fiche et l'usage
+- **Réinfuser est une action** (`ces-reinfuse`) : 1 action pour une infusion ; les illusions se réinfusent toutes par un seul usage,
+  une action gratuite. Un suivi de combat la compte donc comme les autres. La fenêtre du début du tour, le bouton de la fiche et l'usage
   de l'action ouvrent la même fenêtre.
+- **La fenêtre propose une seule infusion extérieure à la fois** (décision de l'humain du 2026-12-30, #105). Le socle n'interdit
+  pas de la rouvrir plus tard dans le tour : une action chaque fois.
+  - « Aucune » d'abord, puis une infusion par choix, marqué de la flèche d'une action (▶), avec son porteur, ses points et la
+    distance : boutons radio jusqu'à 4, liste à partir de 5. Un seul champ de points, 1 par défaut.
+  - Choix de départ : « Aucune » au début du tour ; celle du bouton de la fiche ; depuis l'action, la seule infusion à portée.
+  - Les illusions sont à part, avec des points pour chacune, sous un seul ▷.
+  - Au début du tour, ce qui finirait à la validation est marqué en jaune et le dit ; la marque suit la saisie.
   - Utilisée par la fiche ou un autre module, l'action ouvre d'abord la fenêtre : `cosmere-rpg.preUseItem` refuse ce premier
-    usage, puis chaque infusion choisie fait le sien (un seul pour les illusions). `actor.useItem` rend donc `null` à qui l'a appelée.
+    usage, puis l'infusion choisie fait le sien, et les illusions un seul. `actor.useItem` rend donc `null` à qui l'a appelée.
   - Absente de la fiche, celle du compendium est utilisée à sa place, sans rien ajouter au personnage.
   - Un usage refusé (plus d'action, au réglage d'Advanced Encounters) ne réinfuse rien.
   - `infusions.reinfuse`, par l'API, n'utilise pas l'action : elle ne compte rien.
@@ -1149,7 +1156,8 @@ Choisies sans l'humain, faciles à changer :
 - **Le nom de l'effet dit les points** (`Lier [3]`), pour qui n'a que Foundry ; il les suit tant que personne ne l'a changé.
   Le drapeau fait foi.
 - **La fiche de l'auteur**, onglet des effets, liste ses infusions dès qu'il en a une : porteur, points, et deux boutons,
-  réinfuser et reprendre. Chacun ouvre sa fenêtre (1 point par défaut pour réinfuser, tout pour reprendre). Réglage `sheet`.
+  réinfuser et reprendre. Chacun ouvre sa fenêtre (1 point par défaut pour réinfuser, cette infusion choisie ; tout pour
+  reprendre). Réglage `sheet`.
 - **Où va la pose** : au premier personnage visé si l'action peut infuser un personnage, les suivants étant les cibles en plus
   (`more`) ; sinon sur soi, si rien d'autre n'est possible ou si l'on s'est visé ; sinon la cible reste à dire, et la demande
   part sans `into`. `request.data` : `{ request, item, points, surge, into?, more, targets, test }`.
@@ -1182,7 +1190,7 @@ Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres rè
 - **Au début du tour de l'auteur**, chaque infusion compte un round. Le premier des deux tours d'un boss compte seul.
 - **En auto, une fenêtre s'ouvre d'abord** (décisions de l'humain, #89), et la dépense part quand elle se referme. Deux sections :
   les infusions sur soi, une case « continuer » cochée par infusion (décochée, elle finit sans rien coûter) ; les autres, avec
-  les points à remettre. Ce qui est coché se paie d'abord : les points à remettre se limitent au reste.
+  une infusion à prolonger et les illusions (ci-dessus). Ce qui est coché se paie d'abord : les points à remettre se limitent au reste.
   - Elle s'ouvre chez le joueur de l'auteur ; sans joueur connecté, chez le MJ actif. Fermée sans valider : dépense seule.
   - Seulement s'il y a un point à payer pour une infusion sur soi ou à dépenser sur une autre, 1 d'investiture, et un auteur ni
     mort ni Unconscious. Sinon la dépense est immédiate. Même quand tout est hors de portée : elle dit alors pourquoi rien ne

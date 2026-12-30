@@ -60,6 +60,7 @@ async function open({ key, author: uuid, own, external }: Opened): Promise<void>
           own: found(own),
           external: found(external).map((each) => closest(author, each, 'reinfuse')),
           hint: translate('CES.Infusions.Offer.TurnHint'),
+          origin: { from: 'turn' },
           opened: (dialog) => void dialogs.set(key, dialog),
         },
         { ended: reason('Stopped'), added: reason('Reinfused') },
