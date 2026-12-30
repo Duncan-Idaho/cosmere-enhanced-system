@@ -24,7 +24,7 @@ const items = readdirSync(folder).map(
 const byId = Object.fromEntries(items.map((item) => [item.system.id, item]));
 
 describe('le pack d’actions', () => {
-  it('a les trois actions, chacune avec son nom anglais et un identifiant de document', () => {
+  it('a les actions du socle, chacune avec son nom anglais et un identifiant de document', () => {
     expect(Object.keys(byId).sort()).toEqual(Object.keys(ACTIONS).sort());
     for (const [id, key] of Object.entries(ACTIONS)) {
       const item = byId[id]!;

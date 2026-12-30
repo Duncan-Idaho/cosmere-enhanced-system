@@ -15,6 +15,8 @@ import { registerRest } from './foundry/rest';
 import { registerSceneEnd } from './foundry/scene-end';
 import { registerInfusionPlace } from './foundry/infusions/place';
 import { registerOfferQuery } from './foundry/infusions/offer';
+import { registerInfusionRange } from './foundry/infusions/range';
+import { registerReinfuse } from './foundry/infusions/reinfuse';
 import { registerInfusionUpkeep } from './foundry/infusions/upkeep';
 import { watchInfusions } from './foundry/infusions/watch';
 import { registerInfusionsQuery } from './foundry/infusions/write';
@@ -34,6 +36,7 @@ import { registerBracedEnd } from './foundry/braced-end';
 import { registerStanceEnd } from './foundry/stance-end';
 import { registerStanceRemoval } from './foundry/stance';
 import { registerSheet } from './sheet';
+import { registerRecover } from './sheet/recover';
 import { registerMenu } from './settings/menu';
 import { AUTOMATION_KEY, registerSettings } from './settings/settings';
 
@@ -73,6 +76,9 @@ Hooks.once('init', () => {
   watchInfusions();
   registerInfusionPlace();
   registerInfusionUpkeep();
+  registerInfusionRange();
+  registerReinfuse();
+  registerRecover();
   registerErudition();
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {

@@ -258,6 +258,10 @@
       "treatMedicine": {
         "Name": "Treat (Medicine)",
         "Description": "<p>Tend to the wounds of a conscious ally within reach with a DC 15 Medicine test, paid with 2 focus. You need at least 1 rank in Medicine. On a success, they recover health equal to your Medicine ranks. You can treat yourself, with a disadvantage, by targeting your own token.</p>"
+      },
+      "reinfuse": {
+        "Name": "Reinfuse",
+        "Description": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet. Each infusion takes its own action; reinfusing an illusion is free and has no distance check.</p>"
       }
     },
     "Requires": {
@@ -274,8 +278,8 @@
     "Offer": {
       "Title": "Add the module’s actions",
       "Open": "Add actions",
-      "Hint": "Adds Stand Up, Regain Consciousness and Treat (Medicine) to every character and adversary that lacks them.",
-      "Content": "<p>Add Stand Up, Regain Consciousness and Treat (Medicine) to every character and adversary of this world that lacks them? You can do it later from the module’s settings.</p>",
+      "Hint": "Adds Stand Up, Regain Consciousness, Treat (Medicine) and, with Investiture, Reinfuse to every character and adversary that lacks them.",
+      "Content": "<p>Add Stand Up, Regain Consciousness, Treat (Medicine) and, with Investiture, Reinfuse to every character and adversary of this world that lacks them? You can do it later from the module’s settings.</p>",
       "Done": "Actions added to {count} characters and adversaries."
     },
     "Sheet": {
@@ -316,9 +320,7 @@
       "Linked": "Linked to another infusion",
       "Recover": "Reclaim",
       "Reinfuse": "Reinfuse",
-      "RecoverTitle": "Reclaim: {name}",
-      "ReinfuseTitle": "Reinfuse: {name}",
-      "Amount": "Points",
+      "RecoverTitle": "Reclaim Investiture: {name}",
       "All": "All",
       "Cancel": "Cancel",
       "Refused": "Infusion refused: Investiture given back",
@@ -334,19 +336,41 @@
         "notEnough": "Not enough Investiture.",
         "absent": "This infusion no longer exists.",
         "settled": "This request is already settled.",
-        "other": "The infusion could not be changed."
+        "other": "The infusion could not be changed.",
+        "full": "This Investiture is already at its maximum."
       },
       "End": "End",
       "Over": "{infusion}, ended",
       "Spent": "Spent on the turn",
       "EndedByDeath": "Death of the author",
       "Offer": {
-        "Title": "Reinfuse: {name}",
-        "Hint": "Points to add before this turn's spending. Investiture: {investiture}.",
-        "Own": "Infusions on yourself will take {points}.",
+        "Title": "Infusions: {name}",
+        "TurnHint": "Before this turn's spending: what goes on, and what gets more points.",
+        "Hint": "How many points to add. Each infusion is one use of the Reinfuse action.",
+        "Left": "Investiture left: {points}",
+        "Own": "Infusions on yourself",
+        "Keep": "Continue {infusion} (1 Investiture)",
+        "External": "Other infusions",
+        "Cost": {
+          "act": "1 action",
+          "fre": "free action"
+        },
         "Continue": "Continue"
       },
-      "Reinfused": "Reinfused at the start of the turn"
+      "Reinfused": "Reinfused at the start of the turn",
+      "Room": "Room for Investiture: {points}",
+      "Blocked": "Out of range: the GM does not allow it from here.",
+      "Range": {
+        "in": "{distance} ft",
+        "out": "{distance} ft, out of range",
+        "unknown": "unknown distance"
+      },
+      "InReach": {
+        "Name": "Reinfuse and reclaim only within reach",
+        "Hint": "The windows refuse an infusion more than 5 feet away. Off, they only say so. An unknown distance never blocks, nor does an illusion."
+      },
+      "Stopped": "Not continued",
+      "NothingToReinfuse": "No infusion with points to reinfuse."
     },
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",
@@ -506,7 +530,8 @@
         "character": "a character",
         "item": "an item",
         "location": "a location"
-      }
+      },
+      "Recovers": "Reclaims points from one's infusions"
     }
   }
 }

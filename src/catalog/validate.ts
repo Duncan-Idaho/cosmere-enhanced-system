@@ -80,7 +80,18 @@ export function checkRule(rule: unknown, path: string): asserts rule is ActionRu
     throw new Error(`${path}: ${what}`);
   };
   if (!isObject(rule)) return fail('must be an object');
-  const { texts, requires, allowedWhile, offers, removes, applies, movement, infuses, cost } = rule;
+  const {
+    texts,
+    requires,
+    allowedWhile,
+    offers,
+    removes,
+    applies,
+    movement,
+    infuses,
+    recovers,
+    cost,
+  } = rule;
   if (texts !== undefined && !isList(texts, isPrint)) {
     fail('texts must be SHA-256 fingerprints (12 characters or more, lower case)');
   }
@@ -133,6 +144,7 @@ export function checkRule(rule: unknown, path: string): asserts rule is ActionRu
     if (ask !== undefined && typeof ask !== 'boolean') fail('movement.ask must be a boolean');
   }
   if (infuses !== undefined) checkInfusion(infuses, fail);
+  if (recovers !== undefined && typeof recovers !== 'boolean') fail('recovers must be a boolean');
   if (cost !== undefined) {
     if (!isObject(cost) || !['act', 'rea', 'fre', 'spe'].includes(cost.type as string)) {
       return fail('cost.type must be act, rea, fre or spe');

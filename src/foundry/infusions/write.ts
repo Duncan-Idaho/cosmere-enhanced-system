@@ -23,6 +23,7 @@ import {
   neededRanks,
   readInfusionData,
   renamed,
+  room,
 } from '../../infusions/data';
 import { actorOf, config, generation, logError, resolve, translate } from '../environment';
 import { holder } from '../read';
@@ -334,7 +335,11 @@ async function reinfuse(author: ActorDocument, infusion: Infusion, points: numbe
   return result;
 }
 
-async function recover(author: ActorDocument, infusion: Infusion, points: number, reason: Reason) {
+/** Seulement ce que l'auteur peut recevoir : le reste demeure dans l'infusion. */
+async function recover(author: ActorDocument, infusion: Infusion, asked: number, reason: Reason) {
+  const { value, max } = investitureOf(author);
+  const points = Math.min(asked, room(value, max));
+  if (points < 1) return refuse('full');
   const result = await withdraw(infusion, points, reason);
   if (result.ok) await author.update(refunded(author, -result.change.delta));
   return result;

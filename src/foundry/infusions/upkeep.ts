@@ -6,13 +6,14 @@ import { countRound, roundsPerPoint, type Verdict, verdictOf } from '../../infus
 import { ruleMode } from '../../rules/automation';
 import type { RuleCall } from '../../rules/engine';
 import { automation } from '../../settings/settings';
-import { hooks, isAuthor, logError, resolve, translate } from '../environment';
+import { hooks, isAuthor, resolve, translate } from '../environment';
 import { holder } from '../read';
 import { propose, registerRule, trigger } from '../rules';
 import type { StepContext } from '../turns';
 import type { ActorDocument, CombatDocument, ItemDocument } from '../types';
 import { clockOf, lastAt } from './clock';
 import { type Offer, offer } from './offer';
+import { rangeTo } from './range';
 import {
   actorAt,
   allInfusions,
@@ -23,7 +24,8 @@ import {
   investitureOf,
   ranksOf,
 } from './read';
-import { exclusive, finish, owns, request, setPoints, trackRounds, userAt } from './write';
+import { nameOf } from './reinfuse';
+import { exclusive, finish, owns, setPoints, trackRounds, userAt } from './write';
 
 const RULE = 'infusion.upkeep';
 
@@ -111,8 +113,6 @@ function allows({ request }: RuleCall, sender?: string): boolean {
   );
 }
 
-const nameOf = (infusion: Infusion) => effectOf(infusion)?.name ?? translate('CES.Infusions.Name');
-
 async function play(request: RuleRequest) {
   const { round, death } = dataIn(request);
   const author = actorAt(request.actor);
@@ -168,27 +168,16 @@ const offerKey = (combat: string, actor: string) => `${combat}|${actor}`;
 function offerThen(
   key: string,
   actor: ActorDocument,
-  external: Infusion[],
-  own: number,
+  own: string[],
+  external: string[],
   next: () => Promise<unknown>,
 ): void {
-  const listed = external.map((each) => ({ id: each.id, name: nameOf(each) }));
   // Après un retour en arrière, celle d'avant a pu rester ouverte.
   offers.get(key)?.offer.close();
-  const opened = offer(actor, listed, own);
-  const reason: Reason = { rule: RULE, label: translate('CES.Infusions.Reinfused') };
-  const task = async () => {
-    const added = await opened.added;
-    for (const { id } of external) {
-      if (added[id]) await request({ type: 'reinfuse', id, points: added[id], reason });
-    }
-  };
-  const spent = task()
-    .catch((error: unknown) => logError('reinfuse', error))
-    .then(next)
-    .finally(() => {
-      if (offers.get(key)?.offer === opened) offers.delete(key);
-    });
+  const opened = offer(actor, own, external);
+  const spent = opened.done.then(next).finally(() => {
+    if (offers.get(key)?.offer === opened) offers.delete(key);
+  });
   offers.set(key, { offer: opened, spent });
 }
 
@@ -225,17 +214,18 @@ async function spend(
   const auto = isAuto();
   const wanted: string[] = [];
   const unsure: string[] = [];
-  /** Celles qu'il peut encore réinfuser, et ce que coûtent les siennes. */
-  const external: Infusion[] = [];
-  let own = 0;
+  /** Ce qui se décide avant la dépense : poursuivre les siennes, réinfuser les autres. */
+  const own: string[] = [];
+  const external: string[] = [];
+  let reachable = false;
   for (const infusion of infusions) {
     const verdict = judge(infusion);
     if (infusion.parent || verdict === 'free') continue;
     const counted = count(infusion, event.combat, round, auto && verdict !== 'ask');
     if (!counted) continue;
     if (verdict === 'spend' && counted.falls) {
-      if (infusion.points === null) own += 1;
-      else external.push(infusion);
+      (infusion.points === null ? own : external).push(infusion.id);
+      reachable ||= infusion.points !== null && !rangeTo(actor, infusion).blocked;
     }
     // En auto, un round sans point à dépenser s'écrit quand même ; en manuel, il n'y a rien à proposer.
     if (verdict === 'ask') unsure.push(...(counted.falls ? [infusion.id] : []));
@@ -244,9 +234,10 @@ async function spend(
   if (wanted.length) {
     const next = () => ask({ round, infusions: wanted }, trigger, 'Due');
     const able = ['dead', 'unconscious'].every((status) => !actor.statuses.has(status));
-    const offered = auto && event.step === 'turnStart' && able && external.length > 0;
+    // Rien à poursuivre et tout hors de portée : la fenêtre n'aurait rien à demander.
+    const offered = auto && event.step === 'turnStart' && able && (own.length > 0 || reachable);
     if (offered && investitureOf(actor).value > 0) {
-      offerThen(offerKey(event.combat, actor.uuid), actor, external, own, next);
+      offerThen(offerKey(event.combat, actor.uuid), actor, own, external, next);
     } else {
       await next();
     }

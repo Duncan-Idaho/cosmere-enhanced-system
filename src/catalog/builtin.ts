@@ -395,6 +395,7 @@ export const BUILTIN: Entries = {
   '63d88b3f35fda11a60273b2cffebd8b791eee95a5241df2d7d5207c745981308': {
     allowedWhile: ['unconscious'],
   },
+  '656c9f7e25b46835ee218398892b7e00a9a3b0600d5672791a17002d6ed084fc': { recovers: true },
   '6663856b251706a20eb3429a0dea3216d2c556a1831e8a33ab5cd835ed3ffa13': {
     texts: ['fc268cc96335'],
     movement: { distance: { rate: 1 } },

@@ -1,0 +1,42 @@
+{
+  "_id": "cesReinfuseActio",
+  "_key": "!items!cesReinfuseActio",
+  "name": "Reinfuse",
+  "type": "action",
+  "img": "icons/svg/aura.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-reinfuse",
+    "type": "basic",
+    "description": {
+      "value": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet. Each infusion takes its own action; reinfusing an illusion is free and has no distance check.</p>",
+      "chat": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet. Each infusion takes its own action; reinfusing an illusion is free and has no distance check.</p>",
+      "short": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet. Each infusion takes its own action; reinfusing an illusion is free and has no distance check.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {}
+    }
+  }
+}

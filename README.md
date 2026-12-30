@@ -57,7 +57,8 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   suspended. Applying a condition by hand never asks for a duration: on Foundry 14, enter one in Foundry's own effect window
   if you want it to run out. On Foundry 13, durations in minutes or hours do not run out by themselves.
 - **Situations:** start and end of turns, rests, health at 0, injuries, stances, end of scene.
-- **Actions:** a compendium with *Stand Up*, *Regain Consciousness* and *Treat (Medicine)*, added along with the system's
+- **Actions:** a compendium with *Stand Up*, *Regain Consciousness*, *Treat (Medicine)* and *Reinfuse* (only for a
+  character with Investiture), added along with the system's
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
   that). A catalogue of what other actions and talents do, which modules can extend.
 - When an action of a book carries its own switched bonus, the conditions of this module replace it instead
@@ -68,7 +69,9 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
 - **Infusions:** Investiture put into a character, an item or a place by a surge, with its points, its author and the
   infusions linked to it. An action that describes one places it when used; with the rule manual, placing it on someone
   else's character waits for their agreement or the GM's, and an action with a test always waits for the test to be judged.
-  Refused, the Investiture comes back. The points are not spent by themselves each round yet.
+  Refused, the Investiture comes back. At the start of the author's turn each infusion spends
+  a point; with the rule on auto, a window first asks which infusions on themselves to continue and which others to reinfuse.
+  Reinfusing uses the *Reinfuse* action, once per infusion (a free action for an illusion), even when the sheet lacks it.
 - **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts
   until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for
   confirmation.
@@ -96,6 +99,10 @@ skill ranks and the expertise it gave.
 
 An action a condition forbids (an Unconscious character) is greyed out but can still be used. The world setting "Refuse
 actions forbidden by a condition" (**off by default**) refuses it with a warning.
+
+An action that reclaims infusions opens a window with the distance to each one. Reinfusing shows it too. The
+world setting "Reinfuse and reclaim only within reach" (**on by default**) refuses those more than 5 feet away; a longer
+weapon does not change that. An unknown distance, or an illusion, is never refused.
 
 A rule started by someone's gesture (an action, a movement, a rest, a change of health, an injury card) is applied by that
 person's client, as they have rights on the characters it changes. The active GM's client applies everything else: turns and
@@ -131,7 +138,7 @@ changed.
 | `life.return`         | never by itself: offered when a revival is attempted                    |
 | `action.use`          | applies what an action says when used (Stand Up, Brace, catalogue)      |
 | `infusion.place`      | places the infusion an action describes, except after a test            |
-| `infusion.upkeep`     | spends infusions at the start of their author's turn, after a window to reinfuse |
+| `infusion.upkeep`     | spends infusions at the start of their author's turn, after a window to continue or reinfuse |
 | `braced.end`          | ends Braced on movement, attack or end of combat                        |
 | `stance.combatEnd`    | ends stances with the combat                                            |
 

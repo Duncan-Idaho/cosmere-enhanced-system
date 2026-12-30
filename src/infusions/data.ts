@@ -53,6 +53,14 @@ export const resolveAmount = (amount: Amount, ranks: (skill: string) => number):
 export const credited = (value: number, max: number | null, points: number): number =>
   max === null ? value + points : Math.max(value, Math.min(value + points, max));
 
+/** Ce que l'auteur peut encore recevoir ; `Infinity` sans maximum. */
+export const room = (value: number, max: number | null): number =>
+  max === null ? Infinity : Math.max(0, max - value);
+
+/** `unknown` : la distance ne se mesure pas. */
+export const rangeOf = (distance: number | null, reach: number): 'in' | 'out' | 'unknown' =>
+  distance === null ? 'unknown' : distance <= reach ? 'in' : 'out';
+
 const bracket = (points: number | null) => (points === null ? '' : ` [${points}]`);
 
 /** Le nom de l'effet dit les points, pour qui n'a que Foundry : `Entrave [3]`. Le drapeau fait foi. */

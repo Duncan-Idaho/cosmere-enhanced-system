@@ -158,7 +158,7 @@ test('en manuel : une carte du système, rien d’autre ; refusée debout, ou sa
   expect(after).toEqual({ ...before, messages: 1 });
   expect(after.ours).toBe(0);
   // L'action reste sur la fiche.
-  expect(await actionIds(player.page)).toEqual(IDS);
+  expect(await actionIds(player.page)).toEqual(expect.arrayContaining(IDS));
 });
 
 test('en auto : se relever retire Prone, −5 jusqu’au prochain tour en combat seulement', async ({

@@ -258,6 +258,10 @@
       "treatMedicine": {
         "Name": "Soigner (Médecine)",
         "Description": "<p>Vous soignez un allié conscient à votre portée avec un test de Médecine de DD 15, payé par 2 focus. Il faut au moins 1 rang en Médecine. En cas de réussite, il regagne autant de santé que vos rangs en Médecine. Vous pouvez vous soigner vous-même, avec un désavantage, en visant votre propre jeton.</p>"
+      },
+      "reinfuse": {
+        "Name": "Réinfuser",
+        "Description": "<p>Au début de votre tour, avant que vos infusions ne perdent un point, vous remettez de l’investiture dans l’une d’elles, à 5 pieds au plus. Chaque infusion demande sa propre action ; réinfuser une illusion est gratuit, sans contrôle de distance.</p>"
       }
     },
     "Requires": {
@@ -274,8 +278,8 @@
     "Offer": {
       "Title": "Ajouter les actions du module",
       "Open": "Ajouter les actions",
-      "Hint": "Ajoute Se relever, Reprendre conscience et Soigner (Médecine) à chaque personnage et adversaire qui ne les a pas.",
-      "Content": "<p>Ajouter Se relever, Reprendre conscience et Soigner (Médecine) à chaque personnage et adversaire de ce monde qui ne les a pas ? Vous pourrez le faire plus tard dans les réglages du module.</p>",
+      "Hint": "Ajoute Se relever, Reprendre conscience, Soigner (Médecine) et, avec de l’investiture, Réinfuser à chaque personnage et adversaire qui ne les a pas.",
+      "Content": "<p>Ajouter Se relever, Reprendre conscience, Soigner (Médecine) et, avec de l’investiture, Réinfuser à chaque personnage et adversaire de ce monde qui ne les a pas ? Vous pourrez le faire plus tard dans les réglages du module.</p>",
       "Done": "Actions ajoutées à {count} personnages et adversaires."
     },
     "Sheet": {
@@ -316,9 +320,7 @@
       "Linked": "Liée à une autre infusion",
       "Recover": "Reprendre",
       "Reinfuse": "Réinfuser",
-      "RecoverTitle": "Reprendre : {name}",
-      "ReinfuseTitle": "Réinfuser : {name}",
-      "Amount": "Points",
+      "RecoverTitle": "Reprendre l'investiture : {name}",
       "All": "Tout",
       "Cancel": "Annuler",
       "Refused": "Pose refusée : investiture rendue",
@@ -334,19 +336,41 @@
         "notEnough": "Pas assez d'investiture.",
         "absent": "Cette infusion n'existe plus.",
         "settled": "Cette demande est déjà réglée.",
-        "other": "L'infusion n'a pas pu être changée."
+        "other": "L'infusion n'a pas pu être changée.",
+        "full": "Cette investiture est déjà au maximum."
       },
       "End": "Arrêter",
       "Over": "{infusion}, finie",
       "Spent": "Dépense au tour",
       "EndedByDeath": "Mort de l'auteur",
       "Offer": {
-        "Title": "Réinfuser : {name}",
-        "Hint": "Points à remettre avant la dépense du tour. Investiture : {investiture}.",
-        "Own": "Les infusions sur soi en prendront {points}.",
+        "Title": "Infusions : {name}",
+        "TurnHint": "Avant la dépense du tour : ce qui continue, et ce qui reçoit des points.",
+        "Hint": "Combien de points remettre. Chaque infusion demande un usage de l'action Réinfuser.",
+        "Left": "Investiture restante : {points}",
+        "Own": "Infusions sur soi",
+        "Keep": "Continuer {infusion} (1 investiture)",
+        "External": "Autres infusions",
+        "Cost": {
+          "act": "1 action",
+          "fre": "action gratuite"
+        },
         "Continue": "Continuer"
       },
-      "Reinfused": "Réinfusée au début du tour"
+      "Reinfused": "Réinfusée au début du tour",
+      "Room": "Place pour l'investiture : {points}",
+      "Blocked": "Hors de portée : le MJ ne le permet pas d'ici.",
+      "Range": {
+        "in": "{distance} pieds",
+        "out": "{distance} pieds, hors de portée",
+        "unknown": "distance inconnue"
+      },
+      "InReach": {
+        "Name": "Réinfuser et reprendre seulement à portée",
+        "Hint": "Les fenêtres refusent une infusion à plus de 5 pieds. Coupé, elles le disent seulement. Une distance inconnue ne bloque jamais, une illusion non plus."
+      },
+      "Stopped": "Non poursuivie",
+      "NothingToReinfuse": "Aucune infusion à points à réinfuser."
     },
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",
@@ -506,7 +530,8 @@
         "character": "un personnage",
         "item": "un objet",
         "location": "un lieu"
-      }
+      },
+      "Recovers": "Reprend des points de ses infusions"
     }
   }
 }

@@ -5,11 +5,14 @@ import {
   credited,
   infusionName,
   neededRanks,
+  rangeOf,
   readInfusionData,
   renamed,
   resolveAmount,
+  room,
 } from '../src/infusions/data';
 import { aim, paidInvestiture, placement } from '../src/infusions/placement';
+import { infusionReach, reinfuseCost } from '../src/infusions/terms';
 import { countRound, placedAt, roundsPerPoint, verdictOf } from '../src/infusions/upkeep';
 
 const data: InfusionData = {
@@ -57,6 +60,17 @@ describe('les données d’une infusion', () => {
     expect(credited(4, 5, 3)).toBe(5);
     expect(credited(7, 5, 1)).toBe(7);
     expect(credited(2, null, 9)).toBe(11);
+  });
+
+  it('la reprise se limite à la place qui reste, et la portée se dit même sans distance', () => {
+    expect([room(4, 5), room(5, 5), room(7, 5), room(2, null)]).toEqual([1, 0, 0, Infinity]);
+    expect([rangeOf(5, 5), rangeOf(10, 5), rangeOf(null, 5)]).toEqual(['in', 'out', 'unknown']);
+  });
+
+  it('5 pieds et une action pour réinfuser ; une illusion est gratuite, et sa distance n’est pas jugée', () => {
+    expect([infusionReach('grv'), reinfuseCost('grv')]).toEqual([5, { type: 'act', value: 1 }]);
+    expect(rangeOf(200, infusionReach('ill'))).toBe('in');
+    expect(reinfuseCost('ill').type).toBe('fre');
   });
 
   it('le nom dit les points, tant que personne ne l’a changé', () => {
@@ -120,6 +134,11 @@ describe('l’infusion d’une action, dans le catalogue', () => {
       check({ surge: 'grv', into: ['self', 'character'], upkeep: { free: 'held' }, more: 2 }),
     ).not.toThrow();
     expect(check({ surge: 'grv', into: ['item'], more: { ranks: 'grv' } })).not.toThrow();
+  });
+
+  it('peut dire que l’action reprend des infusions', () => {
+    expect(() => checkRule({ recovers: true }, 'essai')).not.toThrow();
+    expect(() => checkRule({ recovers: 1 }, 'essai')).toThrow('recovers');
   });
 
   it('dit ce qui est faux', () => {

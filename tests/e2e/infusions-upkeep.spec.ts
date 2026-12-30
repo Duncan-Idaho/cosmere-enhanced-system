@@ -6,11 +6,15 @@ import { expect, test } from './fixtures';
 import { reload } from './foundry';
 import { MODULE_ID } from './world';
 
+/** La règle, et des infusions qui se réinfusent d'où l'on est : les jetons sont loin l'un de l'autre. */
 const automate = (page: Page, mode: 'manual' | 'auto') =>
-  page.evaluate(([id, mode]) => game.settings.set(id, 'automation', { default: mode, rules: {} }), [
-    MODULE_ID,
-    mode,
-  ] as const);
+  page.evaluate(
+    async ([id, mode]) => {
+      await game.settings.set(id, 'automation', { default: mode, rules: {} });
+      await game.settings.set(id, 'infusionsInReach', false);
+    },
+    [MODULE_ID, mode] as const,
+  );
 
 const invest = (page: Page, value: number) =>
   page.evaluate(
@@ -54,16 +58,18 @@ const points = (page: Page): Promise<Record<string, number | null>> =>
 
 const windowOf = (page: Page) => page.locator('dialog.ces-reinfuse, .application.ces-reinfuse');
 
-/** Répond à la fenêtre du début du tour ; `added` : les points à remettre, par rang dans la liste. */
+/** Répond à la fenêtre du début du tour ; `added` : les points à remettre, par rang ; `stop` : arrêter celles sur soi. */
 async function answer(
   page: Page,
   combat: Awaited<ReturnType<typeof seat>>,
   added: Record<number, number> = {},
+  stop = false,
 ) {
   await expect(windowOf(page)).toHaveCount(1);
   for (const [index, value] of Object.entries(added)) {
-    await windowOf(page).locator('input[data-infusion]').nth(Number(index)).fill(String(value));
+    await windowOf(page).locator('input[type="number"]').nth(Number(index)).fill(String(value));
   }
+  if (stop) await windowOf(page).locator('input[type="checkbox"]').uncheck();
   await windowOf(page).locator('button[data-action="ok"]').click();
   await expect(windowOf(page)).toHaveCount(0);
   await combat.wait();
@@ -216,10 +222,10 @@ test('en auto, la fenêtre du début du tour réinfuse avant la dépense ; sans 
   await expect.poll(() => points(gm.page)).toEqual({ un: 1, deux: 1, soi: null });
   await expect.poll(() => invested(gm.page)).toBe(1);
 
-  // Jamais plus que l'investiture.
+  // Décochée, celle sur soi finit sans rien coûter ; et jamais plus que l'investiture.
   await combat.nextRound();
   await combat.activate(player.page, HERO);
-  await answer(player.page, combat, { 0: 9, 1: 9 });
+  await answer(player.page, combat, { 0: 9, 1: 9 }, true);
   await expect.poll(() => points(gm.page)).toEqual({ un: 1 });
   await expect.poll(() => invested(gm.page)).toBe(0);
 
@@ -234,6 +240,128 @@ test('en auto, la fenêtre du début du tour réinfuse avant la dépense ; sans 
   await expect.poll(() => points(gm.page)).toEqual({});
   expect(await invested(gm.page)).toBe(2);
   await combat.end();
+});
+
+test('la fenêtre s’ouvre pour une infusion sur soi seule ; cochée, elle passe avant les points à remettre', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await invest(gm.page, 3);
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await combat.activate(player.page, HERO);
+  await infuse(gm.page, 'soi', 'self');
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  await expect(windowOf(player.page).locator('input[type="checkbox"]')).toBeChecked();
+  await expect(windowOf(player.page).locator('input[type="number"]')).toHaveCount(0);
+  await answer(player.page, combat);
+  await expect.poll(() => invested(gm.page)).toBe(2);
+
+  await infuse(gm.page, 'un', FOE, 1);
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  // Le porteur distingue deux infusions de même nom.
+  await expect(windowOf(player.page)).toContainText(FOE);
+  await windowOf(player.page).locator('input[type="number"]').fill('9');
+  await expect(windowOf(player.page).locator('.ces-left')).toContainText('0');
+  await answer(player.page, combat);
+  await expect.poll(() => points(gm.page)).toEqual({ soi: null, un: 1 });
+  await expect.poll(() => invested(gm.page)).toBe(0);
+
+  // Rien à poursuivre et tout hors de portée : la dépense part sans rien demander.
+  await invest(gm.page, 3);
+  await gm.page.evaluate(
+    async ([id, hero]) => {
+      await game.settings.set(id, 'infusionsInReach', true);
+      const { infusions } = game.modules.get(id).api;
+      const own = infusions.by(game.actors.getName(hero)).find((each: any) => each.points === null);
+      await infusions.end(own.id);
+    },
+    [MODULE_ID, HERO] as const,
+  );
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  await expect.poll(() => points(gm.page)).toEqual({});
+  expect(await windowOf(player.page).count()).toBe(0);
+  await combat.end();
+});
+
+test(
+  'Advanced Encounters compte une action par infusion réinfusée au début du tour, aucune pour une illusion',
+  { tag: ['@encounters'] },
+  async ({ gm, player }) => {
+    await automate(gm.page, 'auto');
+    await invest(gm.page, 5);
+    const combat = await seat(gm.page, player.page);
+    await combat.start();
+    await combat.activate(player.page, HERO);
+    await infuse(gm.page, 'grv', FOE, 2);
+    await infuse(gm.page, 'adh', FOE, 2);
+    await infuse(gm.page, 'ill', FOE, 2);
+    /** Les actions qui restent au personnage, et ses actions gratuites. */
+    const actions = (page: Page) =>
+      page.evaluate((id) => {
+        const combatant = game.combat.combatants.get(id);
+        const left = combatant.actionsAvailableGroups.reduce(
+          (sum: number, group: any) => sum + group.remaining,
+          0,
+        );
+        return [left as number, combatant.freeActionsUsed.length as number];
+      }, combat.ids[0]!);
+    await combat.nextRound();
+    await combat.activate(player.page, HERO);
+    const [before] = await actions(gm.page);
+    await answer(player.page, combat, { 0: 1, 1: 1, 2: 1 });
+    await expect.poll(() => points(gm.page)).toEqual({ grv: 2, adh: 2, ill: 2 });
+    for (const page of [gm.page, player.page]) {
+      await expect.poll(() => actions(page)).toEqual([before! - 2, 1]);
+    }
+    await combat.end();
+  },
+);
+
+test('l’action « Réinfuser » de la fiche ouvre la fenêtre, et une seule carte par infusion', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'manual');
+  await invest(gm.page, 3);
+  await gm.page.evaluate(
+    async ([id, hero]) => {
+      const actions = await game.packs.get(`${id}.actions`).getDocuments();
+      const action = actions.find((each: any) => each.system.id === 'ces-reinfuse');
+      await game.actors.getName(hero).createEmbeddedDocuments('Item', [action.toObject()]);
+    },
+    [MODULE_ID, HERO] as const,
+  );
+  const cards = () => gm.page.evaluate(() => game.messages.size as number);
+  const before = await cards();
+  const click = async () => {
+    const uuid = await player.page.evaluate(async (hero) => {
+      const actor = game.actors.getName(hero);
+      await actor.sheet.render(true);
+      return [...actor.items].find((item: any) => item.system.id === 'ces-reinfuse').uuid as string;
+    }, HERO);
+    const sheet = player.page.locator('.application.sheet.actor').last();
+    await sheet.locator('nav [data-tab="actions"]').first().click();
+    await sheet.locator(`[data-item-uuid="${uuid}"] [data-action="use-item"]`).first().click();
+  };
+  // Rien d'infusé : un avertissement, et l'action n'est pas utilisée.
+  await click();
+  await expect(player.page.locator('.notification.warning').last()).toBeVisible();
+  expect(await cards()).toBe(before);
+
+  await infuse(gm.page, 'un', FOE, 1);
+  await infuse(gm.page, 'deux', FOE, 2);
+  await click();
+  await expect(windowOf(player.page)).toHaveCount(1);
+  await windowOf(player.page).locator('input[type="number"]').nth(1).fill('2');
+  await windowOf(player.page).locator('button[data-action="ok"]').click();
+  await expect.poll(() => points(gm.page)).toEqual({ un: 1, deux: 4 });
+  await expect.poll(() => invested(gm.page)).toBe(1);
+  await expect.poll(cards).toBe(before + 1);
 });
 
 test('en manuel : annoncée une fois par tour, payée par qui clique, une seule fois', async ({

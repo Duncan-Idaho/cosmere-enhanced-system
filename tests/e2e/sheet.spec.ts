@@ -386,7 +386,7 @@ test('les actions impossibles sont grisées avec leur raison, et suivent les ét
 
   // Inconscient : seule l'action qui permet d'en sortir reste.
   await toggle(gm.page, 'unconscious');
-  await expectGreyed('ces-stand-up', 'ces-treat-medicine', 'action-d-essai');
+  await expectGreyed('ces-stand-up', 'ces-treat-medicine', 'ces-reinfuse', 'action-d-essai');
 
   await setSheet(gm.page, false);
   await expectGreyed();
