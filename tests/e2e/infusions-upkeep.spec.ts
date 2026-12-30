@@ -262,6 +262,8 @@ test('la fenêtre s’ouvre pour une infusion sur soi seule ; cochée, elle pass
   await infuse(gm.page, 'un', FOE, 1);
   await combat.nextRound();
   await combat.activate(player.page, HERO);
+  // Le porteur distingue deux infusions de même nom.
+  await expect(windowOf(player.page)).toContainText(FOE);
   await windowOf(player.page).locator('input[type="number"]').fill('9');
   await expect(windowOf(player.page).locator('.ces-left')).toContainText('0');
   await answer(player.page, combat);

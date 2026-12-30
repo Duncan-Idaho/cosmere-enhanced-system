@@ -6,7 +6,7 @@ import { hooks, logError, translate } from '../foundry/environment';
 import { infusionsApi } from '../foundry/infusions/api';
 import { rangeTo } from '../foundry/infusions/range';
 import { infusionsBy, investitureOf } from '../foundry/infusions/read';
-import { nameOf } from '../foundry/infusions/reinfuse';
+import { placedName } from '../foundry/infusions/reinfuse';
 import { report } from '../foundry/infusions/report';
 import type { ActorDocument, ItemDocument } from '../foundry/types';
 import { room } from '../infusions/data';
@@ -32,7 +32,7 @@ function rowOf(infusion: Infusion, author: ActorDocument): Row {
   return {
     infusion,
     most: Math.min(infusion.points!, room(value, max)),
-    label: `${nameOf(infusion)} (${label})`,
+    label: `${placedName(infusion)} (${label})`,
     blocked,
   };
 }

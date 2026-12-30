@@ -16,6 +16,10 @@ const text = (key: string, data?: Record<string, string>) =>
 
 export const nameOf = (infusion: Infusion): string => effectOf(infusion)?.name ?? text('Name');
 
+/** Avec son lieu ou son porteur : deux infusions de la même action ont le même nom. */
+export const placedName = (infusion: Infusion): string =>
+  `${nameOf(infusion)} · ${infusion.location ?? infusion.carrier.name}`;
+
 // ---------------------------------------------------------------------------------------------------------------------
 // L'action
 // ---------------------------------------------------------------------------------------------------------------------
@@ -132,7 +136,7 @@ function contentOf(author: ActorDocument, { own = [], external, hint, alone = 0 
         const { label, blocked } = rangeTo(author, infusion);
         const cost = text(`Offer.Cost.${reinfuseCost(infusion.surge).type}`);
         const row = field(
-          `${nameOf(infusion)} (${label}, ${cost})`,
+          `${placedName(infusion)} (${label}, ${cost})`,
           `add.${infusion.id}`,
           {
             type: 'number',
