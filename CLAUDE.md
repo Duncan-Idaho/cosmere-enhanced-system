@@ -31,6 +31,9 @@ du travail est dans les issues GitHub.
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.
   Determined et Focused ne sont pas liés à la scène (décision de l'humain du 2026-12-25).
+- **Sans MJ, rien ne se perd en silence** (2026-12-30, #89) : quand l'absence de MJ fait refuser un geste ou laisse un mauvais
+  état (investiture perdue, effet orphelin), une carte alerte les joueurs, pour qu'ils puissent régler le problème ensemble.
+  Vaut pour tout code nouveau ; les cas existants, et qui affiche la carte : #103.
 
 ## Principe
 
