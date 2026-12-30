@@ -34,6 +34,7 @@ import { registerBracedEnd } from './foundry/braced-end';
 import { registerStanceEnd } from './foundry/stance-end';
 import { registerStanceRemoval } from './foundry/stance';
 import { registerSheet } from './sheet';
+import { registerRecover } from './sheet/recover';
 import { registerMenu } from './settings/menu';
 import { AUTOMATION_KEY, registerSettings } from './settings/settings';
 
@@ -73,6 +74,7 @@ Hooks.once('init', () => {
   watchInfusions();
   registerInfusionPlace();
   registerInfusionUpkeep();
+  registerRecover();
   registerErudition();
   hooks().on('preUpdateActiveEffect', renameWithValue);
   for (const hook of ['createSetting', 'updateSetting']) {

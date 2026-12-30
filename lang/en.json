@@ -316,7 +316,7 @@
       "Linked": "Linked to another infusion",
       "Recover": "Reclaim",
       "Reinfuse": "Reinfuse",
-      "RecoverTitle": "Reclaim: {name}",
+      "RecoverTitle": "Reclaim Investiture: {name}",
       "ReinfuseTitle": "Reinfuse: {name}",
       "Amount": "Points",
       "All": "All",
@@ -334,7 +334,8 @@
         "notEnough": "Not enough Investiture.",
         "absent": "This infusion no longer exists.",
         "settled": "This request is already settled.",
-        "other": "The infusion could not be changed."
+        "other": "The infusion could not be changed.",
+        "full": "This Investiture is already at its maximum."
       },
       "End": "End",
       "Over": "{infusion}, ended",
@@ -346,7 +347,18 @@
         "Own": "Infusions on yourself will take {points}.",
         "Continue": "Continue"
       },
-      "Reinfused": "Reinfused at the start of the turn"
+      "Reinfused": "Reinfused at the start of the turn",
+      "Room": "Room for Investiture: {points}",
+      "Blocked": "Out of range: the GM does not allow reclaiming it from here.",
+      "Range": {
+        "in": "{distance} ft",
+        "out": "{distance} ft, out of range",
+        "unknown": "unknown distance"
+      },
+      "InReach": {
+        "Name": "Reclaim infusions only within reach",
+        "Hint": "The reclaim window refuses an infusion that is out of range. Off, it only says so. An unknown distance never blocks."
+      }
     },
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",
@@ -506,7 +518,8 @@
         "character": "a character",
         "item": "an item",
         "location": "a location"
-      }
+      },
+      "Recovers": "Reclaims points from one's infusions"
     }
   }
 }

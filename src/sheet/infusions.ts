@@ -1,12 +1,14 @@
 // Les infusions d'un personnage, dans l'onglet des effets de sa fiche : où elles vivent, leurs points, et de quoi en
 // reprendre ou en remettre. Rien ne s'affiche tant qu'il n'a rien infusé.
-import type { Infusion, InfusionChange, InfusionResult } from '../api/types';
+import type { Infusion, InfusionChange } from '../api/types';
 import { translate } from '../foundry/environment';
 import { infusionsApi } from '../foundry/infusions/api';
 import { actorAt, effectOf, infusionsBy, investitureOf } from '../foundry/infusions/read';
 import type { ActorDocument } from '../foundry/types';
 import { button, element, section } from './dom';
 import type { Application } from './index';
+import { report } from './infusion-report';
+import { recoverWindow, recoveryAction } from './recover';
 
 const text = (key: string, data?: Record<string, string>) =>
   translate(`CES.Infusions.${key}`, data);
@@ -69,22 +71,7 @@ export async function askPoints(title: string, label: string, max: number): Prom
   return Math.min(Math.max(1, Math.trunc(answer)), max);
 }
 
-const REFUSALS = ['noGM', 'noRight', 'notEnough', 'absent', 'settled'];
-
-function report(result: InfusionResult): void {
-  // Sans MJ, le socle a déjà prévenu.
-  if (result.ok || result.refused === 'noGM') return;
-  const key = REFUSALS.includes(result.refused) ? result.refused : 'other';
-  ui.notifications!.warn(text(`Refusal.${key}`));
-}
-
 const nameOf = (infusion: Infusion) => effectOf(infusion)?.name ?? text('Name');
-
-async function recover(infusion: Infusion): Promise<void> {
-  const title = text('RecoverTitle', { name: nameOf(infusion) });
-  const points = await askPoints(title, text('Recover'), infusion.points!);
-  if (points !== null) report(await infusionsApi.recover(infusion.id, points));
-}
 
 async function reinfuse(infusion: Infusion, author: ActorDocument): Promise<void> {
   const { value } = investitureOf(author);
@@ -115,7 +102,12 @@ function row(infusion: Infusion, author: ActorDocument): HTMLElement {
   }
   line.append(
     button(text('Reinfuse'), 'plus', () => reinfuse(infusion, author), fail),
-    button(text('Recover'), 'rotate-left', () => recover(infusion), fail),
+    button(
+      text('Recover'),
+      'rotate-left',
+      () => recoverWindow(author, [infusion], recoveryAction(author)),
+      fail,
+    ),
   );
   return line;
 }

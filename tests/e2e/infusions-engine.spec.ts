@@ -184,7 +184,9 @@ async function use(page: Page, gm: Page, item: string, amount: number) {
   await sheet.locator('nav [data-tab="actions"]').first().click();
   await sheet.locator(`[data-item-uuid="${uuid}"] [data-action="use-item"]`).first().click();
   const consume = page.locator('.item-consume');
-  const roll = page.locator('.roll-configuration, dialog.application:not(.item-consume)');
+  const roll = page.locator(
+    '.roll-configuration, dialog.application:not(.item-consume, .ces-recover)',
+  );
   await expect
     .poll(
       async () => {
@@ -269,6 +271,75 @@ test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fi
     await expect
       .poll(() => changes(page))
       .toEqual(['infused 2', 'infused 0', 'points 1', 'points -1', 'ended -2', 'ended 0']);
+  }
+});
+
+test('une action de reprise ouvre la fenêtre : distances, place qui reste, et refus hors de portée au choix', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page, 'manual', player.page);
+  const RECLAIM = {
+    name: 'Reprendre (essai)',
+    type: 'action',
+    system: { id: 'essai-reprendre', activation: { type: 'utility', cost: { type: 'fre' } } },
+    flags: { [MODULE_ID]: { action: { recovers: true } } },
+  };
+  const spend = (value: number) =>
+    gm.page.evaluate(
+      ([name, value]) => game.actors.getName(name).update({ 'system.resources.inv.value': value }),
+      [WORLD.character, value] as const,
+    );
+  await gm.page.evaluate(
+    ([name, item]) => game.actors.getName(name).createEmbeddedDocuments('Item', [item]),
+    [WORLD.character, RECLAIM] as const,
+  );
+  const far = `@${WORLD.adversary}`;
+  const add = (points: number, into: unknown) =>
+    call(gm.page, 'infuse', `@${WORLD.character}`, { surge: 'grv', points, into });
+  const window = player.page.locator('dialog.ces-recover, .application.ces-recover');
+  const row = (index: number) => window.locator('.form-group[data-infusion]').nth(index);
+
+  // Rien d'infusé : le système seul.
+  await use(player.page, gm.page, RECLAIM.name, 0);
+  await settled(player.page, gm.page);
+  await expect(window).toHaveCount(0);
+
+  await add(2, far);
+  await add(3, { location: 'la porte' });
+  await add(1, { create: { name: 'Gant', on: `@${WORLD.character}` } });
+  await spend(INVESTED - 1);
+  await expect.poll(async () => (await made(player.page)).length).toBe(3);
+  await use(player.page, gm.page, RECLAIM.name, 0);
+  await expect(row(0)).toContainText(/\d+ (ft, out of range|pieds, hors de portée)/);
+  await expect(row(1)).toContainText(/unknown distance|distance inconnue/);
+  await expect(row(2)).toContainText(/\(0 (ft|pieds)\)/);
+  await expect(row(1).locator('[name="all"]')).not.toBeChecked();
+  // À 4 sur 5 : un point au plus, le reste demeure dans l'infusion, même hors de portée.
+  await row(0).locator('[name="all"]').check();
+  await expect(row(0).locator('[name="points"]')).toHaveValue('1');
+  await window.locator('button[data-action="ok"]').click();
+  await expect.poll(() => invested(gm.page)).toBe(INVESTED);
+  const left = async () => (await made(player.page)).map(({ points }: any) => points);
+  await expect.poll(left).toEqual([1, 3, 1]);
+  // Plein : rien n'est repris.
+  expect(await call(player.page, 'recover', '@first')).toEqual({ ok: false, refused: 'full' });
+
+  // Le MJ interdit hors de portée : cela se voit, et ne se prend pas.
+  await gm.page.evaluate((id) => game.settings.set(id, 'recoverInReach', true), MODULE_ID);
+  try {
+    await spend(0);
+    await settled(player.page, gm.page);
+    await use(player.page, gm.page, RECLAIM.name, 0);
+    await expect(row(0)).toContainText(/out of range|hors de portée/);
+    await expect(row(0).locator('[name="points"]')).toBeDisabled();
+    await row(1).locator('[name="points"]').fill('2');
+    await row(2).locator('[name="all"]').check();
+    await window.locator('button[data-action="ok"]').click();
+    await expect.poll(left).toEqual([1, 1]);
+    await expect.poll(() => invested(gm.page)).toBe(3);
+  } finally {
+    await gm.page.evaluate((id) => game.settings.set(id, 'recoverInReach', false), MODULE_ID);
   }
 });
 

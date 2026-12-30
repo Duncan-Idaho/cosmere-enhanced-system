@@ -1019,6 +1019,8 @@ cible.
 infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[]; upkeep?: …; more?: Amount }
 ```
 
+`recovers: true` : l'usage de l'action ouvre la fenêtre de reprise (ci-dessous).
+
 `more` : des cibles en plus, liées à la première. Ce que l'infusion fait à sa cible est un effet rangé dans l'action, avec
 le drapeau `apply` et `on: 'infuse'` : posé avec l'infusion, fini avec elle. Sans lui, l'infusion est un effet nu au nom
 de l'action.
@@ -1051,8 +1053,25 @@ Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
 ```
 
 - **`drain`** ne crédite personne : `change.delta` dit les points réellement retirés, et l'appelant les rend à qui
-  draine (un larkin regagne ce qu'il a pris).
-- **`recover`** : la fenêtre qui demande combien reprendre, tout par défaut, est une greffe du socle (#88).
+  draine. Une créature ne draine que ce qu'elle peut garder (décision de l'humain, #89) : c'est l'appelant qui limite sa
+  demande. Un larkin à 4 sur 5 devant une infusion de 2 points n'en retire qu'un ; plein, il ne draine pas.
+
+  ```ts
+  const { value, max } = larkin.system.resources.inv;
+  const points = Math.min(2, max.value - value);
+  const drained = points > 0 && (await ces.infusions.drain(id, points, { by: larkin }));
+  if (drained?.ok) await larkin.update({ 'system.resources.inv.value': value - drained.change.delta });
+  ```
+
+- **`recover`** ne prend que ce que l'auteur peut recevoir ; le reste demeure dans l'infusion, qui continue (décision de
+  l'humain, #89). Plein, il est refusé (`full`).
+- **La fenêtre de reprise** s'ouvre à l'usage d'une action `recovers`, ou par le bouton de la fiche. Elle liste les infusions
+  de l'auteur qui ont des points, et combien en reprendre. Seule, une infusion est prise en entier par défaut ; à plusieurs, on
+  choisit. Sans infusion, l'usage de l'action n'ouvre rien.
+  - **Distance** : à côté de chaque infusion, celle de l'auteur au porteur (celui de l'objet, si elle est dans un objet), et
+    si elle dépasse l'allonge de l'action (`positions.reach`). Un lieu, ou un jeton absent de la scène : « distance inconnue ».
+  - **Réglage `recoverInReach`** (coupé par défaut) : une infusion hors de portée se voit mais ne se reprend pas. Une distance
+    inconnue ne bloque jamais. `recover`, par l'API, ne vérifie pas la distance.
 - **Un objet créé** pour porter l'infusion est du type `loot` du système, et retiré à la fin de l'infusion.
 - **La copie d'un objet infusé** (glisser d'une fiche à l'autre) garde l'infusion : le socle ne retire rien (décision de
   l'humain). Elle reçoit un nouvel identifiant, entre dans la liste de l'auteur avec les mêmes points, et se dépense pour
@@ -1089,7 +1108,7 @@ Deux règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, l
 Choisies sans l'humain, faciles à changer :
 
 - **`infuse` ne retire rien à l'auteur** : à l'usage d'une action, le système a déjà pris l'investiture. `reinfuse` la prend,
-  `recover` et `refuse` la rendent, sans dépasser le maximum.
+  `recover` et `refuse` la rendent, sans dépasser le maximum (`recover` laisse alors le reste dans l'infusion).
 - **Le nom de l'effet dit les points** (`Lier [3]`), pour qui n'a que Foundry ; il les suit tant que personne ne l'a changé.
   Le drapeau fait foi.
 - **La fiche de l'auteur**, onglet des effets, liste ses infusions dès qu'il en a une : porteur, points, et deux boutons,

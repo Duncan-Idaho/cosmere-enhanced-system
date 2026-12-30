@@ -134,7 +134,7 @@ function movementLine(words: Words, movement: NonNullable<ActionRule['movement']
 
 /** Tout ce qu'une règle dit hors des conditions exigées et retirées, qui ont leurs listes. */
 export function otherLines(words: Words, rule: ActionRule): string[] {
-  const { allowedWhile, offers, movement, infuses, cost } = rule;
+  const { allowedWhile, offers, movement, infuses, recovers, cost } = rule;
   const lines: string[] = [];
   if (allowedWhile?.length) {
     const statuses = list(allowedWhile.map((id) => words.status(id)));
@@ -148,6 +148,7 @@ export function otherLines(words: Words, rule: ActionRule): string[] {
     );
     lines.push(words.t('CES.Item.Infuses', { targets }));
   }
+  if (recovers) lines.push(words.t('CES.Item.Recovers'));
   if (cost) {
     const value = cost.value === undefined ? '' : ` ${cost.value}`;
     lines.push(

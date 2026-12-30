@@ -726,6 +726,8 @@ export interface ActionRule {
   };
   /** L'infusion que l'action pose. */
   infuses?: InfusionRule;
+  /** Son usage ouvre la fenêtre de reprise : l'auteur y reprend des points de ses infusions. */
+  recovers?: boolean;
   /** Le coût réel, quand celui de l'objet ne le dit pas. */
   cost?: { type: 'act' | 'rea' | 'fre' | 'spe'; value?: number };
 }
@@ -876,8 +878,8 @@ export interface InfuseOptions {
   reason?: Reason;
 }
 
-/** `noRight` : l'appelant ne possède pas qui il faut. `settled` : la demande est déjà réglée. */
-export type InfusionRefusal = Refusal | 'noRight' | 'settled' | 'notEnough';
+/** `noRight` : l'appelant ne possède pas qui il faut. `settled` : la demande est déjà réglée. `full` : l'auteur est plein. */
+export type InfusionRefusal = Refusal | 'noRight' | 'settled' | 'notEnough' | 'full';
 
 export type InfusionResult =
   { ok: true; change: InfusionChange } | { ok: false; refused: InfusionRefusal };
@@ -924,7 +926,10 @@ export interface InfusionsApi {
     points: number,
     options?: { by?: Ref; reason?: Reason },
   ): Promise<InfusionResult>;
-  /** L'auteur reprend des points (tous, par défaut), qui lui reviennent ; à 0, l'infusion finit. */
+  /**
+   * L'auteur reprend des points (tous, par défaut), qui lui reviennent ; à 0, l'infusion finit. Il ne reprend que ce qu'il
+   * peut recevoir : le reste demeure dans l'infusion (`change.delta` dit ce qui est parti).
+   */
   recover(id: string, points?: number, options?: { reason?: Reason }): Promise<InfusionResult>;
   /** Vers un autre porteur, points gardés. */
   move(id: string, into: InfusionInto, options?: { reason?: Reason }): Promise<InfusionResult>;

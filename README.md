@@ -97,6 +97,9 @@ skill ranks and the expertise it gave.
 An action a condition forbids (an Unconscious character) is greyed out but can still be used. The world setting "Refuse
 actions forbidden by a condition" (**off by default**) refuses it with a warning.
 
+An action that reclaims infusions opens a window with the distance to each one. The world setting "Reclaim infusions only
+within reach" (**off by default**) refuses those out of range.
+
 A rule started by someone's gesture (an action, a movement, a rest, a change of health, an injury card) is applied by that
 person's client, as they have rights on the characters it changes. The active GM's client applies everything else: turns and
 rounds, and what a player has no right to change.

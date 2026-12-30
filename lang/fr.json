@@ -316,7 +316,7 @@
       "Linked": "Liée à une autre infusion",
       "Recover": "Reprendre",
       "Reinfuse": "Réinfuser",
-      "RecoverTitle": "Reprendre : {name}",
+      "RecoverTitle": "Reprendre l'investiture : {name}",
       "ReinfuseTitle": "Réinfuser : {name}",
       "Amount": "Points",
       "All": "Tout",
@@ -334,7 +334,8 @@
         "notEnough": "Pas assez d'investiture.",
         "absent": "Cette infusion n'existe plus.",
         "settled": "Cette demande est déjà réglée.",
-        "other": "L'infusion n'a pas pu être changée."
+        "other": "L'infusion n'a pas pu être changée.",
+        "full": "Cette investiture est déjà au maximum."
       },
       "End": "Arrêter",
       "Over": "{infusion}, finie",
@@ -346,7 +347,18 @@
         "Own": "Les infusions sur soi en prendront {points}.",
         "Continue": "Continuer"
       },
-      "Reinfused": "Réinfusée au début du tour"
+      "Reinfused": "Réinfusée au début du tour",
+      "Room": "Place pour l'investiture : {points}",
+      "Blocked": "Hors de portée : le MJ ne permet pas de la reprendre d'ici.",
+      "Range": {
+        "in": "{distance} pieds",
+        "out": "{distance} pieds, hors de portée",
+        "unknown": "distance inconnue"
+      },
+      "InReach": {
+        "Name": "Reprendre ses infusions seulement à portée",
+        "Hint": "La fenêtre de reprise refuse une infusion hors de portée. Coupé, elle le dit seulement. Une distance inconnue ne bloque jamais."
+      }
     },
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",
@@ -506,7 +518,8 @@
         "character": "un personnage",
         "item": "un objet",
         "location": "un lieu"
-      }
+      },
+      "Recovers": "Reprend des points de ses infusions"
     }
   }
 }
