@@ -226,6 +226,30 @@ async function pointsWindow(page: Page, label: RegExp, points: number | null) {
   await expect(dialog).toHaveCount(0);
 }
 
+/** Le bouton « Réinfuser » d'une infusion, puis la fenêtre ; `null` : hors de portée, elle ne se laisse pas saisir. */
+async function reinfuseWindow(page: Page, points: number | null) {
+  const sheet = page.locator('.application.sheet.actor').last();
+  await sheet.locator('nav [data-tab="effects"]').first().click();
+  await sheet
+    .locator('.ces-infusion')
+    .getByRole('button', { name: /reinfuse|réinfuser/i })
+    .first()
+    .click();
+  const dialog = page.locator('.ces-reinfuse');
+  const input = dialog.locator('input[type="number"]');
+  await expect(input).toHaveValue(points === null ? '0' : '1');
+  if (points === null) await expect(input).toBeDisabled();
+  else await input.fill(String(points));
+  await dialog.locator('button[data-action="ok"]').click();
+  await expect(dialog).toHaveCount(0);
+}
+
+const inReach = (gm: Page, value: boolean) =>
+  gm.evaluate(([id, value]) => game.settings.set(id, 'infusionsInReach', value), [
+    MODULE_ID,
+    value,
+  ] as const);
+
 test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fiche, sans clic du MJ', async ({
   gm,
   player,
@@ -246,7 +270,21 @@ test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fi
     await expect.poll(() => invested(page)).toBe(INVESTED - 2);
   }
 
-  await pointsWindow(player.page, /reinfuse|réinfuser/i, 1);
+  // À 25 pieds : ni réinfuser ni reprendre, le défaut du réglage. Le MJ l'assouplit ensuite.
+  await reinfuseWindow(player.page, null);
+  await inReach(gm.page, false);
+  const cards = () => gm.page.evaluate(() => game.messages.size as number);
+  const before = await cards();
+  await reinfuseWindow(player.page, 1);
+  // L'action manque à la fiche : elle sert quand même, et rien n'y est ajouté.
+  await expect.poll(cards).toBe(before + 1);
+  expect(
+    await gm.page.evaluate(
+      (name) =>
+        game.actors.getName(name).items.some((item: any) => item.system.id === 'ces-reinfuse'),
+      WORLD.character,
+    ),
+  ).toBe(false);
   await expect.poll(() => made(player.page)).toEqual([first(3), linked]);
   await expect.poll(() => invested(player.page)).toBe(INVESTED - 3);
 
@@ -274,11 +312,12 @@ test('en auto, un joueur infuse un adversaire, réinfuse et reprend depuis sa fi
   }
 });
 
-test('une action de reprise ouvre la fenêtre : distances, place qui reste, et refus hors de portée au choix', async ({
+test('une action de reprise ouvre la fenêtre : distances, place qui reste, et refus hors de portée par défaut', async ({
   gm,
   player,
 }) => {
   await prepare(gm.page, 'manual', player.page);
+  await inReach(gm.page, false);
   const RECLAIM = {
     name: 'Reprendre (essai)',
     type: 'action',
@@ -325,22 +364,18 @@ test('une action de reprise ouvre la fenêtre : distances, place qui reste, et r
   // Plein : rien n'est repris.
   expect(await call(player.page, 'recover', '@first')).toEqual({ ok: false, refused: 'full' });
 
-  // Le MJ interdit hors de portée : cela se voit, et ne se prend pas.
-  await gm.page.evaluate((id) => game.settings.set(id, 'recoverInReach', true), MODULE_ID);
-  try {
-    await spend(0);
-    await settled(player.page, gm.page);
-    await use(player.page, gm.page, RECLAIM.name, 0);
-    await expect(row(0)).toContainText(/out of range|hors de portée/);
-    await expect(row(0).locator('[name="points"]')).toBeDisabled();
-    await row(1).locator('[name="points"]').fill('2');
-    await row(2).locator('[name="all"]').check();
-    await window.locator('button[data-action="ok"]').click();
-    await expect.poll(left).toEqual([1, 1]);
-    await expect.poll(() => invested(gm.page)).toBe(3);
-  } finally {
-    await gm.page.evaluate((id) => game.settings.set(id, 'recoverInReach', false), MODULE_ID);
-  }
+  // Le réglage par défaut : hors de portée, cela se voit et ne se prend pas.
+  await inReach(gm.page, true);
+  await spend(0);
+  await settled(player.page, gm.page);
+  await use(player.page, gm.page, RECLAIM.name, 0);
+  await expect(row(0)).toContainText(/out of range|hors de portée/);
+  await expect(row(0).locator('[name="points"]')).toBeDisabled();
+  await row(1).locator('[name="points"]').fill('2');
+  await row(2).locator('[name="all"]').check();
+  await window.locator('button[data-action="ok"]').click();
+  await expect.poll(left).toEqual([1, 1]);
+  await expect.poll(() => invested(gm.page)).toBe(3);
 });
 
 test('en manuel, la pose sur le personnage d’un autre attend l’accord du MJ, une seule fois', async ({

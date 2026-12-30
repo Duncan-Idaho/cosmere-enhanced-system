@@ -1,6 +1,6 @@
 // Dire pourquoi un geste sur une infusion n'a pas eu lieu.
-import type { InfusionResult } from '../api/types';
-import { translate } from '../foundry/environment';
+import type { InfusionResult } from '../../api/types';
+import { translate } from '../environment';
 
 const REFUSALS = ['noGM', 'noRight', 'notEnough', 'full', 'absent', 'settled'];
 

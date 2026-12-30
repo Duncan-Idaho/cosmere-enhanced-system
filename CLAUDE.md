@@ -43,7 +43,7 @@ du travail est dans les issues GitHub.
   calculer. Ces greffes se coupent par un réglage, vivent dans leur dossier, et une erreur chez elles n'arrête aucune
   règle. Il n'a **aucune carte de chat** et ne touche pas aux fenêtres de jet : cartes, boutons qui automatisent et
   aide au jet sont l'expérience de jeu, affaire d'un module de cartes. Deux exceptions voulues par l'humain (#89) : en auto,
-  la fenêtre qui propose de réinfuser au début du tour, avant la dépense ; et la fenêtre de reprise, à l'usage d'une action
+  la fenêtre qui, au début du tour et avant la dépense, propose de poursuivre ou de réinfuser ; et la fenêtre de reprise, à l'usage d'une action
   qui reprend des infusions. Il **annonce** aux modules ce qui arrive et
   ce qu'il a fait, avec de quoi l'annuler ; un module de cartes en fait une carte. Sans ce module, une automatisation ne
   se voit que par Foundry et le système : texte flottant d'un état sur le jeton, carte de dégâts du système, jets.

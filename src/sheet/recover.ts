@@ -1,44 +1,22 @@
 // La fenêtre de reprise : combien de points l'auteur reprend dans ses infusions, avec la distance de chacune. Elle s'ouvre à
 // l'usage d'une action qui le dit (`recovers`, docs/api.md, § 11), ou par le bouton de la fiche.
 import type { ActionRule, Infusion } from '../api/types';
-import { MODULE_ID } from '../constants';
 import { catalogApi } from '../foundry/catalog';
-import { hooks, logError, resolve, translate } from '../foundry/environment';
+import { hooks, logError, translate } from '../foundry/environment';
 import { infusionsApi } from '../foundry/infusions/api';
-import { effectOf, infusionsBy, investitureOf } from '../foundry/infusions/read';
-import { distanceBetween, reachOf, tokenOf } from '../foundry/positions';
-import { holder } from '../foundry/read';
+import { rangeTo } from '../foundry/infusions/range';
+import { infusionsBy, investitureOf } from '../foundry/infusions/read';
+import { nameOf } from '../foundry/infusions/reinfuse';
+import { report } from '../foundry/infusions/report';
 import type { ActorDocument, ItemDocument } from '../foundry/types';
-import { rangeOf, room } from '../infusions/data';
+import { room } from '../infusions/data';
 import { element } from './dom';
-import { report } from './infusion-report';
-
-const BLOCK = 'recoverInReach';
-
-declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
-  interface SettingConfig {
-    'cosmere-enhanced-system.recoverInReach': boolean;
-  }
-}
 
 const text = (key: string, data?: Record<string, string>) =>
   translate(`CES.Infusions.${key}`, data);
 
 const recovers = (item: ItemDocument) =>
   (catalogApi.find(item as never) as ActionRule | null)?.recovers === true;
-
-/** Où est l'infusion, en pieds de l'auteur ; `null` : un lieu, ou un jeton absent de la scène. */
-function distanceTo(author: ActorDocument, { carrier, target }: Infusion): number | null {
-  if (target === 'location') return null;
-  const found = resolve(carrier.uuid) as unknown as ActorDocument | ItemDocument | null;
-  const bearer = found?.documentName === 'Item' ? holder(found) : found;
-  if (!bearer) return null;
-  // Sur lui, ou dans son inventaire.
-  if (bearer.uuid === author.uuid) return 0;
-  const [from, to] = [tokenOf(author.uuid), tokenOf(bearer.uuid)];
-  const distance = from && to ? distanceBetween(from, to) : Infinity;
-  return Number.isFinite(distance) ? distance : null;
-}
 
 interface Row {
   infusion: Infusion;
@@ -48,16 +26,14 @@ interface Row {
   blocked: boolean;
 }
 
-function rowOf(infusion: Infusion, author: ActorDocument, item: ItemDocument | null): Row {
-  const distance = distanceTo(author, infusion);
-  const range = rangeOf(distance, reachOf(author, item));
-  const where = text(`Range.${range}`, { distance: String(distance ?? '') });
+function rowOf(infusion: Infusion, author: ActorDocument): Row {
+  const { label, blocked } = rangeTo(author, infusion);
   const { value, max } = investitureOf(author);
   return {
     infusion,
     most: Math.min(infusion.points!, room(value, max)),
-    label: `${effectOf(infusion)?.name ?? text('Name')} (${where})`,
-    blocked: range === 'out' && game.settings!.get(MODULE_ID, BLOCK),
+    label: `${nameOf(infusion)} (${label})`,
+    blocked,
   };
 }
 
@@ -110,16 +86,12 @@ function readTaken(form: HTMLElement, rows: Row[]): Taken {
   });
 }
 
-/** Ouvre la fenêtre pour ces infusions, puis reprend ce qui est demandé. `item` : l'action, dont l'allonge compte. */
-export async function recoverWindow(
-  author: ActorDocument,
-  infusions: Infusion[],
-  item: ItemDocument | null,
-): Promise<void> {
+/** Ouvre la fenêtre pour ces infusions, puis reprend ce qui est demandé. */
+export async function recoverWindow(author: ActorDocument, infusions: Infusion[]): Promise<void> {
   const { value, max } = investitureOf(author);
   const left = room(value, max);
   if (left < 1) return report({ ok: false, refused: 'full' });
-  const rows = infusions.map((infusion) => rowOf(infusion, author, item));
+  const rows = infusions.map((infusion) => rowOf(infusion, author));
   const answer = await (foundry.applications.api.DialogV2 as unknown as Dialog).wait({
     window: { title: text('RecoverTitle', { name: author.name }) },
     classes: ['ces-recover'],
@@ -154,27 +126,13 @@ export async function recoverWindow(
   }
 }
 
-/** L'action de reprise du personnage, pour lire son allonge depuis la fiche. */
-export const recoveryAction = (actor: ActorDocument): ItemDocument | null =>
-  [...actor.items].find((item) => item.type === 'action' && recovers(item)) ?? null;
-
 export function registerRecover(): void {
-  game.settings!.register(MODULE_ID, BLOCK, {
-    name: 'CES.Infusions.InReach.Name',
-    hint: 'CES.Infusions.InReach.Hint',
-    scope: 'world',
-    config: true,
-    type: Boolean,
-    default: false,
-  });
   hooks().on('cosmere-rpg.useItem', (item: ItemDocument & { actor?: ActorDocument | null }) => {
     const { actor } = item;
     if (!actor || !recovers(item)) return;
     const infusions = infusionsBy(actor).filter(({ points }) => points !== null);
     // Rien d'infusé : l'usage reste ce qu'il est dans le système.
     if (!infusions.length) return;
-    recoverWindow(actor, infusions, item).catch((error: unknown) =>
-      logError('recover window', error),
-    );
+    recoverWindow(actor, infusions).catch((error: unknown) => logError('recover window', error));
   });
 }

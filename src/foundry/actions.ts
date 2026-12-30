@@ -4,16 +4,21 @@ import en from '../../lang/en.json';
 import { MODULE_ID } from '../constants';
 import { setChoice, choice } from '../settings/choices';
 import { hooks, logError, translate } from './environment';
+import { investitureOf } from './infusions/read';
 import type { ActorDocument, ItemDocument } from './types';
 
 const PACK = `${MODULE_ID}.actions`;
 /** `system.id` du pack qu'on glisse sur un personnage pour lui donner les actions de base. */
 const BASIC_ACTIONS_PACK = 'basic-actions-pack';
 
+/** Une action par infusion (src/foundry/infusions/reinfuse.ts). */
+export const REINFUSE = 'ces-reinfuse';
+
 export const ACTIONS = {
   'ces-stand-up': 'standUp',
   'ces-regain-consciousness': 'regainConsciousness',
   'ces-treat-medicine': 'treatMedicine',
+  [REINFUSE]: 'reinfuse',
 } as const;
 
 const WORLD_TYPES = ['character', 'adversary'];
@@ -30,7 +35,11 @@ export async function packActions(): Promise<PackAction[]> {
 /** Ajoute à ce personnage les actions du pack qu'il n'a pas ; vrai s'il en manquait. */
 async function grant(actor: ActorDocument): Promise<boolean> {
   const owned = new Set([...actor.items].map((item) => item.system.id));
-  const missing = (await packActions()).filter(({ system }) => !owned.has(system.id));
+  // Réinfuser ne sert qu'à qui a de l'investiture. Absente de la fiche, elle reste offerte par les fenêtres.
+  const invested = (investitureOf(actor).max ?? 0) > 0;
+  const missing = (await packActions()).filter(
+    ({ system }) => !owned.has(system.id) && (invested || system.id !== REINFUSE),
+  );
   if (!missing.length) return false;
   await actor.createEmbeddedDocuments(
     'Item',

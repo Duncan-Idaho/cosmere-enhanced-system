@@ -822,7 +822,7 @@ Précisions de l'implémentation du catalogue (#9) :
 Précisions de l'implémentation des actions (#10) :
 
 - Actions du socle (compendium `cosmere-enhanced-system.actions`) : `ces-stand-up`, `ces-regain-consciousness`,
-  `ces-treat-medicine`. Données avec « Basic Actions Pack » du système, ou à tous les personnages et adversaires par le MJ
+  `ces-treat-medicine`, `ces-reinfuse` (§ 11 ; donnée seulement à qui a un maximum d'investiture). Données avec « Basic Actions Pack » du système, ou à tous les personnages et adversaires par le MJ
   (proposé une fois, puis menu des réglages).
 - En auto, ce qui suit la règle est joué (`done`), et le reste annoncé à part (`due`) : effets `on: 'hit'` ou `'graze'`, montant
   illisible, texte, et, sous le réglage `catalogApply` (`rule` par défaut, `announce`), les entrées du catalogue et de la
@@ -1069,9 +1069,19 @@ Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
   de l'auteur qui ont des points, et combien en reprendre. Seule, une infusion est prise en entier par défaut ; à plusieurs, on
   choisit. Sans infusion, l'usage de l'action n'ouvre rien.
   - **Distance** : à côté de chaque infusion, celle de l'auteur au porteur (celui de l'objet, si elle est dans un objet), et
-    si elle dépasse l'allonge de l'action (`positions.reach`). Un lieu, ou un jeton absent de la scène : « distance inconnue ».
-  - **Réglage `recoverInReach`** (coupé par défaut) : une infusion hors de portée se voit mais ne se reprend pas. Une distance
-    inconnue ne bloque jamais. `recover`, par l'API, ne vérifie pas la distance.
+    si elle est hors de portée : plus de 5 pieds, sans l'allonge d'une arme. Un lieu, ou un jeton absent de la scène :
+    « distance inconnue ». Une illusion (`ill`) n'est pas jugée : le socle ne connaît pas la portée du lien de spren.
+  - **Réglage `infusionsInReach`** (actif par défaut, décision de l'humain, #89) : hors de portée, une infusion se voit mais ne
+    se reprend ni ne se réinfuse. Une distance inconnue ne bloque jamais. `recover` et `reinfuse`, par l'API, ne la vérifient pas.
+- **Réinfuser est une action** (`ces-reinfuse`), utilisée une fois par infusion : 1 action, ou une action gratuite pour une
+  illusion. Un suivi de combat la compte donc comme les autres. La fenêtre du début du tour, le bouton de la fiche et l'usage
+  de l'action ouvrent la même fenêtre.
+  - Utilisée par la fiche ou un autre module, l'action ouvre d'abord la fenêtre : `cosmere-rpg.preUseItem` refuse ce premier
+    usage, puis chaque infusion choisie fait le sien. `actor.useItem` rend donc `null` à qui l'a appelée.
+  - Absente de la fiche, celle du compendium est utilisée à sa place, sans rien ajouter au personnage.
+  - Un usage refusé (plus d'action, au réglage d'Advanced Encounters) ne réinfuse rien.
+  - `infusions.reinfuse`, par l'API, n'utilise pas l'action : elle ne compte rien.
+  - Portée et coût sont dans `src/infusions/terms.ts`.
 - **Un objet créé** pour porter l'infusion est du type `loot` du système, et retiré à la fin de l'infusion.
 - **La copie d'un objet infusé** (glisser d'une fiche à l'autre) garde l'infusion : le socle ne retire rien (décision de
   l'humain). Elle reçoit un nouvel identifiant, entre dans la liste de l'auteur avec les mêmes points, et se dépense pour
@@ -1112,7 +1122,7 @@ Choisies sans l'humain, faciles à changer :
 - **Le nom de l'effet dit les points** (`Lier [3]`), pour qui n'a que Foundry ; il les suit tant que personne ne l'a changé.
   Le drapeau fait foi.
 - **La fiche de l'auteur**, onglet des effets, liste ses infusions dès qu'il en a une : porteur, points, et deux boutons,
-  réinfuser et reprendre. Chacun ouvre la fenêtre des points (tout par défaut, qui est aussi le maximum). Réglage `sheet`.
+  réinfuser et reprendre. Chacun ouvre sa fenêtre (1 point par défaut pour réinfuser, tout pour reprendre). Réglage `sheet`.
 - **Où va la pose** : au premier personnage visé si l'action peut infuser un personnage, les suivants étant les cibles en plus
   (`more`) ; sinon sur soi, si rien d'autre n'est possible ou si l'on s'est visé ; sinon la cible reste à dire, et la demande
   part sans `into`. `request.data` : `{ request, item, points, surge, into?, more, targets, test }`.
@@ -1143,10 +1153,12 @@ Choisies sans l'humain, faciles à changer :
 Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres règles de l'étape.
 
 - **Au début du tour de l'auteur**, chaque infusion compte un round. Le premier des deux tours d'un boss compte seul.
-- **En auto, une fenêtre propose d'abord de réinfuser** (décision de l'humain, #89) : la dépense part quand elle se referme.
-  - Elle s'ouvre chez le joueur de l'auteur ; sans joueur connecté, chez le MJ actif. Fermée sans rien saisir : dépense seule.
-  - Seulement s'il y a de quoi décider : un point à dépenser sur une infusion extérieure, 1 d'investiture, et un auteur ni mort
-    ni Unconscious. Sinon la dépense est immédiate.
+- **En auto, une fenêtre s'ouvre d'abord** (décisions de l'humain, #89), et la dépense part quand elle se referme. Deux sections :
+  les infusions sur soi, une case « continuer » cochée par infusion (décochée, elle finit sans rien coûter) ; les autres, avec
+  les points à remettre. Ce qui est coché se paie d'abord : les points à remettre se limitent au reste.
+  - Elle s'ouvre chez le joueur de l'auteur ; sans joueur connecté, chez le MJ actif. Fermée sans valider : dépense seule.
+  - Seulement s'il y a de quoi décider : un point à payer pour une infusion sur soi, ou à dépenser sur une autre que l'auteur
+    peut réinfuser d'où il est ; 1 d'investiture ; et un auteur ni mort ni Unconscious. Sinon la dépense est immédiate.
   - La file des tours ne l'attend pas : l'annonce `turnStart` peut donc partir avant la dépense. Sans réponse, elle se ferme à
     la fin du tour, et la dépense a lieu avant l'annonce `turnEnd`.
   - En manuel, aucune fenêtre : la dépense attend le clic.

@@ -1,26 +1,25 @@
-// La fenêtre qui propose de réinfuser au début du tour, avant la dépense (décision de l'humain, issue #89). Le MJ actif
-// l'ouvre chez le joueur de l'auteur, à défaut chez lui, et attend son retour. Fermée sans rien saisir, elle ne réinfuse rien.
+// La fenêtre du début du tour, avant la dépense (décisions de l'humain, issue #89) : poursuivre ses infusions sur soi,
+// réinfuser les autres. Le MJ actif l'ouvre chez le joueur de l'auteur, à défaut chez lui, et attend son retour. Fermée
+// sans rien saisir, elle poursuit tout et ne réinfuse rien.
+import type { Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { config, logError, translate } from '../environment';
 import type { ActorDocument } from '../types';
-import { investitureOf } from './read';
+import { actorAt, findInfusion } from './read';
+import { reinfuseWindow } from './reinfuse';
 
 const QUERY = `${MODULE_ID}.reinfuse`;
-
-/** Les points remis, par infusion. */
-export type Added = Record<string, number>;
 
 interface Opened {
   type: 'open';
   key: string;
+  /** L'UUID de l'auteur. */
   author: string;
-  investiture: number;
-  /** Ce que ses infusions sur soi vont lui prendre. */
-  own: number;
-  infusions: { id: string; name: string }[];
+  /** Les identifiants des infusions sur soi à payer, et des autres. */
+  own: string[];
+  external: string[];
 }
-type Message =
-  Opened | { type: 'close'; key: string } | { type: 'answer'; key: string; added: Added };
+type Message = Opened | { type: 'close' | 'answer'; key: string };
 
 interface UserDocument {
   active: boolean;
@@ -30,113 +29,48 @@ interface UserDocument {
   query(name: string, data: Message, options: object): Promise<unknown>;
 }
 
-interface Dialog {
-  close(): Promise<unknown>;
-  element: HTMLElement;
-}
-const dialogs = new Map<string, Dialog>();
+const dialogs = new Map<string, { close(): Promise<unknown> }>();
 
-const text = (key: string, data?: Record<string, string>) =>
-  translate(`CES.Infusions.Offer.${key}`, data);
+const fail = (error: unknown) => logError('reinfuse window', error);
+const reason = (label: string): Reason => ({
+  rule: 'infusion.upkeep',
+  label: translate(`CES.Infusions.${label}`),
+});
 
-const fields = (form: HTMLElement) => [
-  ...form.querySelectorAll<HTMLInputElement>('input[data-infusion]'),
-];
+/** Chez le MJ actif : qui attend le retour d'une fenêtre. */
+const waiting = new Map<string, () => void>();
 
-/** Jamais plus que l'investiture, toutes infusions réunies. */
-function readAdded(form: HTMLElement, investiture: number): Added {
-  let left = investiture;
-  const added: Added = {};
-  for (const input of fields(form)) {
-    const points = Math.min(Math.max(0, Math.trunc(input.valueAsNumber || 0)), left);
-    left -= points;
-    if (points) added[input.dataset.infusion!] = points;
-  }
-  return added;
+/** Deux messages courts plutôt qu'une requête ouverte aussi longtemps que la fenêtre : l'un l'ouvre, l'autre dit la fin. */
+function receive(message: Message): void {
+  const { key } = message;
+  if (message.type === 'answer') waiting.get(key)?.();
+  else if (message.type === 'close') void dialogs.get(key)?.close();
+  else void open(message as Opened).catch(fail);
 }
 
-function contentOf({ investiture, own, infusions }: Opened): string {
-  const content = document.createElement('div');
-  const line = (value: string) => {
-    const node = document.createElement('p');
-    node.textContent = value;
-    content.append(node);
-  };
-  line(text('Hint', { investiture: String(investiture) }));
-  if (own) line(text('Own', { points: String(own) }));
-  for (const { id, name } of infusions) {
-    const group = document.createElement('div');
-    group.className = 'form-group';
-    const label = document.createElement('label');
-    label.textContent = name;
-    const input = document.createElement('input');
-    input.type = 'number';
-    input.name = `reinfuse.${id}`;
-    input.dataset.infusion = id;
-    input.min = '0';
-    input.max = String(investiture);
-    input.step = '1';
-    input.setAttribute('value', '0');
-    input.setAttribute('aria-label', name);
-    group.append(label, input);
-    content.append(group);
-  }
-  return content.innerHTML;
-}
-
-async function ask(opened: Opened): Promise<Added | null> {
-  const { key, author, investiture } = opened;
-  const { DialogV2 } = foundry.applications.api as unknown as {
-    DialogV2: { wait(config: object): Promise<Added | string | null | undefined> };
-  };
+async function open({ key, author: uuid, own, external }: Opened): Promise<void> {
+  const author = actorAt(uuid);
+  const found = (ids: string[]) => ids.flatMap((id) => findInfusion(id) ?? []);
   try {
-    const answer = await DialogV2.wait({
-      window: { title: text('Title', { name: author }) },
-      classes: ['ces-reinfuse'],
-      position: { width: 360 },
-      content: contentOf(opened),
-      buttons: [
+    if (author) {
+      await reinfuseWindow(
+        author,
         {
-          action: 'ok',
-          label: text('Continue'),
-          default: true,
-          callback: (_: Event, { form }: { form: HTMLFormElement }) => readAdded(form, investiture),
+          own: found(own),
+          external: found(external),
+          hint: translate('CES.Infusions.Offer.TurnHint'),
+          opened: (dialog) => void dialogs.set(key, dialog),
         },
-      ],
-      render: (_: Event, dialog: Dialog) => void dialogs.set(key, dialog),
-      rejectClose: false,
-    });
-    return answer && typeof answer === 'object' ? answer : null;
+        { ended: reason('Stopped'), added: reason('Reinfused') },
+      );
+    }
+  } catch (error) {
+    // Une fenêtre impossible à ouvrir n'arrête pas la dépense.
+    fail(error);
   } finally {
     dialogs.delete(key);
   }
-}
-
-/** Chez le MJ actif : qui attend le retour d'une fenêtre. */
-const waiting = new Map<string, (added: Added) => void>();
-
-/**
- * Deux messages courts plutôt qu'une requête ouverte aussi longtemps que la fenêtre : l'un l'ouvre, l'autre rapporte les
- * points.
- */
-function receive(message: Message): void {
-  const { key } = message;
-  if (message.type === 'answer') waiting.get(key)?.(message.added);
-  else if (message.type === 'close') void dialogs.get(key)?.close();
-  else void answer(message).catch((error: unknown) => logError('reinfuse window', error));
-}
-
-async function answer(opened: Opened): Promise<void> {
-  const added = await ask(opened).catch((error: unknown) => {
-    // Une fenêtre impossible à ouvrir n'arrête pas la dépense.
-    logError('reinfuse window', error);
-    return null;
-  });
-  await send(game.users!.activeGM as unknown as UserDocument | null, {
-    type: 'answer',
-    key: opened.key,
-    added: added ?? {},
-  });
+  await send(game.users!.activeGM as unknown as UserDocument | null, { type: 'answer', key });
 }
 
 /** Chez cet utilisateur, ou ici. */
@@ -166,36 +100,29 @@ function playerOf(author: ActorDocument): UserDocument | null {
 }
 
 export interface Offer {
-  /** Résolue quand la fenêtre est refermée, d'elle-même ou par `close`. */
-  added: Promise<Added>;
-  /** Ne plus attendre : rien n'est réinfusé. */
+  /** Résolue quand la fenêtre est refermée, d'elle-même ou par `close`, et ses gestes faits. */
+  done: Promise<void>;
+  /** Ne plus attendre. */
   close(): void;
 }
 
-export function offer(author: ActorDocument, infusions: Opened['infusions'], own: number): Offer {
+export function offer(author: ActorDocument, own: string[], external: string[]): Offer {
   const key = foundry.utils.randomID();
   const player = playerOf(author);
-  const fail = (error: unknown) => logError('reinfuse window', error);
-  const added = new Promise<Added>((resolve) => waiting.set(key, resolve)).finally(() =>
+  const done = new Promise<void>((resolve) => waiting.set(key, resolve)).finally(() =>
     waiting.delete(key),
   );
-  const opened: Opened = {
-    type: 'open',
-    key,
-    author: author.name,
-    investiture: investitureOf(author).value,
-    own,
-    infusions,
-  };
-  send(player, opened).catch((error: unknown) => {
-    fail(error);
-    // Joueur parti : la dépense n'attend personne.
-    waiting.get(key)?.({});
-  });
+  send(player, { type: 'open', key, author: author.uuid, own, external }).catch(
+    (error: unknown) => {
+      fail(error);
+      // Joueur parti : la dépense n'attend personne.
+      waiting.get(key)?.();
+    },
+  );
   return {
-    added,
+    done,
     close() {
-      waiting.get(key)?.({});
+      waiting.get(key)?.();
       send(player, { type: 'close', key }).catch(fail);
     },
   };

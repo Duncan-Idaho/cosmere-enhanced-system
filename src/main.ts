@@ -15,6 +15,8 @@ import { registerRest } from './foundry/rest';
 import { registerSceneEnd } from './foundry/scene-end';
 import { registerInfusionPlace } from './foundry/infusions/place';
 import { registerOfferQuery } from './foundry/infusions/offer';
+import { registerInfusionRange } from './foundry/infusions/range';
+import { registerReinfuse } from './foundry/infusions/reinfuse';
 import { registerInfusionUpkeep } from './foundry/infusions/upkeep';
 import { watchInfusions } from './foundry/infusions/watch';
 import { registerInfusionsQuery } from './foundry/infusions/write';
@@ -74,6 +76,8 @@ Hooks.once('init', () => {
   watchInfusions();
   registerInfusionPlace();
   registerInfusionUpkeep();
+  registerInfusionRange();
+  registerReinfuse();
   registerRecover();
   registerErudition();
   hooks().on('preUpdateActiveEffect', renameWithValue);

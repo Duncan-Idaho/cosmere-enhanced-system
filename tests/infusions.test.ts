@@ -12,6 +12,7 @@ import {
   room,
 } from '../src/infusions/data';
 import { aim, paidInvestiture, placement } from '../src/infusions/placement';
+import { infusionReach, reinfuseCost } from '../src/infusions/terms';
 import { countRound, placedAt, roundsPerPoint, verdictOf } from '../src/infusions/upkeep';
 
 const data: InfusionData = {
@@ -64,6 +65,12 @@ describe('les données d’une infusion', () => {
   it('la reprise se limite à la place qui reste, et la portée se dit même sans distance', () => {
     expect([room(4, 5), room(5, 5), room(7, 5), room(2, null)]).toEqual([1, 0, 0, Infinity]);
     expect([rangeOf(5, 5), rangeOf(10, 5), rangeOf(null, 5)]).toEqual(['in', 'out', 'unknown']);
+  });
+
+  it('5 pieds et une action pour réinfuser ; une illusion est gratuite, et sa distance n’est pas jugée', () => {
+    expect([infusionReach('grv'), reinfuseCost('grv')]).toEqual([5, { type: 'act', value: 1 }]);
+    expect(rangeOf(200, infusionReach('ill'))).toBe('in');
+    expect(reinfuseCost('ill').type).toBe('fre');
   });
 
   it('le nom dit les points, tant que personne ne l’a changé', () => {
