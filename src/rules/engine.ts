@@ -35,6 +35,8 @@ export interface Rule {
   byClicker?: boolean;
   /** Les autres personnages que la règle écrirait : sans droits sur tous, elle va au MJ actif. Absent : aucun. */
   reach?(request: RuleRequest): string[];
+  /** Vrai : même avec les droits, elle se joue chez le MJ actif, seul à pouvoir écrire ce qu'elle écrit. */
+  central?(request: RuleRequest): boolean;
   /**
    * Cet utilisateur peut-il demander cela ? `user` : qui a envoyé la demande au MJ actif ; absent : ce client. Refusée,
    * la demande n'est ni jouée ni annoncée. Absent : toujours.
@@ -162,6 +164,7 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
       type === 'run' ||
       type === 'play' ||
       (type === 'trigger' && environment.mode(request.rule) === 'auto');
+    if (writes && rules.get(request.rule)?.central?.(request)) return false;
     const reached = (writes && rules.get(request.rule)?.reach?.(request)) || [];
     return reached.every((actor) => environment.owns(actor));
   }

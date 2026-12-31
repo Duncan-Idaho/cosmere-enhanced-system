@@ -115,6 +115,12 @@
           "Hint": "Foundry 14. What the zone of an infusion does to whoever enters it (a trap sticks). Manual: it waits for someone to trigger it; an effect that depends on a test always waits.",
           "Due": "{actor} enters {zone}: {effect}.",
           "Done": "{actor}: {effect} ({zone})."
+        },
+        "broken": {
+          "Name": "Broken token of an infusion",
+          "Hint": "A token created by an infusion (a physical illusion, an animated object) that drops to 0 health ends its infusion: the token goes away and the Investiture left is lost. Manual: it waits for someone to trigger it.",
+          "Due": "{actor} is at 0 health: its infusion can end.",
+          "Done": "{actor} is broken: its infusion ended."
         }
       },
       "braced": {
@@ -478,6 +484,19 @@
           "bush": "Bush",
           "wall": "Wall"
         }
+      },
+      "Token": {
+        "Title": "{name}",
+        "Name": "Name",
+        "Size": "Size (feet)",
+        "Count": "How many tokens",
+        "CountHint": "Up to {count}, all alike, placed one click at a time. Escape stops there.",
+        "Look": "Picture",
+        "Model": "{name}, the target",
+        "Figure": "Silhouette",
+        "Place": "{name} ({index}/{count}): click on the map to place the token, Escape to stop. Hold Shift to ignore the grid.",
+        "GivenUp": "{item}: no token placed, the Investiture is given back.",
+        "Gone": "Its token was removed from the map"
       }
     },
     "RefuseForbidden": {
@@ -692,11 +711,15 @@
       },
       "Placement": {
         "refused": "The placement of {name} is cancelled and the Investiture given back. Do it again once a GM is there.",
-        "more": "{name} infused the main target, not the others. A GM can add them."
+        "more": "{name} infused the main target, not the others. A GM can add them.",
+        "token": "Only a GM can create the token of {name}'s infusion. Nothing was placed and the Investiture is given back: do it again once a GM is there."
       },
       "Tile": {
         "absent": "The infusion of {name} is placed, but only a GM can show its picture on the map. Once a GM is there, its sheet places it (“Place on the map”).",
         "left": "The picture of an infusion that ended remains on the map: ignore it. It goes away when a GM connects."
+      },
+      "Token": {
+        "left": "{names}: this token's infusion is over, but only a GM can remove it. It goes away when a GM connects."
       }
     }
   }

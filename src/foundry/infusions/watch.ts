@@ -7,6 +7,7 @@ import { following } from '../../infusions/data';
 import { hooks, logError, translate } from '../environment';
 import { alertNoGM, noGM } from '../no-gm';
 import type { ActorDocument, EffectDocument, ItemDocument, TokenDocument } from '../types';
+import { createdFor, hasToken } from './created';
 import { guard, keeps } from './keeper';
 import { announce, announced, markOf } from './operation';
 import {
@@ -51,6 +52,8 @@ function onCreated(effect: EffectDocument, options: object, user: string): void 
     announce({ change, before, after: infusion, delta, reason: reason!, user }, id);
     return;
   }
+  // La copie d'un personnage créé pour un jeton n'est pas une infusion de plus : elle part (tokens.ts).
+  if (effect.parent?.documentName === 'Actor' && createdFor(effect.parent) === infusion.id) return;
   const waiting = leaving.get(infusion.id);
   clearTimeout(waiting);
   leaving.delete(infusion.id);
@@ -132,7 +135,8 @@ function ended(infusion: Infusion, options: object, user: string): void {
   const own = mark?.id === infusion.id ? mark : undefined;
   if (own && !own.change) return;
   // Partie autrement que par `end` ou faute de points, elle ne libère que cette cible : les points passent à une autre.
-  const left = !own && infusion.points !== null;
+  // Le premier jeton créé emporte les autres.
+  const left = !own && infusion.points !== null && !hasToken(infusion);
   const passed = left && childrenOf(infusion).length > 0;
   announce(
     {

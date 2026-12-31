@@ -5,6 +5,17 @@
 import type { Entries } from './catalog';
 
 export const BUILTIN: Entries = {
+  '00731e6ff58328db572e606c07206e6f8c66464d415e15df3bdb38b62af13e0d': {
+    infuses: {
+      surge: 'ill',
+      into: ['character'],
+      more: {
+        ranks: 'ill',
+        talent: 'd3dbd6c22c3d2a9a92340135664351061d3ba9ea6f16e705d231669ffb61f0c6',
+      },
+      token: {},
+    },
+  },
   '0087c8b2ff240c7c861aa60f83eb81daad086190b9fceecd2272eb061e1592b5': {
     infuses: { surge: 'adh', into: ['item', 'location'] },
   },
@@ -475,6 +486,20 @@ export const BUILTIN: Entries = {
   '6bf3850927b564cdd19f75012a70c318c9d87e3a42fdde013400a06cfe8bf4ef': {
     texts: ['f4383f169f2b', '45fdd19eac82', '712e41887531'],
     movement: { distance: { feet: 5 } },
+  },
+  '6dee7e291120fd536dfa20851c92c6a10ce1bdb24960f20645120b4c6c0c7217': {
+    infuses: {
+      surge: 'ill',
+      into: ['character'],
+      more: {
+        ranks: 'ill',
+        talent: 'd3dbd6c22c3d2a9a92340135664351061d3ba9ea6f16e705d231669ffb61f0c6',
+      },
+      token: { solid: 'trs' },
+    },
+  },
+  '70b47cfafb0f7676fbaabbedde9b1fe5030c17ec117760dc6823d055b0acbd64': {
+    infuses: { surge: 'tsn', into: ['character'], token: { solid: 'tsn' } },
   },
   '713e640d21280d6cae939555c307d198d8108e3852666ec285b25dcb8529c16c': {
     applies: [

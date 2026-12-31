@@ -14,9 +14,8 @@ export const usualSide = (most: number): number => Math.min(5, most);
 export const sideWithin = (value: number, most: number): number =>
   Number.isFinite(value) && value > 0 ? Math.min(value, most) : usualSide(most);
 
-/** La demi-case la plus proche, en pixels. */
-export const toHalf = (value: number, size: number): number =>
-  Math.round(value / (size / 2)) * (size / 2);
+/** Le multiple de `step` le plus proche, en pixels. */
+export const toStep = (value: number, step: number): number => Math.round(value / step) * step;
 
 /** Le nom d'un fichier choisi, lisible : `objets/Vieux_tonneau.webp` donne `Vieux tonneau`. */
 export function fileLabel(src: string): string {

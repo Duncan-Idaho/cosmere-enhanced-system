@@ -16,6 +16,8 @@ interface Marked {
   reason?: Reason;
   id?: string;
   infusion?: Mark;
+  /** Le jeton créé par le socle, et non une copie. */
+  created?: true;
 }
 
 /** Les options de l'écriture ; `reason` et `id` sont aussi ce que lit l'annonce des états (announce.ts). */

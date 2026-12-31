@@ -115,6 +115,12 @@
           "Hint": "Foundry 14. Ce que la zone d’une infusion fait à qui y entre (un piège colle). En manuel, elle attend qu’on la déclenche ; un effet soumis à un test attend toujours.",
           "Due": "{actor} entre dans {zone} : {effect}.",
           "Done": "{actor} : {effect} ({zone})."
+        },
+        "broken": {
+          "Name": "Jeton d’une infusion brisé",
+          "Hint": "Un jeton créé par une infusion (illusion physique, objet animé) qui tombe à 0 santé finit son infusion : le jeton s’en va et l’investiture restante est perdue. En manuel, elle attend qu’on la déclenche.",
+          "Due": "{actor} est à 0 santé : son infusion peut finir.",
+          "Done": "{actor} est brisé : son infusion est finie."
         }
       },
       "braced": {
@@ -478,6 +484,19 @@
           "bush": "Buisson",
           "wall": "Mur"
         }
+      },
+      "Token": {
+        "Title": "{name}",
+        "Name": "Nom",
+        "Size": "Taille (pieds)",
+        "Count": "Combien de jetons",
+        "CountHint": "Au plus {count}, tous pareils, posés un clic après l’autre. Échap s’arrête là.",
+        "Look": "Image",
+        "Model": "{name}, la cible",
+        "Figure": "Silhouette",
+        "Place": "{name} ({index}/{count}) : cliquez sur la carte pour poser le jeton, Échap pour s’arrêter. Maj ignore la grille.",
+        "GivenUp": "{item} : aucun jeton posé, l’investiture est rendue.",
+        "Gone": "Son jeton a été retiré de la carte"
       }
     },
     "RefuseForbidden": {
@@ -692,11 +711,15 @@
       },
       "Placement": {
         "refused": "La pose de {name} est annulée et son investiture rendue. À refaire quand un MJ sera là.",
-        "more": "{name} a infusé la cible principale, pas les autres. Un MJ pourra les ajouter."
+        "more": "{name} a infusé la cible principale, pas les autres. Un MJ pourra les ajouter.",
+        "token": "Seul un MJ peut créer le jeton de l’infusion de {name}. Rien n’est posé et l’investiture est rendue : à refaire quand un MJ sera là."
       },
       "Tile": {
         "absent": "L’infusion de {name} est posée, mais seul un MJ peut montrer son image sur la carte. Quand un MJ sera là, sa fiche la place (« Placer sur la carte »).",
         "left": "L’image d’une infusion finie reste sur la carte : ignorez-la. Elle s’en ira quand un MJ se connectera."
+      },
+      "Token": {
+        "left": "{names} : l’infusion de ce jeton est finie, mais seul un MJ peut le retirer. Il s’en ira quand un MJ se connectera."
       }
     }
   }

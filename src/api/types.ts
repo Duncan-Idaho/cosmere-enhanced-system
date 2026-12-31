@@ -609,6 +609,8 @@ export type RuleId =
   | 'infusion.heal'
   /** Ce que la zone d'une infusion fait à qui y entre (Foundry 14). */
   | 'infusion.zone'
+  /** Un jeton créé par une infusion tombe à 0 santé : l'infusion finit, les points restants sont perdus. */
+  | 'infusion.broken'
   /** Fins de Braced : déplacement, attaque, fin de la rencontre. */
   | 'braced.end'
   /** Fin de la posture avec la rencontre. */
@@ -873,7 +875,10 @@ export interface InfusionData {
    * porte le drapeau `infusion` (`TileFlags`). L'une part avec l'autre.
    */
   tile?: string;
-  /** L'objet qui porte l'effet a été créé pour elle (type `loot`) : il est retiré à sa fin. */
+  /**
+   * Ce qui porte l'effet a été créé pour elle, et part à sa fin : un objet (type `loot`), ou un personnage avec son jeton
+   * (`ActorFlags.infusion`).
+   */
   madeCarrier?: true;
   /** Copie de secours, écrite seulement quand l'auteur n'existe plus. */
   orphan?: { name: string; ranks: Record<string, number> };
@@ -899,6 +904,12 @@ export interface InfusionRule {
    * ses rangs. `img` : l'image proposée d'abord ; absente : une caisse. Jamais avec `zone`.
    */
   tile?: { img?: string };
+  /**
+   * L'usage crée un jeton que l'auteur place, et qui porte l'infusion (illusion complexe, objet animé). `into` est alors
+   * `['character']` ; le jeton visé n'est que le modèle. `img` : l'image proposée sans modèle. `solid` : une surge, dont
+   * il tire sa santé (5 × les rangs) et ses défenses (10 + le modificateur), une fois ; absent : ni l'une ni les autres.
+   */
+  token?: { img?: string; solid?: string };
 }
 
 /** Ce qu'un talent change à la cadence des infusions de qui le possède. */
@@ -936,7 +947,24 @@ export type InfusionInto =
   | 'self'
   /** `zone` : une région déjà placée (Foundry 14), qui devient la zone ou le repère de l'infusion. */
   | { location: string; zone?: Ref }
-  | { create: { name: string; on: Ref } };
+  | { create: { name: string; on: Ref } }
+  /** Un jeton à créer pour la porter. */
+  | { token: TokenSpot };
+
+/** Un jeton à créer : où, et ce que l'on en voit. */
+export interface TokenSpot {
+  /** L'identifiant de la scène. */
+  scene: string;
+  /** Le coin haut gauche, en pixels. */
+  x: number;
+  y: number;
+  /** Le côté, en pieds. */
+  size: number;
+  name: string;
+  img: string;
+  /** Le jeton copié : sa disposition, ses affichages, et le reste de son apparence. */
+  like?: Ref;
+}
 
 /** Une infusion lue. */
 export interface Infusion extends InfusionData {
@@ -1064,6 +1092,8 @@ export interface ActorFlags {
   infusions?: Record<string, string>;
   /** Ses poses en attente d'accord, par identifiant de demande. Effacée, une demande est réglée. */
   pending?: Record<string, PendingInfusion>;
+  /** Le personnage n'existe que pour porter cette infusion (son identifiant), avec son jeton : il part avec elle. */
+  infusion?: string;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -1,17 +1,13 @@
 // L'auteur choisit l'image et la taille de son illusion, puis la place à la souris. Le même geste en Foundry 13 et 14 : un
 // joueur ne peut créer de tuile dans aucun des deux, il ne montre ici qu'un aperçu, à lui seul.
-import { MODULE_ID } from '../../constants';
-import { fileLabel, sideWithin, toHalf, usualSide } from '../../infusions/tiles';
-import { hooks, translate } from '../environment';
-import type { ActorDocument, TokenDocument } from '../types';
+import { fileLabel, sideWithin, usualSide } from '../../infusions/tiles';
+import { translate } from '../environment';
+import type { ActorDocument } from '../types';
+import { canBrowse, canvasNow, filePicker, follow, node, objectPath, OBJECTS } from './pointer';
 import type { Picture } from './tile';
 
 const text = (key: string, data?: Record<string, string>) =>
   translate(`CES.Infusions.Tile.${key}`, data);
-
-/** Des objets vus de dessus, sans fond : ceux de Foundry en ont un, qui les trahirait sur une carte. */
-const OBJECTS = ['crate', 'barrel', 'chest', 'boulder', 'bush', 'wall'] as const;
-const objectPath = (name: string) => `modules/${MODULE_ID}/assets/object-${name}.svg`;
 
 interface Choice {
   src: string;
@@ -23,17 +19,6 @@ interface Choice {
 
 interface Dialog {
   wait(config: object): Promise<Choice | string | null | undefined>;
-}
-
-function node<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  content = '',
-  attributes: Record<string, string> = {},
-): HTMLElementTagNameMap[K] {
-  const made = document.createElement(tag);
-  if (content) made.textContent = content;
-  for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);
-  return made;
 }
 
 function size(name: 'width' | 'height', most: number): HTMLElement {
@@ -74,13 +59,7 @@ function contentOf(img: string | undefined, most: number): string {
   }
   content.append(list);
   // Sans le droit de parcourir les fichiers, le champ n'aurait pas de bouton.
-  if ((game.user as unknown as { can(right: string): boolean }).can('FILES_BROWSE')) {
-    const group = node('div', '', { class: 'form-group' });
-    const fields = node('div', '', { class: 'form-fields' });
-    fields.append(node('file-picker' as 'div', '', { name: 'file', type: 'image' }));
-    group.append(node('label', text('File')), fields);
-    content.append(group);
-  }
+  if (canBrowse()) content.append(filePicker());
   content.append(
     size('width', most),
     size('height', most),
@@ -122,98 +101,6 @@ async function choose(name: string, img: string | undefined, most: number): Prom
   return answer && typeof answer === 'object' ? answer : null;
 }
 
-interface Point {
-  x: number;
-  y: number;
-}
-
-interface Canvas {
-  ready: boolean;
-  scene: { id: string; tokens: Iterable<TokenDocument> } | null;
-  level?: { id: string };
-  dimensions: { distancePixels: number; rect: PIXI.Rectangle };
-  grid: { size: number; isSquare: boolean };
-  interface: PIXI.Container;
-  app: { view: HTMLCanvasElement };
-  canvasCoordinatesFromClient(point: Point): Point;
-}
-
-/** Un seul placement à la fois : en commencer un autre renonce au premier. */
-let giveUp: (() => void) | null = null;
-
-/**
- * L'image suit la souris, aimantée à la demi-case (libre avec Maj) ; un clic la pose, Échap ou un changement de scène y
- * renonce (`null`). Rend le coin haut gauche.
- */
-async function follow(view: Canvas, src: string, width: number, height: number) {
-  const { loadTexture } = foundry.canvas as unknown as {
-    loadTexture(src: string): Promise<PIXI.Texture | null>;
-  };
-  const texture = await loadTexture(src);
-  if (!texture) {
-    ui.notifications!.warn(text('Unreadable'));
-    return null;
-  }
-  if (!view.ready) return null;
-  giveUp?.();
-  const preview = new PIXI.Sprite(texture);
-  Object.assign(preview, { width, height, alpha: 0.7, visible: false, eventMode: 'none' });
-  view.interface.addChild(preview);
-
-  const cornerAt = (event: PointerEvent): Point => {
-    const { x, y } = view.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
-    const corner = { x: x - width / 2, y: y - height / 2 };
-    // Calculée ici : à la demi-case, celle de Foundry s'arrête entre deux traits. Sans grille carrée, la place est libre.
-    if (event.shiftKey || !view.grid.isSquare) return corner;
-    return { x: toHalf(corner.x, view.grid.size), y: toHalf(corner.y, view.grid.size) };
-  };
-
-  return new Promise<Point | null>((resolve) => {
-    const stop = new AbortController();
-    const teardown = hooks().once('canvasTearDown', () => end(null));
-    function end(point: Point | null) {
-      stop.abort();
-      Hooks.off('canvasTearDown', teardown);
-      giveUp = null;
-      if (!preview.destroyed) preview.destroy();
-      resolve(point);
-    }
-    giveUp = () => end(null);
-    // Avant Foundry : ce clic ne choisit ni ne vise le jeton qui serait dessous.
-    const listening = { capture: true, signal: stop.signal };
-    window.addEventListener(
-      'pointermove',
-      (event) => {
-        const { x, y } = cornerAt(event);
-        preview.position.set(x, y);
-        preview.visible = true;
-      },
-      listening,
-    );
-    window.addEventListener(
-      'pointerdown',
-      (event) => {
-        if (event.button !== 0 || event.target !== view.app.view) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        const { x, y } = cornerAt(event);
-        if (view.dimensions.rect.contains(x + width / 2, y + height / 2)) end({ x, y });
-      },
-      listening,
-    );
-    window.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key !== 'Escape') return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        end(null);
-      },
-      listening,
-    );
-  });
-}
-
 /** Choisir, puis placer. `most` : le plus grand côté, en pieds. `null` : pas de carte, ou renoncé. */
 export async function makePicture(
   author: ActorDocument,
@@ -221,7 +108,7 @@ export async function makePicture(
   img: string | undefined,
   most: number,
 ): Promise<Picture | null> {
-  const view = canvas as unknown as Canvas;
+  const view = canvasNow();
   if (!view.ready || !view.scene) return null;
   const choice = await choose(name, img, most);
   if (!choice || !view.ready) return null;
@@ -230,7 +117,7 @@ export async function makePicture(
     (feet) => feet * dimensions.distancePixels,
   ) as [number, number];
   ui.notifications!.info(text('Place', { name: choice.label }));
-  const corner = await follow(view, choice.src, width, height);
+  const corner = await follow(view, choice.src, width, height, view.grid.size / 2);
   if (!corner) return null;
   // À la hauteur de l'auteur, comme une zone.
   const token = [...scene.tokens].find(({ actor }) => actor?.uuid === author.uuid);
