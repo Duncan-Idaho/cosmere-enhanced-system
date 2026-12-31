@@ -3,6 +3,7 @@ import type { ActionRule, EffectTemplate } from '../api/types';
 import { contributionChanges, readContributions } from '../states/contributions';
 import { INFUSION_TARGETS, isTalentAmount, isUpkeep, isUpkeepRule } from '../infusions/data';
 import { isTileRule } from '../infusions/tiles';
+import { isTokenRule } from '../infusions/tokens';
 import { isEnterTest, isZoneRule } from '../infusions/zones';
 import { isStatusId } from '../states/definitions';
 import { validDuration, wholeDuration } from '../states/expiry';
@@ -91,6 +92,15 @@ function checkInfusion(rule: unknown, fail: (what: string) => never): void {
   }
   if (rule.tile !== undefined && rule.zone !== undefined) {
     fail('infuses must have zone or tile, not both');
+  }
+  if (rule.token !== undefined) {
+    if (!isTokenRule(rule.token)) fail('infuses.token must be { img?, solid? }');
+    if ((into as unknown[]).join() !== 'character') {
+      fail('infuses.token needs infuses.into to be character only');
+    }
+    if (rule.zone !== undefined || rule.tile !== undefined) {
+      fail('infuses must have token, zone or tile, not both');
+    }
   }
   for (const key of ['more', 'max']) {
     if (rule[key] !== undefined && !isTalentAmount(rule[key])) {

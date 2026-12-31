@@ -18,6 +18,7 @@ export const RULE_IDS = [
   'infusion.upkeep',
   'infusion.heal',
   'infusion.zone',
+  'infusion.broken',
   'braced.end',
   'stance.combatEnd',
 ] as const satisfies readonly RuleId[];

@@ -15,6 +15,7 @@ import type {
   Ref,
   RuleRequest,
   StatusId,
+  TokenSpot,
 } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import {
@@ -29,6 +30,7 @@ import {
   room,
   upkeepWith,
 } from '../../infusions/data';
+import { isSpot } from '../../infusions/tokens';
 import { catalogApi } from '../catalog';
 import { actorOf, config, generation, logError, resolve, translate } from '../environment';
 import { alertNoGM } from '../no-gm';
@@ -38,6 +40,7 @@ import type { ActorDocument, EffectDocument, ItemDocument } from '../types';
 import { idFor } from '../action-apply';
 import { infusionBody } from './body';
 import { startOf } from './clock';
+import { createCarrier, createdFor, removeCreated } from './created';
 import { hasZones, regionAt, zoneFlags } from './region';
 import { createTile, type Picture } from './tile';
 import { announced } from './operation';
@@ -85,6 +88,8 @@ export interface Host {
   create?: string;
   /** UUID de la région qui dit où est le lieu (Foundry 14). */
   zone?: string;
+  /** Le jeton à créer : `actor` est alors l'auteur. */
+  token?: TokenSpot;
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
@@ -96,6 +101,10 @@ const actorIn = (ref: Ref): ActorDocument | null => {
     return null;
   }
 };
+
+/** Un personnage donné comme document a aussi un `token` : le sien. */
+const makesToken = (into: InfusionInto): into is { token: TokenSpot } =>
+  typeof into === 'object' && 'token' in into && !('documentName' in into);
 
 /** Le porteur que désigne `into` ; `null` : illisible, disparu, ou hors d'un inventaire. */
 export function hostOf(into: InfusionInto | null | undefined, author: ActorDocument): Host | null {
@@ -116,6 +125,9 @@ export function hostOf(into: InfusionInto | null | undefined, author: ActorDocum
     if (!actor || !isText(into.create.name)) return null;
     return { target: 'item', actor, create: into.create.name.trim() };
   }
+  if (makesToken(into)) {
+    return isSpot(into.token) ? { target: 'character', actor: author, token: into.token } : null;
+  }
   const found = resolve(into) as unknown as ItemDocument | null;
   if (found?.documentName === 'Item') {
     const actor = holder(found);
@@ -133,6 +145,10 @@ export function portable(into: InfusionInto): InfusionInto {
     return { location: into.location, ...(into.zone ? { zone: uuid(into.zone) } : {}) };
   }
   if ('create' in into) return { create: { name: into.create.name, on: uuid(into.create.on) } };
+  if (makesToken(into)) {
+    const { like, ...spot } = into.token;
+    return { token: { ...spot, ...(like ? { like: uuid(like) } : {}) } };
+  }
   return uuid(into);
 }
 
@@ -179,7 +195,7 @@ interface Content {
   [key: string]: unknown;
 }
 
-function effectData(content: Content, data: InfusionData): Record<string, unknown> {
+function effectData(content: Content, data: InfusionData): Content {
   const flags = content.flags as Record<string, object | undefined> | undefined;
   return {
     ...content,
@@ -188,8 +204,17 @@ function effectData(content: Content, data: InfusionData): Record<string, unknow
   };
 }
 
-/** Crée l'effet chez son porteur, et l'objet simple qui le porte s'il est à faire. */
-async function createOn(host: Host, effect: object, operation: object): Promise<string | null> {
+/** Crée l'effet chez son porteur, et l'objet simple ou le jeton qui le porte s'il est à faire. */
+async function createOn(
+  host: Host,
+  effect: { origin?: string | null },
+  data: InfusionData,
+  operation: object,
+): Promise<string | null> {
+  if (host.token) {
+    const solid = effect.origin ? ruleAt(effect.origin)?.infuses?.token?.solid : undefined;
+    return createCarrier(host.token, { author: host.actor, effect, id: data.id, solid }, operation);
+  }
   if (host.create) {
     const item = { name: host.create, type: 'loot', effects: [effect] };
     const [made] = (await host.actor.createEmbeddedDocuments(
@@ -208,11 +233,11 @@ async function createOn(host: Host, effect: object, operation: object): Promise<
   return (created as EffectDocument[])[0]?.uuid ?? null;
 }
 
-const located = ({ target, location, create, zone }: Host): Partial<InfusionData> => ({
+const located = ({ target, location, create, zone, token }: Host): Partial<InfusionData> => ({
   target,
   ...(location ? { location } : {}),
   ...(zone ? { zone } : {}),
-  ...(create ? { madeCarrier: true as const } : {}),
+  ...(create || token ? { madeCarrier: true as const } : {}),
 });
 
 /** Relie la région à son infusion : sa pose n'est plus attendue. Les jetons qui s'y trouvent sont pris (zones.ts). */
@@ -270,6 +295,9 @@ const immune = ({ target, actor }: Host, { statuses }: Content): boolean =>
   target !== 'item' &&
   ((statuses ?? []) as string[]).some((id) => actor.system.immunities?.condition?.[id]);
 
+const ruleAt = (uuid: string): ActionRule | null =>
+  resolve(uuid) ? (catalogApi.find(uuid as never) as ActionRule | null) : null;
+
 /** La cadence que dit l'action, avec ce qu'y changent les talents de l'auteur. */
 function upkeepOf(
   author: ActorDocument,
@@ -318,7 +346,7 @@ export async function infuse(
   if (immune(host, content)) return refuse('immune');
   let effect: string | null = null;
   const change = await announced(reason, mark, async (operation) => {
-    effect = await createOn(host, effectData(content, data), operation);
+    effect = await createOn(host, effectData(content, data), data, operation);
   });
   if (!change || !effect) return refuse('invalid');
   await register(author, data.id, effect);
@@ -418,6 +446,10 @@ async function discard(infusion: Infusion, operation: object): Promise<void> {
   const effect = effectOf(infusion);
   const parent = effect?.parent;
   if (!effect || !parent) return;
+  if (parent.documentName === 'Actor' && createdFor(parent) === infusion.id) {
+    await removeCreated(parent, operation);
+    return;
+  }
   if (infusion.madeCarrier && parent.documentName === 'Item' && parent.parent) {
     const heir = infusionsIn(parent.effects).find(({ id }) => id !== infusion.id);
     if (!heir) {
@@ -495,11 +527,12 @@ async function move(
     content._id = idFor(host.actor, status) ?? foundry.utils.randomID();
   }
   if (immune(host, content)) return refuse('immune');
-  const next = effectData(content, { ...data, ...located(host) });
+  const moved = { ...data, ...located(host) };
+  const next = effectData(content, moved);
   let uuid: string | null = null;
   const mark = { change: 'moved', id, before: infusion, delta: 0 } as const;
   const change = await announced(reason, mark, async (operation) => {
-    uuid = await createOn(host, next, operation);
+    uuid = await createOn(host, next, moved, operation);
   });
   if (!change || !uuid) return refuse('invalid');
   await register(author, id, uuid);
@@ -603,7 +636,9 @@ const actorOfDocument = (ref: string): ActorDocument | null => {
   return found?.documentName === 'Item' ? holder(found) : actorIn(ref);
 };
 
-const reaches = ({ zone }: Host): boolean => !zone || !!regionAt(zone)?.isOwner;
+/** Une région se possède ; un jeton et son personnage ne se créent et ne se suppriment que chez un MJ. */
+const reaches = ({ zone, token }: Host): boolean =>
+  token ? game.user!.isGM : !zone || !!regionAt(zone)?.isOwner;
 
 /** Ce que fait la demande, si cet utilisateur en a le droit. */
 function prepare(
@@ -621,6 +656,7 @@ function prepare(
     }
     return {
       writes: [author, host.actor],
+      central: !!host.token,
       reachable: reaches(host),
       play: () => infuse(author, host, options),
     };
@@ -648,6 +684,8 @@ function prepare(
   if (!infusion || !effect) return { refused: 'absent' };
   const author = actorAt(infusion.author);
   const carrier = hostActor(effect);
+  // Finir une infusion qui a son jeton le supprime.
+  const reachable = game.user!.isGM || !(carrier && createdFor(carrier));
   const reason = ('reason' in request && request.reason) || MANUAL;
   // Relue au moment d'écrire : une autre écriture a pu passer avant celle-ci.
   const fresh = (play: (now: Infusion) => Promise<InfusionResult>) => async () => {
@@ -657,7 +695,7 @@ function prepare(
 
   if (request.type !== 'drain' && !owns(user, author)) return { refused: 'noRight' };
   if (request.type === 'end') {
-    return { writes: [carrier], play: fresh((now) => finish(now, reason)) };
+    return { writes: [carrier], reachable, play: fresh((now) => finish(now, reason)) };
   }
   if (request.type === 'show') {
     return {
@@ -672,7 +710,8 @@ function prepare(
     if (!host) return { refused: 'invalid' };
     return {
       writes: [author, carrier, host.actor],
-      reachable: reaches(host),
+      central: !!host.token,
+      reachable: reachable && reaches(host),
       play: fresh((now) => move(author, now, host, reason)),
     };
   }
@@ -693,6 +732,7 @@ function prepare(
     if (source.points === null || !isPoints(request.points)) return { refused: 'invalid' };
     return {
       writes: [hostActor(origin)],
+      reachable,
       play: shared((now) => withdraw(now, request.points, reason)),
     };
   }
@@ -712,16 +752,19 @@ function prepare(
   }
   return {
     writes: [author, hostActor(origin)],
+    reachable,
     play: shared((now) => recover(author, now, points ?? now.points!, reason)),
   };
 }
 
 /** Sans MJ connecté, un joueur n'écrit que sur ses propres personnages : le dire à tous. */
 function alertRefusal(asked: InfusionRequest, writes: Task['writes']): Promise<void> {
-  const others = writes.filter((actor) => actor && !actor.isOwner);
+  const foreign = writes.filter((actor) => actor && !actor.isOwner);
+  // Un jeton créé est à l'auteur, mais seul un MJ peut le supprimer.
+  const others = foreign.length ? foreign : writes;
   return alertNoGM({
     cause: 'infusion',
-    key: `infusion:${asked.type}:${'id' in asked ? asked.id : ''}:${others.map((actor) => actor!.uuid)}`,
+    key: `infusion:${asked.type}:${'id' in asked ? asked.id : ''}:${others.map((actor) => actor?.uuid)}`,
     actors: others,
     data: { user: game.user!.name!, gesture: translate(`CES.NoGM.Gesture.${asked.type}`) },
   });

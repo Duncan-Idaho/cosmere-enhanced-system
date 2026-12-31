@@ -1017,7 +1017,7 @@ interface InfusionData {
   location?: string; // le texte du lieu
   zone?: string; // Foundry 14 : UUID de la région qui dit où est le lieu (zone, ou repère d'une case)
   tile?: string; // UUID de la tuile qui montre l'infusion (illusion simple) ; jamais avec `zone`
-  madeCarrier?: true; // l'objet a été créé pour elle
+  madeCarrier?: true; // son porteur a été créé pour elle : un objet, ou un personnage avec son jeton
   orphan?: { name: string; ranks: Record<string, number> };
 }
 ```
@@ -1061,7 +1061,8 @@ cible.
 ```ts
 infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[]; upkeep?: …; more?: TalentAmount; max?: TalentAmount;
   zone?: { feet?: number; scale?: number }; // Foundry 14 : l'action pose une zone (ci-dessous)
-  tile?: { img?: string } } // l'action montre l'infusion par une tuile (ci-dessous)
+  tile?: { img?: string }; // l'action montre l'infusion par une tuile (ci-dessous)
+  token?: { img?: string; solid?: string } } // l'action crée le jeton qui porte l'infusion (ci-dessous)
 // TalentAmount : un Amount, ou { ranks: 'grv', talent: '…' }, des rangs qui ne comptent que pour qui a ce talent
 ```
 
@@ -1109,6 +1110,7 @@ const posed = await ces.infusions.infuse(author, {
   points: 3,
   into: { create: { name: 'Botte du garde', on: guard } }, // ou un personnage, un objet, 'self', { location: 'la porte' },
   // { location: 'la porte', zone: region } : une région déjà placée (Foundry 14)
+  // { token: { scene, x, y, size, name, img, like? } } : un jeton à créer pour la porter
   upkeep: { every: { ranks: 'grv' } },
   origin: item.uuid,
 });
@@ -1205,9 +1207,10 @@ Sans MJ connecté : seulement sur ses propres personnages ; sinon l'écriture es
 
 ### Les règles
 
-Quatre règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, la pose à l'usage d'une action ;
+Cinq règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, la pose à l'usage d'une action ;
 `infusion.upkeep`, la dépense au début du tour de l'auteur ; `infusion.heal`, le soin au début du tour du porteur ;
-`infusion.zone`, ce que la zone d'une infusion fait à qui y entre (Foundry 14, ci-dessous).
+`infusion.zone`, ce que la zone d'une infusion fait à qui y entre (Foundry 14, ci-dessous) ; `infusion.broken`, la fin d'une
+infusion dont le jeton créé tombe à 0 santé (ci-dessous).
 
 - **Payer à la pose** : le système demande et retire l'investiture comme d'habitude ; les points infusés sont le montant
   validé dans sa fenêtre. **Si le test échoue ou si la pose est refusée, le socle rend l'investiture.**
@@ -1374,7 +1377,7 @@ Les actions du livre *Adhesion*, *Cohesion*, *Gravitation* et *Tension* infusent
   reste en trace sur l'auteur (`infusions.pending`), sans effet, jusqu'à ce qu'on l'accepte ou la refuse
   (`infusions.refuse` rend l'investiture) ; elle ne finit pas seule.
 - *Gravitation* chez les adversaires du World Guide qui les fait voler : même identifiant, reconnue à son texte, rien n'est infusé.
-- *Progression: Plant Growth* fait pousser une plante d'un coup : rien à maintenir, pas d'infusion. *Illumination* : #98.
+- *Progression: Plant Growth* fait pousser une plante d'un coup : rien à maintenir, pas d'infusion. *Illumination* crée un jeton (#98, ci-dessous).
 - Réglage `surgeActions` coupé : aucune de ces actions n'infuse (#113).
 
 ### Les zones (#96, Foundry 14)
@@ -1466,6 +1469,53 @@ infuses: { surge: 'ill', into: ['location'], upkeep: { every: 10, units: 'minute
   la retire en revenant.
 
 Essayé au banc en Foundry 13 et 14, en MJ et en joueur (`tests/e2e/infusions-tiles.spec.ts`, `no-gm.spec.ts`).
+
+### Les jetons créés (#98)
+
+Une illusion complexe, une illusion physique ou un objet animé est un **jeton**, en Foundry 13 et 14, qui porte l'infusion :
+l'effet et les points sont sur le personnage du jeton (`target: 'character'`, `madeCarrier: true`), pas chez l'auteur. Format
+validé par l'humain le 2026-12-31.
+
+```ts
+infuses: { surge, into: ['character'], more?, token: { img?: string; solid?: string } } // sur l'action
+interface TokenSpot { scene: string; x: number; y: number; size: number; name: string; img: string; like?: Ref }
+interface ActorFlags { infusion?: string } // sur le personnage créé : l'identifiant de l'infusion
+```
+
+| Action du livre | `infuses` | Santé et défenses |
+| --- | --- | --- |
+| *Illumination* | `ill`, `token: {}`, `more` avec *Multiplicative Lightweaving* | 0 |
+| *Physical Illusion* | `ill`, `token: { solid: 'trs' }`, `more` de même | 5 × rangs, 10 + modificateur (Transformation) |
+| *Fine Control* | `tsn`, `token: { solid: 'tsn' }` | 5 × rangs, 10 + modificateur (Tension) |
+
+Reliées par la liste intégrée, sans action nouvelle ; réglage `surgeActions` coupé, elles se jouent comme sans le module.
+
+- **À l'usage**, une fenêtre demande nom, image et taille (au plus celle de la surge aux rangs de l'auteur), remplis d'après le
+  jeton visé : il n'est que le **modèle**, jamais infusé. Puis l'image suit la souris, un clic pose le jeton (sur les cases ; un
+  petit, sur les demi-cases ; Maj ignore la grille). Un changement d'image retire l'anneau et le cadrage du modèle.
+- **Plusieurs** (`more`) : la fenêtre demande combien ; tous pareils, un clic chacun, Échap s'arrête à ceux déjà posés. Dans
+  `request.data`, `into` est le premier et `more` les suivants, de la forme `{ token }`. Chacun a son personnage et son infusion
+  (`parent`) ; un jeton en plus finit seul, **la fin du premier finit les autres**, quelle qu'en soit la cause.
+- **Renoncer rend l'investiture** : fenêtre fermée ou Échap avant le premier jeton (`infusionChange`, `refused`). Sans MJ
+  connecté de même, avec la carte d'alerte (`placement`).
+- **Qui écrit** : le MJ actif crée et supprime ; un joueur n'en a pas le droit. Finir, drainer ou reprendre une telle infusion
+  sans MJ est refusé (`noGM`) ; la réinfuser reste possible.
+- **Le personnage** est un adversaire lié à son seul jeton, possédé par ceux qui possèdent l'auteur. Santé et défenses sont
+  calculées une fois. Il n'entre dans aucune rencontre ; une attaque se lance depuis l'auteur. Le jeton ne donne pas la vue.
+- **Règle `infusion.broken`** : un jeton créé passe de plus de 0 santé à 0 ; l'infusion finit, les points restants sont perdus.
+  `request.actor` est le personnage du jeton, `request.data` vide. Toujours chez le MJ actif. `health.zero` ne le concerne pas.
+- **Rien ne le trahit** : ni nom, ni texte flottant, ni fiche. L'icône de l'infusion se dessine sur le jeton chez le MJ et chez qui
+  possède l'auteur seulement. La carte de chat de l'action d'un auteur sans joueur propriétaire ne va qu'aux MJ ; les
+  annonces, elles, partent chez tous les clients : un module qui en fait une carte doit la réserver au MJ.
+  - **Limite** : si le modèle montre ses barres à tous, l'illusion sans santé n'en a pas.
+- **Gratuité** : *Endless Illusions* vaut `free: 'ask'`, demandée à chaque dépense, jamais mesurée.
+- **Le ménage**, chez le MJ actif, aussi à l'ouverture du monde : jeton, scène, effet ou personnage supprimé, tout part
+  ensemble. La copie d'un jeton (seul ou avec sa scène) ou du personnage est retirée ; 1,5 s sont laissées à un jeton qui passe
+  sur une autre scène, où Foundry crée le nouveau avant de supprimer l'ancien.
+- **Image d'un jeton** (essayé) : pendant l'animation d'un changement d'apparence, `token.texture.src` dit encore l'ancienne ; lire
+  `_source`.
+
+Essayé au banc en Foundry 13 et 14, en MJ et en joueur (`tests/e2e/infusions-tokens.spec.ts`, `no-gm.spec.ts`).
 
 ### Une seule infusion par surge sur une défense (#95)
 

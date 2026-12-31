@@ -100,6 +100,15 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   10 minutes (60 rounds of combat). Ending the infusion removes the tile, and deleting the tile ends the infusion. Only a GM's
   client can create it: without one, or after Escape, the infusion is placed anyway and its picture can be placed later from
   the sheet. Works on Foundry 13 and 14.
+- **Created tokens:** using the book's *Illumination*, *Physical Illusion* or *Fine Control* asks for a name, a picture and a size
+  within the author's ranks, filled in from the targeted token if there is one, then places a token on the map with the mouse.
+  The author's players own it and move it; it carries the infusion, and the two go together: ending the infusion removes the
+  token and the character made for it, deleting the token ends the infusion. With *Multiplicative Lightweaving*, several alike
+  tokens are placed one click at a time and end with the first. A physical illusion or an animated object has the health and
+  defenses its author's ranks give, set once; at 0 health its infusion ends (`infusion.broken`). Attacks are made from the author.
+  Only the GM and the author's owners see the infusion's icon on the token: for anyone else nothing sets it apart, and an
+  adversary's use of the action is shown in chat to the GM only. A copy of the token is removed. Escape, or no GM connected,
+  gives the Investiture back. Works on Foundry 13 and 14; the setting "Give surge actions" turns it off.
 - **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts
   until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for
   confirmation.
@@ -178,6 +187,7 @@ changed.
 | `infusion.upkeep`     | spends infusions at the start of their author's turn, after a window to continue or reinfuse |
 | `infusion.heal`       | heals the bearer of a healing infusion at the start of their turn                            |
 | `infusion.zone`       | Foundry 14: applies what an infusion's zone does to whoever enters it, except after a test   |
+| `infusion.broken`     | ends the infusion of a created token that drops to 0 health                                  |
 | `braced.end`          | ends Braced on movement, attack or end of combat                        |
 | `stance.combatEnd`    | ends stances with the combat                                            |
 

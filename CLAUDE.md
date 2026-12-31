@@ -38,6 +38,9 @@ du travail est dans les issues GitHub.
 - **Illusion simple** (2026-12-31, #97) : une tuile, en Foundry 13 et 14. À l'usage, le socle ouvre une fenêtre (image, taille),
   puis l'auteur place l'image à la souris : gestes d'interface acceptés. La tuile d'un PNJ est visible des joueurs ; l'infusion et la
   carte de l'action ne vont qu'au MJ. Elle n'arrête ni la vue ni les déplacements. Format : `docs/api.md`, § 11.
+- **Jetons créés** (2026-12-31, #98) : une illusion complexe ou un objet animé est un jeton, avec un personnage à lui, qui porte
+  l'infusion et part avec elle. Renoncer au placement rend l'investiture. L'icône de l'infusion n'est vue que du MJ et de qui possède
+  l'auteur. La fin du premier jeton finit les autres. Format : `docs/api.md`, § 11.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.
@@ -268,3 +271,4 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
   sur quoi l'API est bâtie. Un échec y annonce un changement d'une dépendance.
 - Deux générations : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`, en même temps si l'on
   veut : chacune lie sa copie de `dist/` (`built-module.ts`), avec une version que les modules qui exigent le socle acceptent.
+  Une suite se coupe en parts simultanées avec `--shard=1/2`, un `E2E_PART` et un `--output` différents pour chacune.

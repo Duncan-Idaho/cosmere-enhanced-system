@@ -3,6 +3,7 @@ import type { RuleRequest, StateChange, StatusId } from '../api/types';
 import { canFall, crossing } from '../rules/recovery';
 import { collectChanges } from './announce';
 import { actorOf, hooks, translate, isAuthor } from './environment';
+import { createdFor } from './infusions/created';
 import { healthOf, summarize } from './read';
 import { registerRule, trigger } from './rules';
 import type { ActorDocument } from './types';
@@ -102,7 +103,9 @@ export function registerHealth(): void {
   const { on } = hooks();
   on('preUpdateActor', (actor: ActorDocument, _data: object, options: HealthOptions) => {
     // Un même lot d'options peut servir à plusieurs personnages.
-    if (canFall(actor.type)) (options.cesHealth ??= {})[actor.uuid] = healthOf(actor);
+    // Un jeton créé par une infusion ne tombe pas : il se brise (infusions/tokens.ts).
+    if (canFall(actor.type) && !createdFor(actor))
+      (options.cesHealth ??= {})[actor.uuid] = healthOf(actor);
   });
   on('updateActor', (actor: ActorDocument, _data: object, options: HealthOptions, user: string) => {
     const before = options.cesHealth?.[actor.uuid];

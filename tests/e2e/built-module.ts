@@ -8,7 +8,9 @@ import path from 'node:path';
 const VERSION = '99.0.0';
 
 export function builtModule(generation: string): string {
-  const folder = path.resolve('.cache', 'banc', `v${generation}`);
+  // Deux parts d'une même génération (`--shard`) lancées ensemble : chacune sa copie.
+  const part = process.env.E2E_PART ? `-${process.env.E2E_PART}` : '';
+  const folder = path.resolve('.cache', 'banc', `v${generation}${part}`);
   rmSync(folder, { recursive: true, force: true });
   cpSync('dist', folder, { recursive: true });
   const file = path.join(folder, 'module.json');

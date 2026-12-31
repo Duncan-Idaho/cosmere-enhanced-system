@@ -23,6 +23,7 @@ import { registerReinfuse } from './foundry/infusions/reinfuse';
 import { registerInfusionUpkeep } from './foundry/infusions/upkeep';
 import { watchInfusions } from './foundry/infusions/watch';
 import { registerInfusionTiles, settleTiles } from './foundry/infusions/tiles';
+import { registerInfusionTokens, settleTokens } from './foundry/infusions/tokens';
 import { registerInfusionZones, settleZones } from './foundry/infusions/zones';
 import { registerInfusionsQuery } from './foundry/infusions/write';
 import { watchSenders } from './foundry/sender';
@@ -87,6 +88,7 @@ Hooks.once('init', () => {
   registerInfusionPlace();
   registerInfusionZones();
   registerInfusionTiles();
+  registerInfusionTokens();
   registerInfusionPoints();
   registerInfusionUpkeep();
   registerInfusionHeal();
@@ -117,5 +119,6 @@ Hooks.once('ready', () => {
     .then(settleEveryone)
     .then(settleZones)
     .then(settleTiles)
+    .then(settleTokens)
     .then(offerOnce);
 });

@@ -729,3 +729,53 @@ test('sans MJ, une illusion simple est posée sans image, et tous le savent ; l�
   });
   await expect.poll(() => tiles(gm.page)).toBe(0);
 });
+
+test('sans MJ, un jeton n’est pas créé : l’investiture est rendue, et tous le savent', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await automate(gm.page);
+  await gm.page.evaluate(
+    async ([id, name]) => {
+      const actor = game.actors.getName(name);
+      await actor.update({ 'system.resources.inv.max': { override: 5, useOverride: true } });
+      await actor.update({ 'system.resources.inv.value': 5 });
+      const steps = [{ target: 'ancestor', documentType: 'Actor', matchBy: 'document-type' }];
+      const value = { min: 1, max: 5, actual: 2 };
+      const infuses = { surge: 'ath', into: ['character'], token: {} };
+      const activation = {
+        type: 'utility',
+        cost: { type: 'act', value: 1 },
+        consumption: [{ type: 'resource', resource: 'inv', value, matchDocument: { steps } }],
+      };
+      await actor.createEmbeddedDocuments('Item', [
+        {
+          name: 'Jeton (essai)',
+          type: 'action',
+          system: { id: 'essai-jeton', activation },
+          flags: { [id]: { action: { infuses } } },
+        },
+      ]);
+    },
+    [MODULE_ID, WORLD.character] as const,
+  );
+  await withoutGM({ browser, gm, player }, async (second) => {
+    await player.page.evaluate((name) => {
+      const actor = game.actors.getName(name);
+      void actor.useItem(actor.items.find((each: any) => each.system.id === 'essai-jeton'));
+    }, WORLD.character);
+    await player.page.locator('.item-consume [data-action="continue"]').click();
+    const card = second.locator('.ces-no-gm').filter({ hasText: 'Only a GM can create the token' });
+    await expect(card.first()).toBeAttached();
+    await expect
+      .poll(() =>
+        second.evaluate(
+          (name) => game.actors.getName(name).system.resources.inv.value as number,
+          WORLD.character,
+        ),
+      )
+      .toBe(5);
+    await expect(player.page.locator('.ces-picture-window')).toHaveCount(0);
+  });
+});

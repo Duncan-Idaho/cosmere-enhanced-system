@@ -17,12 +17,13 @@ import type { RuleCall } from '../../rules/engine';
 import { automation } from '../../settings/settings';
 import { catalogApi } from '../catalog';
 import { actorOf, hooks, logError, resolve, translate } from '../environment';
-import { alertNoGM } from '../no-gm';
+import { alertNoGM, noGM } from '../no-gm';
 import { play, propose, registerRule } from '../rules';
 import { combatFor, seatsOf } from '../start';
 import { surgeOf } from '../surge-actions';
 import { hasTalent } from '../talents';
 import type { ActorDocument, ItemDocument } from '../types';
+import { designFigures } from './figure';
 import { pendingOf, ranksOf } from './read';
 import { placeRegion, sideFor } from './region';
 import { offerTile } from './tiles';
@@ -37,8 +38,8 @@ interface PlaceData extends Record<string, unknown> {
   points: number;
   surge: string;
   into?: InfusionInto;
-  /** Les cibles en plus. */
-  more: string[];
+  /** Les cibles en plus : des personnages, ou des jetons à créer. */
+  more: InfusionInto[];
   /** Les personnages visés à l'usage : quand `into` manque, de quoi proposer. */
   targets: string[];
   /** L'action fait un test : à juger avant d'accepter. */
@@ -93,7 +94,7 @@ const amountFor = (author: ActorDocument, amount: TalentAmount, without: number)
 
 /** `refused` : investiture rendue ; `more` : des cibles en plus sont laissées. */
 const alertPlacement = (
-  kind: 'refused' | 'more',
+  kind: 'refused' | 'more' | 'token',
   request: string,
   author: ActorDocument,
   targets: ActorDocument[],
@@ -110,7 +111,7 @@ async function place(request: RuleRequest) {
   const { request: id, into, more, surge } = dataIn(request);
   const host = hostOf(into, author);
   // Sans cible, ou sans droits sur elle, la demande reste en attente.
-  if (!host?.actor.isOwner || !author.isOwner) return null;
+  if (!host?.actor.isOwner || !author.isOwner || (host.token && !game.user!.isGM)) return null;
   const trace = await takePending(author, id);
   if (!trace) return null;
   const item = itemAt(trace.item);
@@ -127,9 +128,9 @@ async function place(request: RuleRequest) {
   const parent = main.change.after!.id;
   const allowed = rule.more ? amountFor(author, rule.more, 0) : 0;
   const left: ActorDocument[] = [];
-  for (const uuid of (Array.isArray(more) ? more : []).slice(0, allowed)) {
-    const other = hostOf(uuid, author);
-    if (other?.actor.isOwner) await infuse(author, other, { ...common, into: uuid, parent });
+  for (const target of (Array.isArray(more) ? more : []).slice(0, allowed)) {
+    const other = hostOf(target, author);
+    if (other?.actor.isOwner) await infuse(author, other, { ...common, into: target, parent });
     else if (other) left.push(other.actor);
   }
   if (left.length) await alertPlacement('more', id, author, left);
@@ -186,7 +187,8 @@ async function begin(
   paid: { points: number; done: Promise<boolean> },
   targets: string[],
 ): Promise<void> {
-  const { into, more } = aim(rule.into, targets, author.uuid);
+  // Avec un jeton à créer, le personnage visé n'est que son modèle.
+  const { into, more } = rule.token ? { more: [] } : aim(rule.into, targets, author.uuid);
   const spent = paid.points && (await paid.done) ? paid.points : 0;
   // Sur soi, l'infusion n'a pas de points : seul son premier round se paie à la pose.
   const limit = into === 'self' ? 1 : rule.max ? amountFor(author, rule.max, 1) : Infinity;
@@ -207,6 +209,20 @@ async function begin(
     const data = { item: item.name, points: String(excess) };
     ui.notifications!.info(translate('CES.Infusions.Excess', data));
   }
+  let figures: InfusionInto[] = [];
+  if (rule.token) {
+    const absent = noGM();
+    const most = 1 + (rule.more ? amountFor(author, rule.more, 0) : 0);
+    if (!absent) figures = await designFigures(author, item, rule, most);
+    if (!figures.length) {
+      // Sans jeton, rien ne porterait l'infusion : renoncer rend l'investiture.
+      await exclusive(async () => {
+        if (pendingOf(author)[request]) await refund(author, trace, request);
+      });
+      if (absent) await alertPlacement('token', request, author, [author]);
+      return;
+    }
+  }
   // Un lieu, en Foundry 14 : l'auteur place la zone. S'il y renonce, le lieu reste à dire, comme en Foundry 13.
   const region =
     !into && rule.zone
@@ -221,14 +237,14 @@ async function begin(
     ? { location: item.name, zone: region.uuid }
     : !into && rule.tile
       ? { location: item.name }
-      : into;
+      : (figures[0] ?? into);
   const data: PlaceData = {
     request,
     item: item.uuid,
     points,
     surge: rule.surge,
     ...(placed ? { into: placed } : {}),
-    more,
+    more: rule.token ? figures.slice(1) : more,
     targets,
     test: testOf(item),
   };
@@ -253,6 +269,7 @@ export function registerInfusionPlace(): void {
   registerRule(RULE, {
     allows,
     applies: ({ actor, data }) => String(data.request) in pendingOf(actorOf(actor)),
+    central: ({ data }) => typeof data.into === 'object' && !!data.into && 'token' in data.into,
     reach: (request) => {
       const author = actorOf(request.actor);
       const { into, more } = dataIn(request);

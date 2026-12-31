@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkRule } from '../src/catalog/validate';
 import { readInfusionData } from '../src/infusions/data';
-import { fileLabel, sideWithin, toHalf, usualSide } from '../src/infusions/tiles';
+import { fileLabel, sideWithin, toStep, usualSide } from '../src/infusions/tiles';
 import pack from '../packs-src/actions/illumination-simple-illusion.json';
 
 describe('la taille de l’image', () => {
@@ -19,7 +19,7 @@ describe('la taille de l’image', () => {
 });
 
 it('l’image s’aligne à la demi-case', () => {
-  expect([1010, 1030, 1080].map((x) => toHalf(x, 100))).toEqual([1000, 1050, 1100]);
+  expect([1010, 1030, 1080].map((x) => toStep(x, 50))).toEqual([1000, 1050, 1100]);
 });
 
 describe('le nom d’un fichier', () => {

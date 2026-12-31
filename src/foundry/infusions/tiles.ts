@@ -97,11 +97,12 @@ interface Message {
   updateSource(changes: object): void;
 }
 
-/** La carte de l'action d'un PNJ dirait aux joueurs que la caisse est une illusion : elle ne va qu'au MJ. */
+/** La carte de l'action d'un PNJ dirait aux joueurs que la caisse, ou le jeton, est une illusion : elle ne va qu'au MJ. */
 function hush(message: Message): void {
   const item = itemAt(message.flags['cosmere-rpg']?.message?.item);
   const author = item?.parent;
-  if (!item || author?.documentName !== 'Actor' || !ruleOf(item)?.tile) return;
+  if (!item || author?.documentName !== 'Actor' || !(ruleOf(item)?.tile || ruleOf(item)?.token))
+    return;
   if ((author as ActorDocument).hasPlayerOwner) return;
   const gms = [...(game.users as unknown as Iterable<{ id: string; isGM: boolean }>)].filter(
     ({ isGM }) => isGM,
