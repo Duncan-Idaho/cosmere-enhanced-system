@@ -1515,7 +1515,12 @@ Reliées par la liste intégrée, sans action nouvelle ; réglage `surgeActions`
 - **Image d'un jeton** (essayé) : pendant l'animation d'un changement d'apparence, `token.texture.src` dit encore l'ancienne ; lire
   `_source`.
 
-Essayé au banc en Foundry 13 et 14, en MJ et en joueur (`tests/e2e/infusions-tokens.spec.ts`, `no-gm.spec.ts`).
+- **Passer un jeton créé sur une autre scène** : avec un passage de Foundry (région « Téléporter un jeton »), il garde son
+  infusion. Copié puis collé ailleurs tant que l'original est là, c'est une copie, retirée ; l'original supprimé d'abord,
+  l'infusion finit.
+
+Essayé au banc en Foundry 13 et 14, en MJ et en joueur (`tests/e2e/infusions-tokens.spec.ts`, `no-gm.spec.ts` ; avec les
+actions et les talents du Handbook, `infusions-book-tokens.spec.ts`).
 
 ### Une seule infusion par surge sur une défense (#95)
 

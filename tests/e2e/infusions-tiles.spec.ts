@@ -2,10 +2,10 @@
 // l'infusion, et que rien ne trahit aux joueurs. En Foundry 13 et 14. Action fictive ; une compétence de base tient lieu de
 // surge.
 import type { Page } from '@playwright/test';
-import { FOE, HERO } from './combat';
+import { FOE, HERO, seat } from './combat';
 import { expect, test } from './fixtures';
 import { reload, settled } from './foundry';
-import { automate } from './upkeep';
+import { answer, automate, windowOf } from './upkeep';
 import { MODULE_ID, WORLD } from './world';
 
 const ID = 'essai-illusion';
@@ -59,7 +59,7 @@ const give = (gm: Page, author: string) =>
     [author, ILLUSION] as const,
   );
 
-async function use(page: Page, author: string, action = ID) {
+async function use(page: Page, author: string, action = ID, points = 2) {
   await page.evaluate(
     ([name, id]) => {
       for (const token of [...game.user.targets]) token.setTarget(false);
@@ -69,7 +69,7 @@ async function use(page: Page, author: string, action = ID) {
     [author, action] as const,
   );
   const consume = page.locator('.item-consume');
-  await consume.locator('input[type="number"]').fill('2');
+  await consume.locator('input[type="number"]').fill(String(points));
   await consume.locator('input[type="number"]').blur();
   await consume.locator('[data-action="continue"]').click();
   await expect(consume).toHaveCount(0);
@@ -388,4 +388,37 @@ test('l’action du compendium vient avec la surge, part avec le réglage, et mo
   for (const { src, name } of await tiles(player.page)) {
     expect(`${src} ${name}`).not.toMatch(/illusi/i);
   }
+});
+
+test('faute de points au tour de l’auteur, la tuile part avec l’infusion', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await give(gm.page, HERO);
+  await gm.page.evaluate(async (name) => {
+    const power = { name: 'Illumination (essai)', type: 'power', system: { id: 'ill' } };
+    await game.actors.getName(name).createEmbeddedDocuments('Item', [power]);
+  }, HERO);
+  await settled(gm.page, player.page);
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await combat.activate(player.page, HERO);
+  await use(player.page, HERO, 'ces-illumination-simple-illusion', 1);
+  await choose(player.page, 'Chest');
+  await click(player.page, CENTER);
+  await expect.poll(() => infusions(gm.page, HERO)).toMatchObject([{ points: 1, tile: true }]);
+  // Un point toutes les 10 minutes, soit 60 rounds : il n'en reste qu'un à compter.
+  await gm.page.evaluate(
+    async ([id, name]) => {
+      const [{ effect }] = game.modules.get(id).api.infusions.by(game.actors.getName(name));
+      await fromUuidSync(effect).setFlag(id, 'infusion.progress', 59);
+    },
+    [MODULE_ID, HERO] as const,
+  );
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  if (await windowOf(player.page).count()) await answer(player.page, combat);
+  await expect.poll(() => infusions(gm.page, HERO)).toEqual([]);
+  await expect.poll(() => tiles(player.page)).toEqual([]);
 });
