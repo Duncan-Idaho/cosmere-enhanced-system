@@ -433,7 +433,18 @@
       "Stopped": "Non poursuivie",
       "NothingToReinfuse": "Aucune infusion à points à réinfuser.",
       "Excess": "{item} : {points} d’investiture au-delà de la limite est rendue.",
-      "GroupInCombat": "{item} : infuser plusieurs personnages en combat demande le talent Aerial Squadron. L’infusion est posée quand même."
+      "GroupInCombat": "{item} : infuser plusieurs personnages en combat demande le talent Aerial Squadron. L’infusion est posée quand même.",
+      "Zone": {
+        "Place": "{name} : cliquez sur la carte pour placer la zone, Échap pour y renoncer.",
+        "Maintained": "maintenue",
+        "Held": "{state} : {zone}",
+        "Caught": "{name} est pris par {zone}",
+        "Due": "{name} entre dans {zone}",
+        "Test": "{name} entre dans {zone} : un test décide",
+        "Gone": "Sa zone a été retirée",
+        "Behavior": "Bord de la zone d’infusion",
+        "Mark": "Placer sur la carte"
+      }
     },
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",

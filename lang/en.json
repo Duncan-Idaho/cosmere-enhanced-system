@@ -433,7 +433,18 @@
       "Stopped": "Not continued",
       "NothingToReinfuse": "No infusion with points to reinfuse.",
       "Excess": "{item}: {points} Investiture beyond the limit is given back.",
-      "GroupInCombat": "{item}: infusing several characters in combat takes the Aerial Squadron talent. The infusion is placed anyway."
+      "GroupInCombat": "{item}: infusing several characters in combat takes the Aerial Squadron talent. The infusion is placed anyway.",
+      "Zone": {
+        "Place": "{name}: click on the map to place the zone, Escape to give up.",
+        "Maintained": "maintained",
+        "Held": "{state}: {zone}",
+        "Caught": "{name} is caught by {zone}",
+        "Due": "{name} enters {zone}",
+        "Test": "{name} enters {zone}: a test decides",
+        "Gone": "Its zone was removed",
+        "Behavior": "Infusion zone border",
+        "Mark": "Place on the map"
+      }
     },
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",

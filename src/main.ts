@@ -22,6 +22,7 @@ import { registerInfusionRange } from './foundry/infusions/range';
 import { registerReinfuse } from './foundry/infusions/reinfuse';
 import { registerInfusionUpkeep } from './foundry/infusions/upkeep';
 import { watchInfusions } from './foundry/infusions/watch';
+import { registerInfusionZones, settleZones } from './foundry/infusions/zones';
 import { registerInfusionsQuery } from './foundry/infusions/write';
 import { watchSenders } from './foundry/sender';
 import { registerRulesQuery } from './foundry/rules';
@@ -83,6 +84,7 @@ Hooks.once('init', () => {
   registerSceneEnd();
   watchInfusions();
   registerInfusionPlace();
+  registerInfusionZones();
   registerInfusionPoints();
   registerInfusionUpkeep();
   registerInfusionHeal();
@@ -108,5 +110,5 @@ Hooks.once('init', () => {
 
 Hooks.once('ready', () => {
   // La vision des jetons se lit après la reprise des drapeaux d'Advanced Encounters.
-  void migrate().finally(watchVision).then(settleEveryone).then(offerOnce);
+  void migrate().finally(watchVision).then(settleEveryone).then(settleZones).then(offerOnce);
 });
