@@ -268,7 +268,7 @@
       },
       "reinfuse": {
         "Name": "Réinfuser",
-        "Description": "<p>Au début de votre tour, avant que vos infusions ne perdent un point, vous remettez de l’investiture dans l’une d’elles, à 5 pieds au plus, davantage avec certains talents. Sa fenêtre en prolonge une à la fois, pour une action. Les illusions se réinfusent toutes ensemble par une action gratuite, à la portée de votre lien de spren.</p>"
+        "Description": "<p>Au début de votre tour, avant que vos infusions ne perdent un point, vous remettez de l’investiture dans l’une d’elles, à 5 pieds au plus, davantage avec certains talents. Sa fenêtre en prolonge une à la fois, pour une action. Les illusions se réinfusent toutes ensemble par une action gratuite, à 30 pieds au plus, davantage avec certains talents.</p>"
       },
       "flight": {
         "Name": "Gravitation : vol",
@@ -592,7 +592,7 @@
       },
       "Recovers": "Reprend des points de ses infusions",
       "InfusionReach": "Portée des infusions : {feet} pieds",
-      "InfusionBond": "Portée du lien de spren : {feet} pieds",
+      "InfusionBond": "Portée d’infusion des illusions : {feet} pieds",
       "InfusionEvery": "1 point tous les {rounds} rounds",
       "InfusionUpkeep": "Dépense des infusions : {text}",
       "InfusionFree": {

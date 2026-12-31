@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import en from '../lang/en.json';
+import fr from '../lang/fr.json';
 import { checkRule } from '../src/catalog/validate';
 import { ACTIONS } from '../src/foundry/actions';
 
@@ -33,6 +34,15 @@ describe('le pack d’actions', () => {
       expect(item.name).toBe(en.CES.Pack[key].Name);
       expect(item.system.description.value).toBe(en.CES.Pack[key].Description);
     }
+  });
+
+  it('ne nomme ni le spren, ni la Stormlight, ni les Radiants : un voile de voie radieuse reste baissé', () => {
+    const read = [
+      ...items.map((item) => JSON.stringify([item.name, item.system.description])),
+      JSON.stringify([en.CES.Pack, fr.CES.Pack]),
+    ];
+    for (const text of read)
+      expect(text).not.toMatch(/spren|stormlight|fulgiflamme|radiant|radieu/i);
   });
 
   it('écrit des règles lisibles', () => {
