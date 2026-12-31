@@ -14,6 +14,10 @@ export const usualSide = (most: number): number => Math.min(5, most);
 export const sideWithin = (value: number, most: number): number =>
   Number.isFinite(value) && value > 0 ? Math.min(value, most) : usualSide(most);
 
+/** La demi-case la plus proche, en pixels. */
+export const toHalf = (value: number, size: number): number =>
+  Math.round(value / (size / 2)) * (size / 2);
+
 /** Le nom d'un fichier choisi, lisible : `objets/Vieux_tonneau.webp` donne `Vieux tonneau`. */
 export function fileLabel(src: string): string {
   const file = src.split(/[?#]/)[0]!.split('/').pop() ?? '';

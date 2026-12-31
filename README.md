@@ -62,7 +62,7 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
   that). A catalogue of what other actions and talents do, which modules can extend.
 - **Surge actions:** a character who has a surge gets, without asking, the actions that place its infusions: *Gravitation:
-  Flight* and *Lash Opponent*, *Adhesion: Full Lashing*, *Tension: Rigid Clothing*, *Illumination: Disguising Another*. Characters
+  Flight* and *Lash Opponent*, *Adhesion: Full Lashing*, *Tension: Rigid Clothing*, *Illumination: Disguising Another* and *Simple Illusion*. Characters
   already in play get them too, and lose them with the surge. One you delete does not come back. The world setting "Give surge
   actions" (**on by default**) turns this off and removes them. The book's own actions for healing, disguising yourself and
   hardening a defense place their infusion too, and the talents that change its cost, length or effect are applied. The same
@@ -91,6 +91,13 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   test to be judged. An adversary's zone is visible to the GM only. A button on the sheet marks on the map, with a one-square
   zone, an infusion placed on a door or a lock; distances for reinfusing and reclaiming are then measured to it. Deleting the
   zone ends the infusion. On Foundry 13 nothing changes: the place is only a text.
+- **Simple Illusion:** using *Illumination: Simple Illusion* asks for a picture (a crate, a barrel, a chest, a boulder, a bush, a
+  piece of wall, or any file for those allowed to browse files) and its size, within the author's ranks, then places it on the
+  map with the mouse. Everyone sees an ordinary tile, part of the scenery, and nothing on it says it is an illusion; an
+  adversary's use of the action is shown in chat to the GM only. It blocks neither sight nor movement. It costs 1 point per
+  10 minutes (60 rounds of combat). Ending the infusion removes the tile, and deleting the tile ends the infusion. Only a GM's
+  client can create it: without one, or after Escape, the infusion is placed anyway and its picture can be placed later from
+  the sheet. Works on Foundry 13 and 14.
 - **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts
   until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for
   confirmation.

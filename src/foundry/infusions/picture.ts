@@ -1,7 +1,7 @@
 // L'auteur choisit l'image et la taille de son illusion, puis la place à la souris. Le même geste en Foundry 13 et 14 : un
 // joueur ne peut créer de tuile dans aucun des deux, il ne montre ici qu'un aperçu, à lui seul.
 import { MODULE_ID } from '../../constants';
-import { fileLabel, sideWithin, usualSide } from '../../infusions/tiles';
+import { fileLabel, sideWithin, toHalf, usualSide } from '../../infusions/tiles';
 import { hooks, translate } from '../environment';
 import type { ActorDocument, TokenDocument } from '../types';
 import type { Picture } from './tile';
@@ -132,7 +132,7 @@ interface Canvas {
   scene: { id: string; tokens: Iterable<TokenDocument> } | null;
   level?: { id: string };
   dimensions: { distancePixels: number; rect: PIXI.Rectangle };
-  grid: { getSnappedPoint(point: Point, behavior: object): Point };
+  grid: { size: number; isSquare: boolean };
   interface: PIXI.Container;
   app: { view: HTMLCanvasElement };
   canvasCoordinatesFromClient(point: Point): Point;
@@ -163,9 +163,9 @@ async function follow(view: Canvas, src: string, width: number, height: number) 
   const cornerAt = (event: PointerEvent): Point => {
     const { x, y } = view.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
     const corner = { x: x - width / 2, y: y - height / 2 };
-    if (event.shiftKey) return corner;
-    const mode = CONST.GRID_SNAPPING_MODES.VERTEX;
-    return view.grid.getSnappedPoint(corner, { mode, resolution: 2 });
+    // Calculée ici : à la demi-case, celle de Foundry s'arrête entre deux traits. Sans grille carrée, la place est libre.
+    if (event.shiftKey || !view.grid.isSquare) return corner;
+    return { x: toHalf(corner.x, view.grid.size), y: toHalf(corner.y, view.grid.size) };
   };
 
   return new Promise<Point | null>((resolve) => {

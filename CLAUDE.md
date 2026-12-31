@@ -35,6 +35,9 @@ du travail est dans les issues GitHub.
 - **Zones d'infusion** (2026-12-31, #96) : en Foundry 14 seulement. À l'usage de l'action, le socle lance le placement de Foundry
   et l'auteur pose la zone à la souris : un geste d'interface de plus, accepté. Carré à la taille de la surge ; zone d'un PNJ
   visible du MJ seul. Format : `docs/api.md`, § 11.
+- **Illusion simple** (2026-12-31, #97) : une tuile, en Foundry 13 et 14. À l'usage, le socle ouvre une fenêtre (image, taille),
+  puis l'auteur place l'image à la souris : gestes d'interface acceptés. La tuile d'un PNJ est visible des joueurs ; l'infusion et la
+  carte de l'action ne vont qu'au MJ. Elle n'arrête ni la vue ni les déplacements. Format : `docs/api.md`, § 11.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.
@@ -204,6 +207,10 @@ Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, ta
   hors pause. `updateToken` reçoit `options._priorRegions` ; `_regions` du jeton tient compte de la hauteur. Foundry ne coupe un
   déplacement au bord d'une région que si un comportement actif écoute l'entrée. La case « Hidden » coupe la région (lu, non essayé). Pendant
   un `move`, l'infusion a deux effets (`allInfusions` garde celui de la liste de l'auteur). Zones : `docs/api.md`, § 11.
+- **Tuiles** (essayé, V13 et V14) : seul un MJ en crée ou en supprime. `x`, `y` : le coin haut gauche en V13, le point d'ancrage
+  (le milieu par défaut) en V14, qui nomme aussi la tuile d'après son fichier. `grid.getSnappedPoint` en `VERTEX` à
+  `resolution: 2` s'arrête aux quarts de case, pas aux demi-cases. Les icônes `.webp` de Foundry ont un fond opaque : sur une
+  carte, elles se voient comme des vignettes.
 - **Durées en rounds** : la règle les finit au début de la même phase du round suivant (PJ rapides, PNJ rapides, PJ
   lents, PNJ lents). Une durée en rounds sans événement prend ce sens dans les deux générations (décision de l'humain du
   2026-12-29, #24) : `byPhase` de `src/states/expiry.ts`, phase de départ dans le drapeau `phase` de l'effet.
