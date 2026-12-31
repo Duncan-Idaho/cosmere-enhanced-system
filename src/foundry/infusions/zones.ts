@@ -350,10 +350,12 @@ export function registerInfusionZones(): void {
   on(
     'updateRegion',
     guarded((region: RegionDocument, changed: object, _options: object, user: string) => {
-      if (!foundry.utils.hasProperty(changed, `flags.${MODULE_ID}.infusion`)) return;
-      // La zone apparaît : qui s'y trouve est pris.
+      const linked = foundry.utils.hasProperty(changed, `flags.${MODULE_ID}.infusion`);
+      // La zone apparaît, ou le MJ la déplace ou l'agrandit : qui s'y trouve est pris.
+      const reshaped = 'shapes' in changed || 'elevation' in changed;
+      if (!linked && !(reshaped && zoneFlags(region).infusion)) return;
       if (isAuthor(user)) for (const token of tokensIn(region)) enter(region, token);
-      if (keeps(user)) tidy();
+      if (linked && keeps(user)) tidy();
     }),
   );
   for (const hook of ['createRegion', 'deleteRegion']) {

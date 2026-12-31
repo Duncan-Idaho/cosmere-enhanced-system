@@ -231,7 +231,7 @@ const seen = (page: Page) =>
   );
 
 // Le monde d'essai ne rend ni les régions ni les scènes ajoutées.
-test.afterEach(async ({ gm, player }) => {
+async function tidy(gm: { page: Page }, player: { page: Page }) {
   for (const { page } of [gm, player]) {
     if (await page.evaluate(() => !!canvas.regions?.preview?.children?.length)) {
       await page.keyboard.press('Escape');
@@ -255,7 +255,10 @@ test.afterEach(async ({ gm, player }) => {
   for (const { page } of [gm, player]) {
     await page.waitForFunction((name) => canvas.ready && canvas.scene?.name === name, WORLD.scene);
   }
-});
+}
+
+test.beforeEach(({ gm, player }) => tidy(gm, player));
+test.afterEach(({ gm, player }) => tidy(gm, player));
 
 test.describe('Foundry 14', () => {
   test.skip(!V14, 'les régions de scène que le socle lit sont celles de Foundry 14');
@@ -609,6 +612,87 @@ test.describe('Foundry 14', () => {
     await settled(player.page, gm.page);
     expect(await zones(gm.page)).toEqual([]);
     expect(await infusions(gm.page, HERO)).toEqual([]);
+  });
+  test('le MJ déplace la zone : qui se trouve dessous est pris', async ({ gm, player }) => {
+    await automate(gm.page, 'auto');
+    await give(gm.page, HERO, [TRAP]);
+    await put(gm.page, ALLY, { x: 400, y: 300 });
+    await settled(gm.page, player.page);
+    await use(player.page, HERO, 'essai-piege');
+    await click(player.page, CENTER);
+    await expect.poll(() => zones(gm.page)).toMatchObject([{ linked: true }]);
+    await settled(gm.page, player.page);
+    expect(await held(gm.page, ALLY)).toEqual([]);
+    await gm.page.evaluate(async () => {
+      const [region] = game.scenes.active.regions.contents;
+      const [shape] = region.toObject().shapes;
+      await region.update({ shapes: [{ ...shape, x: 400, y: 300 }] });
+    });
+    await expect.poll(() => held(gm.page, ALLY)).toEqual(['immobilized']);
+  });
+
+  test('copie d’une scène dont un jeton non lié tient un piège : la copie n’a ni zone ni effet de trop', async ({
+    gm,
+    player,
+  }) => {
+    await automate(gm.page, 'auto');
+    await put(gm.page, ALLY, INSIDE[0]!);
+    await gm.page.evaluate(
+      async ([name, items]) => {
+        const actorId = game.actors.getName(name).id;
+        const data = { name: 'Piégeur (essai)', actorId, actorLink: false, x: 700, y: 300 };
+        const [token] = await canvas.scene.createEmbeddedDocuments('Token', [data]);
+        await token.actor.update({ 'system.skills.ath.rank': 3 });
+        await token.actor.update({
+          'system.resources.inv.max': { override: 5, useOverride: true },
+        });
+        await token.actor.update({ 'system.resources.inv.value': 5 });
+        await token.actor.createEmbeddedDocuments('Item', items);
+      },
+      [FOE, [TRAP]] as const,
+    );
+    await settled(gm.page, player.page);
+    await gm.page.evaluate(() => {
+      const { actor } = game.scenes.active.tokens.getName('Piégeur (essai)');
+      void actor.useItem(actor.items.find((each: any) => each.system.id === 'essai-piege'));
+    });
+    const consume = gm.page.locator('.item-consume');
+    await consume.locator('input[type="number"]').fill('2');
+    await consume.locator('input[type="number"]').blur();
+    await consume.locator('[data-action="continue"]').click();
+    await click(gm.page, CENTER);
+    await expect.poll(() => held(gm.page, ALLY)).toEqual(['immobilized']);
+    await settled(gm.page, player.page);
+
+    await gm.page.evaluate(async () => {
+      const data = { ...game.scenes.active.toObject(), _id: undefined, name: 'Copie (essai)' };
+      await Scene.create({ ...data, active: false });
+    });
+    await expect.poll(() => gm.page.evaluate(() => game.scenes.size)).toBe(2);
+    await settled(gm.page, player.page);
+    /** Par scène, les infusions du jeton piégeur. */
+    const kept = () =>
+      gm.page.evaluate(
+        (id) =>
+          game.scenes.contents.map((scene: any) => {
+            const { actor } = scene.tokens.getName('Piégeur (essai)');
+            const [infusion, ...others] = game.modules.get(id).api.infusions.by(actor);
+            return {
+              scene: scene.name as string,
+              count: 1 + others.length,
+              zone: !!infusion?.zone,
+              name: infusion && (fromUuidSync(infusion.effect).name as string),
+            };
+          }),
+        MODULE_ID,
+      );
+    await expect.poll(kept).toEqual([
+      { scene: WORLD.scene, count: 1, zone: true, name: 'Piège (essai) (maintained) [2]' },
+      { scene: 'Copie (essai)', count: 1, zone: false, name: 'Piège (essai) [2]' },
+    ]);
+    expect(await zones(gm.page)).toMatchObject([{ scene: WORLD.scene, linked: true }]);
+    expect(await zones(gm.page)).toHaveLength(1);
+    expect(await held(gm.page, ALLY)).toEqual(['immobilized']);
   });
 });
 

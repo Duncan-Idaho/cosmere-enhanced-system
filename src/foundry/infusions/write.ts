@@ -223,7 +223,11 @@ async function link({ zone }: Host, id: string): Promise<void> {
 }
 
 /** Chez l'auteur, le nom d'une zone dit qu'il la maintient, sans la subir. */
-const zoneName = (name: string) => `${name} (${translate('CES.Infusions.Zone.Maintained')})`;
+const maintained = () => ` (${translate('CES.Infusions.Zone.Maintained')})`;
+const zoneName = (name: string) => `${name}${maintained()}`;
+
+/** Le nom d'une infusion qui n'a plus de zone. */
+export const unzoned = (name: string): string => name.replace(maintained(), '');
 
 /**
  * Le nom et l'image de l'effet, ceux de l'action, et ce que l'infusion fait à sa cible. L'effet d'un lieu vit sur l'auteur,
