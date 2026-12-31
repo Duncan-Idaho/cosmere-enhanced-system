@@ -18,7 +18,7 @@ modules. On its own it applies rules (at the level you choose) and announces wha
 ## Requirements
 
 - Foundry VTT 13 or 14.
-- The `cosmere-rpg` system 3.0.0 or later. Developed and tested on 3.1.2; 3.2 has only been read, not played.
+- The `cosmere-rpg` system 3.0.0 or later. Developed and tested on 3.2.1 (Foundry 13).
 - No other module.
 
 ### Do not enable it together with

@@ -214,7 +214,7 @@ test(
         ]);
         await item.createEmbeddedDocuments('ActiveEffect', [
           {
-            // Un effet à un seul état sans identifiant fait échouer la création (système 3.1.2).
+            // Un effet à un seul état sans identifiant fait échouer la création (système 3.2.1).
             _id: foundry.utils.randomID(),
             name: 'Effet modèle',
             transfer: false,
