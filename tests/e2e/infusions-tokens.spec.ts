@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { FOE, HERO } from './combat';
 import { expect, test } from './fixtures';
 import { reload, settled } from './foundry';
+import { click, compose, dialog, icons, infusions, made, previewing, tidy } from './created';
 import { automate } from './upkeep';
 import { MODULE_ID, WORLD } from './world';
 
@@ -58,8 +59,6 @@ async function prepare(gm: Page, author: string, mode: 'auto' | 'manual' = 'auto
   );
 }
 
-const dialog = (page: Page) => page.locator('.ces-picture-window');
-
 async function use(page: Page, author: string, id: string, target?: string) {
   await page.evaluate(
     ([name, id, target]) => {
@@ -81,122 +80,8 @@ async function use(page: Page, author: string, id: string, target?: string) {
   await expect(dialog(page)).toHaveCount(1);
 }
 
-async function compose(page: Page, fields: { name?: string; size?: string; count?: string } = {}) {
-  for (const [name, value] of Object.entries(fields)) {
-    await dialog(page).locator(`[name="${name}"]`).fill(value);
-  }
-  await dialog(page).locator('[data-action="ok"]').click();
-  await expect(dialog(page)).toHaveCount(0);
-}
-
-const previewing = (page: Page) =>
-  page.evaluate(() =>
-    canvas.interface.children.some(
-      (child: any) => child.constructor === (globalThis as any).PIXI.Sprite,
-    ),
-  );
-
-/** Un clic au milieu d'une case. */
-async function click(page: Page, x: number, y: number) {
-  await expect.poll(() => previewing(page)).toBe(true);
-  const at = await page.evaluate(
-    ([x, y]) => {
-      const point = canvas.stage.toGlobal({ x, y });
-      const box = canvas.app.view.getBoundingClientRect();
-      return { x: box.left + point.x, y: box.top + point.y };
-    },
-    [x, y] as const,
-  );
-  await page.mouse.move(at.x - 30, at.y - 30);
-  await page.mouse.move(at.x, at.y, { steps: 5 });
-  await page.mouse.click(at.x, at.y);
-}
-
-/** Les personnages créés, et leurs jetons, tels que cette page les a. */
-const made = (page: Page) =>
-  page.evaluate(
-    (id) =>
-      game.actors.contents
-        .filter((actor: any) => actor.flags[id]?.infusion)
-        .map((actor: any) => ({
-          name: actor.name as string,
-          owner: actor.isOwner as boolean,
-          visible: actor.visible as boolean,
-          health: actor.system.resources.hea.value as number,
-          max: (actor.system.resources.hea.max.value ?? actor.system.resources.hea.max) as number,
-          defenses: ['phy', 'cog', 'spi'].map(
-            (key) => actor.system.defenses[key].value ?? actor.system.defenses[key],
-          ) as number[],
-          tokens: game.scenes.contents.flatMap((scene: any) =>
-            scene.tokens.contents
-              .filter((token: any) => token.actorId === actor.id)
-              .map((token: any) => ({
-                scene: scene.name as string,
-                name: token.name as string,
-                img: token.texture.src as string,
-                x: token.x as number,
-                y: token.y as number,
-                width: token.width as number,
-              })),
-          ),
-        })),
-    MODULE_ID,
-  );
-
-const infusions = (page: Page, author: string) =>
-  page.evaluate(
-    ([id, name]) =>
-      game.modules
-        .get(id)
-        .api.infusions.by(game.actors.getName(name))
-        .map(({ id, points, target, madeCarrier, parent, carrier }: any) => ({
-          id: id as string,
-          points: points as number | null,
-          target: target as string,
-          madeCarrier: !!madeCarrier,
-          linked: !!parent,
-          carrier: carrier.name as string,
-        })),
-    [MODULE_ID, author] as const,
-  );
-
 const investiture = (page: Page, author: string) =>
   page.evaluate((name) => game.actors.getName(name).system.resources.inv.value as number, author);
-
-/** Combien d'icônes cette page dessine sur les jetons créés. */
-const icons = (page: Page) =>
-  page.evaluate((id) => {
-    const tokens = canvas.tokens.placeables.filter(
-      (token: any) => token.actor?.flags[id]?.infusion,
-    );
-    return tokens.map(({ effects }: any) => effects.children.length - 1) as number[];
-  }, MODULE_ID);
-
-async function tidy(gm: { page: Page }, player: { page: Page }) {
-  for (const { page } of [gm, player]) {
-    if (await dialog(page).count()) await dialog(page).locator('[data-action="cancel"]').click();
-    if (await previewing(page)) await page.keyboard.press('Escape');
-  }
-  await gm.page.evaluate(
-    async ([name, id, foe]) => {
-      for (const actor of game.actors.filter((each: any) => each.flags[id]?.infusion)) {
-        await actor.delete();
-      }
-      for (const scene of game.scenes.contents) if (scene.name !== name) await scene.delete();
-      const scene = game.scenes.getName(name);
-      if (!scene.active) await scene.activate();
-      // Le banc ne remet pas l'apparence d'un jeton.
-      await scene.tokens
-        .getName(foe)
-        .update({ 'texture.src': 'icons/svg/mystery-man.svg', displayName: 0 });
-    },
-    [WORLD.scene, MODULE_ID, FOE] as const,
-  );
-  for (const { page } of [gm, player]) {
-    await page.waitForFunction((name) => canvas.ready && canvas.scene?.name === name, WORLD.scene);
-  }
-  await settled(gm.page, player.page);
-}
 
 test.beforeEach(({ gm, player }) => tidy(gm, player));
 test.afterEach(({ gm, player }) => tidy(gm, player));

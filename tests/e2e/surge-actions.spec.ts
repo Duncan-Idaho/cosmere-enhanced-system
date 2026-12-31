@@ -4,7 +4,16 @@ import { ALLY, FOE, HERO, seat } from './combat';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
 import { ENCOUNTERS } from './modules';
-import { BOOK, type BookItem, give } from './handbook';
+import {
+  BOOK,
+  type BookItem,
+  give,
+  notified,
+  restoreNotifications,
+  spyNotifications,
+  traces,
+  use,
+} from './handbook';
 import { answer, automate, idOf, invest, invested, REINFUSE, windowOf } from './upkeep';
 import { MODULE_ID } from './world';
 
@@ -114,59 +123,6 @@ test('un personnage créé avec sa surge, puis copié, a chaque action une fois'
 });
 
 const tagged = { tag: '@handbook' };
-
-interface Use {
-  /** Le `system.id` de l'action, ou l'empreinte de celui-ci. */
-  action: string;
-  points?: number;
-  targets: string[];
-  roll?: boolean;
-}
-
-/** Vise, utilise l'action et répond aux fenêtres du système, jusqu'à la dépense. */
-async function use(page: Page, others: Page[], { action, points, targets, roll }: Use) {
-  const before = await page.evaluate(() => game.messages.size as number);
-  await page.evaluate(
-    async ({ id, hero, action, targets }) => {
-      const { catalog } = game.modules.get(id).api;
-      const placeables = canvas.tokens.placeables as any[];
-      canvas.tokens.setTargets?.([]);
-      for (const token of placeables) token.setTarget(false, { releaseOthers: false });
-      for (const name of targets)
-        placeables.find((each) => each.name === name).setTarget(true, { releaseOthers: false });
-      const actor = game.actors.getName(hero);
-      const nested = (items: any[]): any[] =>
-        items.flatMap((item) => [item, ...nested([...(item.items ?? [])])]);
-      const item = nested([...actor.items]).find(
-        ({ type, system }) =>
-          type === 'action' &&
-          !!system.id &&
-          (system.id === action || catalog.fingerprint(system.id) === action),
-      );
-      if (!item) throw new Error('action absente du personnage');
-      void actor.useItem(item);
-    },
-    { id: MODULE_ID, hero: HERO, action, targets },
-  );
-  const consume = page.locator('.item-consume');
-  const dialog = page.locator('.roll-configuration, dialog.application:not(.item-consume)');
-  if (points !== undefined) {
-    await consume.locator('input[type="number"]').last().fill(String(points));
-    await consume.locator('input[type="number"]').last().blur();
-    await consume.locator('[data-action="continue"]').click();
-    await expect(consume).toHaveCount(0);
-  }
-  if (roll) {
-    await dialog
-      .last()
-      .locator('button[type="submit"], button[data-action="submit"], button.default')
-      .first()
-      .click();
-    await expect(dialog).toHaveCount(0);
-  }
-  await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(before + 1);
-  await settled(page, ...others);
-}
 
 /** Ce que porte un personnage, vu de cette page. */
 const carried = (page: Page, name: string) =>
@@ -461,44 +417,6 @@ const bookAction = (page: Page, item: BookItem) =>
     },
     [MODULE_ID, HERO, BOOK[item as keyof typeof BOOK]] as const,
   );
-
-const traces = (page: Page) =>
-  page.evaluate(([id, hero]) => (game.actors.getName(hero).flags[id]?.pending ?? {}) as object, [
-    MODULE_ID,
-    HERO,
-  ] as const);
-
-/** Les notifications du socle, et elles seules. */
-const spyNotifications = (page: Page) =>
-  page.evaluate(() => {
-    const g = globalThis as any;
-    g.__notified = [];
-    g.__notify = { info: ui.notifications.info, warn: ui.notifications.warn };
-    const ours = Object.values(flatten(game.i18n.translations.CES ?? {})) as string[];
-    function flatten(tree: any, prefix = ''): Record<string, string> {
-      return Object.fromEntries(
-        Object.entries(tree).flatMap(([key, value]) =>
-          typeof value === 'string'
-            ? [[prefix + key, value]]
-            : Object.entries(flatten(value, `${prefix}${key}.`)),
-        ),
-      );
-    }
-    const starts = ours.map((text) => text.split('{')[0]!).filter((text) => text.length > 8);
-    for (const level of ['info', 'warn'] as const)
-      ui.notifications[level] = function (message: string, options: object) {
-        if (starts.some((start) => String(message).startsWith(start))) g.__notified.push(message);
-        return g.__notify[level].call(this, message, options);
-      };
-  });
-const notified = (page: Page) => page.evaluate(() => (globalThis as any).__notified as string[]);
-const restoreNotifications = (page: Page) =>
-  page.evaluate(() => {
-    const g = globalThis as any;
-    Object.assign(ui.notifications, g.__notify);
-    delete g.__notify;
-    delete g.__notified;
-  });
 
 for (const [title, items, bonus] of [
   ['+2', ['tsn', 'hardenedDefense'], 2],

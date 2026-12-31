@@ -1,5 +1,8 @@
 // Prend un objet du Stormlight Handbook pour un essai, par l'empreinte de son identifiant ; rien de son contenu n'est recopié.
 import type { Page } from '@playwright/test';
+import { HERO } from './combat';
+import { expect } from './fixtures';
+import { settled } from './foundry';
 import { HANDBOOK } from './modules';
 import { MODULE_ID } from './world';
 
@@ -24,6 +27,13 @@ export const BOOK = {
   distant: 'ce845803ab16a7e6dd68f07dd35fc493af5c699c53df75f10b87c18dbf7f5199',
   deepenedBond: '9b223e612efa7b685a0abe4b3a4a1c8bccb6fad0e85e27d364428b5ed32b251f',
   reclamation: '656c9f7e25b46835ee218398892b7e00a9a3b0600d5672791a17002d6ed084fc',
+  abrasion: '5bc08c9fad93d0732692779e1d219e50d522295faa56bafc775bd6e4c477c650',
+  progression: '608c132bcbf4e70897f53e7e656f570065899d24f90717e6b0eee243e4d2aa78',
+  illumination: '00731e6ff58328db572e606c07206e6f8c66464d415e15df3bdb38b62af13e0d',
+  physicalIllusion: '6dee7e291120fd536dfa20851c92c6a10ce1bdb24960f20645120b4c6c0c7217',
+  fineControl: '70b47cfafb0f7676fbaabbedde9b1fe5030c17ec117760dc6823d055b0acbd64',
+  multiplicative: 'd3dbd6c22c3d2a9a92340135664351061d3ba9ea6f16e705d231669ffb61f0c6',
+  endlessIllusions: '0d2661c78ab21737a064f234af0614874fa026c112d9a20aa36fcee5e3fccd90',
 } as const;
 
 export type BookItem = keyof typeof BOOK | 'grv' | 'adh' | 'tsn' | 'chs' | 'prg' | 'ill' | 'abr';
@@ -73,3 +83,100 @@ export const give = (
       ranks,
     },
   );
+
+export interface Use {
+  /** Le `system.id` de l'action, ou l'empreinte de celui-ci. */
+  action: string;
+  points?: number;
+  targets: string[];
+  roll?: boolean;
+}
+
+/** Vise, utilise l'action et répond aux fenêtres du système, jusqu'à la dépense. */
+export async function use(page: Page, others: Page[], { action, points, targets, roll }: Use) {
+  const before = await page.evaluate(() => game.messages.size as number);
+  await page.evaluate(
+    async ({ id, hero, action, targets }) => {
+      const { catalog } = game.modules.get(id).api;
+      const placeables = canvas.tokens.placeables as any[];
+      canvas.tokens.setTargets?.([]);
+      for (const token of placeables) token.setTarget(false, { releaseOthers: false });
+      for (const name of targets)
+        placeables.find((each) => each.name === name).setTarget(true, { releaseOthers: false });
+      const actor = game.actors.getName(hero);
+      const nested = (items: any[]): any[] =>
+        items.flatMap((item) => [item, ...nested([...(item.items ?? [])])]);
+      const item = nested([...actor.items]).find(
+        ({ type, system }) =>
+          type === 'action' &&
+          !!system.id &&
+          (system.id === action || catalog.fingerprint(system.id) === action),
+      );
+      if (!item) throw new Error('action absente du personnage');
+      void actor.useItem(item);
+    },
+    { id: MODULE_ID, hero: HERO, action, targets },
+  );
+  const consume = page.locator('.item-consume');
+  const dialog = page.locator('.roll-configuration, dialog.application:not(.item-consume)');
+  if (points !== undefined) {
+    await expect(consume.locator('[data-action="continue"]')).toHaveCount(1);
+    // Un coût fixe n'a qu'une case à cocher.
+    const amount = consume.locator('input[type="number"]');
+    if (await amount.count()) {
+      await amount.last().fill(String(points));
+      await amount.last().blur();
+    }
+    await consume.locator('[data-action="continue"]').click();
+    await expect(consume).toHaveCount(0);
+  }
+  if (roll) {
+    await dialog
+      .last()
+      .locator('button[type="submit"], button[data-action="submit"], button.default')
+      .first()
+      .click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(before + 1);
+  await settled(page, ...others);
+}
+
+export const traces = (page: Page) =>
+  page.evaluate(([id, hero]) => (game.actors.getName(hero).flags[id]?.pending ?? {}) as object, [
+    MODULE_ID,
+    HERO,
+  ] as const);
+
+/** Les notifications du socle, et elles seules. */
+export const spyNotifications = (page: Page) =>
+  page.evaluate(() => {
+    const g = globalThis as any;
+    g.__notified = [];
+    g.__notify = { info: ui.notifications.info, warn: ui.notifications.warn };
+    const ours = Object.values(flatten(game.i18n.translations.CES ?? {})) as string[];
+    function flatten(tree: any, prefix = ''): Record<string, string> {
+      return Object.fromEntries(
+        Object.entries(tree).flatMap(([key, value]) =>
+          typeof value === 'string'
+            ? [[prefix + key, value]]
+            : Object.entries(flatten(value, `${prefix}${key}.`)),
+        ),
+      );
+    }
+    const starts = ours.map((text) => text.split('{')[0]!).filter((text) => text.length > 8);
+    for (const level of ['info', 'warn'] as const)
+      ui.notifications[level] = function (message: string, options: object) {
+        if (starts.some((start) => String(message).startsWith(start))) g.__notified.push(message);
+        return g.__notify[level].call(this, message, options);
+      };
+  });
+export const notified = (page: Page) =>
+  page.evaluate(() => (globalThis as any).__notified as string[]);
+export const restoreNotifications = (page: Page) =>
+  page.evaluate(() => {
+    const g = globalThis as any;
+    Object.assign(ui.notifications, g.__notify);
+    delete g.__notify;
+    delete g.__notified;
+  });
