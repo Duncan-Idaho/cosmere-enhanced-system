@@ -6,7 +6,7 @@ the rules that other modules automate. It knows what each condition changes, how
 > [!WARNING]
 > **AI notice:** this module is written by an AI (Claude), under human direction.
 
-It draws no chat cards of its own (except one to decide on infusions later, and one when no GM can settle them) and does not touch roll dialogs: cards, buttons, combat tracker and HUD belong to other
+It draws no chat cards of its own (except one to decide on infusions later, and one to tell the players what is lost while no GM is connected) and does not touch roll dialogs: cards, buttons, combat tracker and HUD belong to other
 modules. On its own it applies rules (at the level you choose) and announces what happens.
 
 - [Requirements and incompatibilities](#requirements)
@@ -117,7 +117,14 @@ rounds, and what a player has no right to change.
 With no GM connected, players can still play the rules their own characters trigger: what an action does when used
 (Brace, a stance…), the end of Braced on an attack or a movement, rests, falling to 0 health and coming back, and a
 return to life. An action then only affects the targets that player owns; an infusion on anyone else is refused, and its
-Investiture given back. What still needs a GM: everything that follows
+Investiture given back.
+
+Whatever is lost for want of a GM is said in a chat card every player sees, one per cause: a refused gesture, an action
+that left a target unchanged, an infusion whose points or effects are left without an origin, or a combat moving on while
+rules set to auto, or timed conditions, wait. The card names the characters and says how to settle it by hand. With a GM
+connected, or when the player has the rights needed, there is none.
+
+What still needs a GM: everything that follows
 turns and rounds, the end of combat, and the vision of a Disoriented character.
 
 ## Automation levels

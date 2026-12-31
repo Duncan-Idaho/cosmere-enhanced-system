@@ -5,7 +5,8 @@ import { MODULE_ID } from '../constants';
 import { turnPhase } from '../states/expiry';
 import { type CombatSeen, createTracker, type Step, type Tracker } from '../turns/detect';
 import { createQueue } from '../turns/queue';
-import { config, hooks, logError } from './environment';
+import { config, hooks, isAuthor, logError } from './environment';
+import { noGM } from './no-gm';
 import { rulesSettled } from './rules';
 import type { ActorDocument, CombatantDocument, CombatDocument } from './types';
 
@@ -34,6 +35,21 @@ const discardRules: DiscardRule[] = [];
 const joinRules: JoinRule[] = [];
 const contexts = new WeakMap<TurnEvent, StepContext>();
 const trackers = new Map<string, Tracker>();
+
+/** Ce qui se dit quand une rencontre avance sans MJ, chez qui l'a fait avancer. */
+export type UnplayedRule = (combat: CombatDocument) => Promise<void>;
+const unplayedRules: UnplayedRule[] = [];
+
+export function onUnplayed(rule: UnplayedRule): void {
+  unplayedRules.push(rule);
+}
+
+function unplayed(combat: CombatDocument | null | undefined): void {
+  if (!noGM() || !combat?.started) return;
+  for (const rule of unplayedRules) {
+    void rule(combat).catch((error: unknown) => logError('rule of an unplayed combat', error));
+  }
+}
 
 /** Inscrit des règles du socle dans une étape : jouées dans l'ordre d'inscription, avant les travaux des modules. */
 export function onStep(step: TurnStep, ...rules: StepRule[]): void {
@@ -137,16 +153,23 @@ export function watchTurns(): void {
   on('createCombatant', (combatant: CombatantDocument) => {
     for (const rule of joinRules) rule(combatant);
   });
-  on('updateCombat', (combat: CombatDocument) =>
-    emit(combat, trackerOf(combat).combat(seenOf(combat))),
-  );
+  on('updateCombat', (combat: CombatDocument, _data: object, _options: object, user: string) => {
+    if (isAuthor(user)) unplayed(combat);
+    emit(combat, trackerOf(combat).combat(seenOf(combat)));
+  });
   on('combatTurnChange', (combat: CombatDocument, prior: never, current: never) =>
     emit(combat, trackerOf(combat).turnChange(seenOf(combat), prior, current)),
   );
   on(
     'updateCombatant',
-    (combatant: CombatantDocument & { parent: CombatDocument | null }, change: CombatantChange) => {
+    (
+      combatant: CombatantDocument & { parent: CombatDocument | null },
+      change: CombatantChange,
+      _options: object,
+      user: string,
+    ) => {
       const combat = combatant.parent;
+      if (isAuthor(user)) unplayed(combat);
       const flags = change.flags?.[SYSTEM];
       const fast = flags?.bossFastActivated === true;
       if (!combat || !(fast || flags?.activated === true)) return;
@@ -216,7 +239,10 @@ async function settled(combat: string | null): Promise<void> {
 }
 
 async function signal(given: Parameters<TurnsApi['signal']>[0]): Promise<void> {
-  if (!isActiveGM()) return askGM({ type: 'signal', event: given }, undefined);
+  if (!isActiveGM()) {
+    unplayed(combatOf(given.combat));
+    return askGM({ type: 'signal', event: given }, undefined);
+  }
   const combat = combatOf(given.combat);
   if (!combat) return;
   const { step, round, combatant, speed } = given;

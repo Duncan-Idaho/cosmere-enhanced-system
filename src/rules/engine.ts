@@ -51,6 +51,8 @@ export interface RuleEnvironment {
   owns(actor: string): boolean;
   /** Fait jouer la demande chez le MJ actif. */
   forward(call: RuleCall): Promise<RuleEvent | null>;
+  /** Sans MJ actif ni droits sur le personnage : la demande n'aura pas lieu. */
+  lost(call: RuleCall): Promise<void>;
   mode(rule: RuleId): RuleMode;
   /** L'annonce `cosmere-enhanced-system.rule`, chez ce client : celui qui joue la règle. */
   announce(event: RuleEvent): void;
@@ -169,7 +171,14 @@ export function createEngine(environment: RuleEnvironment): RuleEngine {
     const gm = environment.activeGM();
     if (gm === 'self') return local(call);
     // Sans MJ actif, la règle fait ce que les droits de ce client permettent.
-    if (gm === 'none') return environment.owns(request.actor) ? local(call) : Promise.resolve(null);
+    if (gm === 'none') {
+      if (environment.owns(request.actor)) return local(call);
+      // En manuel, un déclenchement n'aurait rien fait seul.
+      if (type === 'trigger' && environment.mode(request.rule) !== 'auto') {
+        return Promise.resolve(null);
+      }
+      return environment.lost(call).then(() => null);
+    }
     const stays = type !== 'run' || rules.get(request.rule)?.byClicker;
     return stays && mine(call) ? local(call) : environment.forward(call);
   }

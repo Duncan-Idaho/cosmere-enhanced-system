@@ -5,7 +5,7 @@ import type { Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { config, logError, translate } from '../environment';
 import type { ActorDocument } from '../types';
-import { alertNoGM } from './later';
+import { alertLater } from './later';
 import { actorAt, findInfusion } from './read';
 import { closest } from './range';
 import { reinfuseWindow } from './reinfuse';
@@ -96,7 +96,7 @@ async function open({ key, author: uuid, own, external }: Opened): Promise<void>
   }
   const gm = game.users!.activeGM as unknown as UserDocument | null;
   if (gm) await send(gm, { type: 'answer', key, decided });
-  else await alertNoGM(author, key);
+  else await alertLater(author, key);
 }
 
 /** Chez cet utilisateur ; directement si c'est ici. */

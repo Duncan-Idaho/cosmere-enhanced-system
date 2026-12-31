@@ -1007,6 +1007,31 @@ export interface SceneEndEvent {
   changes: StateChange[];
 }
 
+/** Ce que l'absence de MJ a fait perdre. */
+export type NoGMCause =
+  | 'state'
+  | 'rule'
+  | 'action'
+  | 'infusion'
+  | 'placement'
+  | 'upkeep'
+  | 'orphans'
+  | 'points'
+  | 'adopted'
+  | 'later'
+  | 'combat';
+
+/** Une carte d'alerte vient d'être postée. */
+export interface NoGMEvent {
+  cause: NoGMCause;
+  /** UUID des personnages touchés. */
+  actors: string[];
+  /** Le texte de la carte, traduit chez qui l'a postée. */
+  text: string;
+  /** L'utilisateur qui l'a postée. */
+  user: string;
+}
+
 /** Les annonces, par `Hooks.on`. */
 export interface Announcements {
   /** À la fin de l'`init` du socle : le moment d'inscrire catalogue et travaux de tour. */
@@ -1021,6 +1046,8 @@ export interface Announcements {
   'cosmere-enhanced-system.infusionChange': (change: InfusionChange) => void;
   /** Chez le MJ qui met fin à la scène, même quand aucun état n'est levé. */
   'cosmere-enhanced-system.sceneEnd': (event: SceneEndEvent) => void;
+  /** Chez le seul client qui poste la carte. */
+  'cosmere-enhanced-system.noGM': (event: NoGMEvent) => void;
 }
 
 /** Les drapeaux du socle (portée `cosmere-enhanced-system`), publics au même titre que l'API. */

@@ -987,7 +987,9 @@ test('sans MJ, un joueur n’infuse que ses propres personnages, et en est avert
       call(player.page, 'infuse', `@${WORLD.character}`, { surge: 'grv', points: 1, into });
     expect(await infuse(`@${WORLD.ally}`)).toEqual({ ok: true, delta: 1 });
     expect(await infuse(`@${WORLD.adversary}`)).toEqual({ ok: false, refused: 'noGM' });
-    await expect(player.page.locator('.notification.warning').last()).toBeVisible();
+    await expect
+      .poll(() => player.page.evaluate(() => game.messages.contents.at(-1)?.content as string))
+      .toContain('ces-no-gm');
 
     // Par une action : l'investiture revient.
     await target(player.page, WORLD.adversary);

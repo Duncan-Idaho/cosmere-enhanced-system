@@ -6,10 +6,11 @@ import { settleWaiting } from '../infusions/later';
 import { forgetUpkeep, upkeepAtRoundEnd, upkeepAtTurnStart } from '../infusions/upkeep';
 import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
 import { endStanceWithCombat } from '../stance-end';
-import { onDiscard, onStep, phaseOf, type StepContext } from '../turns';
+import { onDiscard, onStep, onUnplayed, phaseOf, type StepContext } from '../turns';
 import { afflictedAtTurnEnd, registerAfflicted } from './afflicted';
 import { refillAtCombatStart, refillAtTurnStart, registerEmpowered } from './empowered';
 import { endSurprised, noteSurprised, registerSurprised } from './surprised';
+import { alertUnplayed } from './unplayed';
 
 /**
  * Les effets dont la durée nomme cette étape finissent : sur tous les personnages de la rencontre, car la fin d'un
@@ -25,6 +26,7 @@ export function registerTurnRules(): void {
   registerSurprised();
   registerAfflicted();
   registerEmpowered();
+  onUnplayed(alertUnplayed);
 
   onStep('combatStart', surpriseInjured, expireStep, refillAtCombatStart);
   onStep('roundStart', expireStep);

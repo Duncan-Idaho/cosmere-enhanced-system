@@ -5,6 +5,7 @@ import type { Infusion, Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { following } from '../../infusions/data';
 import { hooks, isAuthor, logError, translate } from '../environment';
+import { alertNoGM, noGM } from '../no-gm';
 import type { ActorDocument, EffectDocument, ItemDocument, TokenDocument } from '../types';
 import { announce, announced, markOf } from './operation';
 import {
@@ -78,6 +79,14 @@ async function adopt(effect: EffectDocument, infusion: Infusion, copied: boolean
     );
   }
   if (author?.isOwner) await register(author, id, effect.uuid);
+  else if (author && noGM()) {
+    await alertNoGM({
+      cause: 'adopted',
+      key: `adopted:${id}`,
+      actors: [author, host],
+      data: { author: author.name, host: host.name },
+    });
+  }
 }
 
 function onUpdated(effect: EffectDocument, changed: object, options: object, user: string): void {
@@ -129,12 +138,40 @@ function ended(infusion: Infusion, options: object, user: string): void {
 async function clean(infusion: Infusion, left: boolean): Promise<void> {
   const author = actorAt(infusion.author);
   if (author?.isOwner) await unregister(author, infusion.id);
-  if (left) return bequeath(infusion);
+  // Celles qu'on n'a pas le droit d'écrire : sans MJ, elles restent sans origine.
+  const stranded = childrenOf(infusion).filter((child) => {
+    const effect = effectOf(child);
+    return effect && !hostActor(effect)?.isOwner;
+  });
+  const hosts = stranded.flatMap((child) => hostActor(effectOf(child)!) ?? []);
+  if (left) {
+    const inherited = await bequeath(infusion);
+    if (stranded.length) {
+      await alertStranded(infusion, hosts, inherited ? 'orphans' : 'points');
+    }
+    return;
+  }
   const reason: Reason = { rule: 'manual', label: translate('CES.Infusions.WithOrigin') };
   for (const child of childrenOf(infusion)) {
     const effect = effectOf(child);
     if (effect && hostActor(effect)?.isOwner) await finish(child, reason);
   }
+  if (stranded.length) await alertStranded(infusion, hosts, 'orphans');
+}
+
+/** `points` : les points de l'origine n'ont trouvé aucune héritière. */
+function alertStranded(
+  { id, points, author }: Infusion,
+  hosts: ActorDocument[],
+  cause: 'orphans' | 'points',
+): Promise<void> {
+  if (!noGM()) return Promise.resolve();
+  return alertNoGM({
+    cause,
+    key: `${cause}:${id}`,
+    actors: hosts,
+    data: { author: actorAt(author)?.name ?? '', points: String(points ?? 0) },
+  });
 }
 
 /** L'objet part : fini, sauf si l'échange le fait revenir ailleurs. */
