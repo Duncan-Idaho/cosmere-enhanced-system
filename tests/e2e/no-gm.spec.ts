@@ -660,7 +660,6 @@ test('sans MJ, une rencontre qui avance prévient une fois, et nomme qui attend'
   await withoutGM({ browser, gm, player }, async (second) => {
     const row = (page: Page, name: string) =>
       page.locator('#combat li.combatant').filter({ hasText: name });
-    await tab(player.page, 'combat');
     await row(player.page, WORLD.character).locator('[data-action="activateCombatant"]').click();
     await expectAlerts([player.page, second], [[WORLD.character]]);
     await row(player.page, WORLD.ally).locator('[data-action="activateCombatant"]').click();
