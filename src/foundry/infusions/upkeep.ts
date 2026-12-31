@@ -12,7 +12,7 @@ import { propose, registerRule, trigger } from '../rules';
 import type { StepContext } from '../turns';
 import type { ActorDocument, CombatDocument, ItemDocument } from '../types';
 import { clockOf, lastAt } from './clock';
-import { type Offer, offer } from './offer';
+import { canDecide, offerSpending } from './later';
 import {
   actorAt,
   allInfusions,
@@ -159,42 +159,13 @@ async function play(request: RuleRequest) {
   };
 }
 
-/** Les fenêtres ouvertes, par rencontre et auteur, et la dépense qui les attend. */
-const offers = new Map<string, { offer: Offer; spent: Promise<unknown> }>();
-const offerKey = (combat: string, actor: string) => `${combat}|${actor}`;
-
-/** La fenêtre d'abord, puis la dépense : la file des tours n'attend pas. */
-function offerThen(
-  key: string,
-  actor: ActorDocument,
-  own: string[],
-  external: string[],
-  next: () => Promise<unknown>,
-): void {
-  // Après un retour en arrière, celle d'avant a pu rester ouverte.
-  offers.get(key)?.offer.close();
-  const opened = offer(actor, own, external);
-  const spent = opened.done.then(next).finally(() => {
-    if (offers.get(key)?.offer === opened) offers.delete(key);
-  });
-  offers.set(key, { offer: opened, spent });
-}
-
-/** La fin du tour de l'auteur : une fenêtre restée ouverte se ferme, et la dépense a lieu. */
-export async function closeOffer({ event, actor }: StepContext): Promise<void> {
-  const open = actor && offers.get(offerKey(event.combat, actor.uuid));
-  if (!open) return;
-  open.offer.close();
-  await open.spent;
-}
-
 /** Compte ce round pour ces infusions d'un même personnage. */
 async function spend(
   actor: ActorDocument,
   infusions: Infusion[],
   { event, combatant }: StepContext,
 ): Promise<void> {
-  const ask = (data: UpkeepData, verb: typeof trigger, key: string) => {
+  const demand = (data: UpkeepData, key: string) => {
     const names = data.infusions.map((id) => nameOf(infusions.find((each) => each.id === id)!));
     const request: RuleRequest = {
       rule: RULE,
@@ -207,7 +178,7 @@ async function spend(
       name: actor.name,
       infusions: names.join(', '),
     });
-    return verb(request, label);
+    return { request, label };
   };
   const { round } = event;
   const auto = isAuto();
@@ -229,17 +200,19 @@ async function spend(
     else if (auto || counted.falls || verdict === 'end') wanted.push(infusion.id);
   }
   if (wanted.length) {
-    const next = () => ask({ round, infusions: wanted }, trigger, 'Due');
-    const able = ['dead', 'unconscious'].every((status) => !actor.statuses.has(status));
+    const { request, label } = demand({ round, infusions: wanted }, 'Due');
     // Même hors de portée : la fenêtre dit pourquoi rien ne se réinfuse (décision de l'humain, #89).
-    const offered = auto && event.step === 'turnStart' && able && own.length + external.length > 0;
-    if (offered && investitureOf(actor).value > 0) {
-      offerThen(offerKey(event.combat, actor.uuid), actor, own, external, next);
+    const offered = auto && event.step === 'turnStart' && own.length + external.length > 0;
+    if (offered && canDecide(actor) && investitureOf(actor).value > 0) {
+      offerSpending(actor, { request, label, own, external });
     } else {
-      await next();
+      await trigger(request, label);
     }
   }
-  for (const id of unsure) await ask({ round, infusions: [id], ask: true }, propose, 'Ask');
+  for (const id of unsure) {
+    const { request, label } = demand({ round, infusions: [id], ask: true }, 'Ask');
+    await propose(request, label);
+  }
 }
 
 /** Par rencontre, les auteurs dont le tour a déjà réglé ce round : la fin du round ne les redemande pas. */

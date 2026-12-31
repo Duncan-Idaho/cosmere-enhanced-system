@@ -2,7 +2,8 @@
 // suit la rencontre s'inscrit ici, pour que l'ordre se lise en un endroit.
 import { endBracedWithCombat } from '../braced-end';
 import { expireInCombat } from '../expiry';
-import { closeOffer, forgetUpkeep, upkeepAtRoundEnd, upkeepAtTurnStart } from '../infusions/upkeep';
+import { settleWaiting } from '../infusions/later';
+import { forgetUpkeep, upkeepAtRoundEnd, upkeepAtTurnStart } from '../infusions/upkeep';
 import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
 import { endStanceWithCombat } from '../stance-end';
 import { onDiscard, onStep, phaseOf, type StepContext } from '../turns';
@@ -27,14 +28,30 @@ export function registerTurnRules(): void {
 
   onStep('combatStart', surpriseInjured, expireStep, refillAtCombatStart);
   onStep('roundStart', expireStep);
-  onStep('roundEnd', restInjured, expireStep, upkeepAtRoundEnd);
+  onStep('roundEnd', settleWaiting, restInjured, expireStep, upkeepAtRoundEnd);
+  // Une dépense que le tour d'avant a laissée en attente (fin de tour non vue), d'abord.
   // Le malus de vitesse d'après s'être relevé finit ici, avant que le tour ne soit compté.
   // Les infusions dépensent après Empowered : son investiture pleine paie celles qui puisent en lui.
-  onStep('turnStart', expireStep, noteSurprised, refillAtTurnStart, upkeepAtTurnStart);
+  onStep(
+    'turnStart',
+    settleWaiting,
+    expireStep,
+    noteSurprised,
+    refillAtTurnStart,
+    upkeepAtTurnStart,
+  );
   // Afflicted agit encore au dernier tour d'un effet qui finit avec lui.
-  onStep('turnEnd', closeOffer, endSurprised, restInjuredAtTurnEnd, afflictedAtTurnEnd, expireStep);
+  onStep(
+    'turnEnd',
+    settleWaiting,
+    endSurprised,
+    restInjuredAtTurnEnd,
+    afflictedAtTurnEnd,
+    expireStep,
+  );
   onStep(
     'combatEnd',
+    settleWaiting,
     restInjured,
     expireStep,
     endBracedWithCombat,

@@ -362,7 +362,23 @@
           "act": "1 action",
           "fre": "free action"
         },
-        "Continue": "Continue"
+        "Confirm": "Confirm",
+        "Later": "Decide later"
+      },
+      "Later": {
+        "Waiting": "{name}: spending is on hold, waiting for a decision on {infusions}.",
+        "Deadline": "With no decision by the end of their turn, the infusions spend without being reinfused, and empty ones end.",
+        "Open": "Decide now",
+        "Settled": "Settled",
+        "Nothing": "{name}: nothing left to spend.",
+        "CombatOver": "{name}: the combat is over, nothing is spent.",
+        "NoGM": "No GM is connected: the infusions of {name} cannot be settled. The points of this turn are not spent; a GM must settle them.",
+        "Refusal": {
+          "noRight": "This character is not yours.",
+          "settled": "These infusions are already settled.",
+          "unable": "{name} cannot decide now.",
+          "busy": "The window is already open for {name}."
+        }
       },
       "Reinfused": "Reinfused at the start of the turn",
       "Room": "Room for Investiture: {points}",

@@ -362,7 +362,23 @@
           "act": "1 action",
           "fre": "action gratuite"
         },
-        "Continue": "Continuer"
+        "Confirm": "Valider",
+        "Later": "Décider plus tard"
+      },
+      "Later": {
+        "Waiting": "{name} : la dépense attend une décision sur {infusions}.",
+        "Deadline": "Sans décision à la fin de son tour, les infusions dépensent sans être réinfusées, et ce qui est vide finit.",
+        "Open": "Décider maintenant",
+        "Settled": "Réglé",
+        "Nothing": "{name} : plus rien à dépenser.",
+        "CombatOver": "{name} : la rencontre est finie, rien n'est dépensé.",
+        "NoGM": "Aucun MJ n'est connecté : les infusions de {name} ne peuvent pas être réglées. Les points de ce tour ne sont pas dépensés ; un MJ devra les régler.",
+        "Refusal": {
+          "noRight": "Ce personnage n'est pas à vous.",
+          "settled": "Ces infusions sont déjà réglées.",
+          "unable": "{name} ne peut rien décider maintenant.",
+          "busy": "La fenêtre est déjà ouverte chez {name}."
+        }
       },
       "Reinfused": "Réinfusée au début du tour",
       "Room": "Place pour l'investiture : {points}",
