@@ -59,14 +59,14 @@ const give = (gm: Page, author: string) =>
     [author, ILLUSION] as const,
   );
 
-async function use(page: Page, author: string) {
+async function use(page: Page, author: string, action = ID) {
   await page.evaluate(
     ([name, id]) => {
       for (const token of [...game.user.targets]) token.setTarget(false);
       const actor = game.actors.getName(name);
       void actor.useItem(actor.items.find((each: any) => each.system.id === id));
     },
-    [author, ID] as const,
+    [author, action] as const,
   );
   const consume = page.locator('.item-consume');
   await consume.locator('input[type="number"]').fill('2');
@@ -342,4 +342,50 @@ test('qui peut parcourir les fichiers montre l’image de son choix', async ({ g
   await expect
     .poll(() => infusions(gm.page, FOE))
     .toMatchObject([{ tile: true, location: 'barrel' }]);
+});
+
+test('l’action du compendium vient avec la surge, part avec le réglage, et montre sa tuile', async ({
+  gm,
+  player,
+}) => {
+  const action = (page: Page) =>
+    page.evaluate((name) => {
+      const items = game.actors.getName(name).items.contents;
+      return items.filter(({ system }: any) => system.id === 'ces-illumination-simple-illusion')
+        .length as number;
+    }, HERO);
+  const given = (on: boolean) =>
+    gm.page.evaluate(([id, on]) => game.settings.set(id, 'surgeActions', on), [
+      MODULE_ID,
+      on,
+    ] as const);
+  await automate(gm.page, 'auto');
+  await give(gm.page, HERO);
+  await gm.page.evaluate(async (name) => {
+    const power = { name: 'Illumination (essai)', type: 'power', system: { id: 'ill' } };
+    await game.actors.getName(name).createEmbeddedDocuments('Item', [power]);
+  }, HERO);
+  await expect.poll(() => action(player.page)).toBe(1);
+  await given(false);
+  await expect.poll(() => action(player.page)).toBe(0);
+  await given(true);
+  await expect.poll(() => action(player.page)).toBe(1);
+  await settled(gm.page, player.page);
+
+  await use(player.page, HERO, 'ces-illumination-simple-illusion');
+  await choose(player.page, 'Chest');
+  await click(player.page, CENTER);
+  await expect
+    .poll(() => infusions(gm.page, HERO))
+    .toMatchObject([
+      {
+        points: 2,
+        tile: true,
+        location: 'Chest',
+        upkeep: { every: 10, units: 'minutes' },
+      },
+    ]);
+  for (const { src, name } of await tiles(player.page)) {
+    expect(`${src} ${name}`).not.toMatch(/illusi/i);
+  }
 });
