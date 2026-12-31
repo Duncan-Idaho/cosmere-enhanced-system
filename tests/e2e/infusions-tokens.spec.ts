@@ -292,6 +292,57 @@ test('trois jetons d’un seul usage : la fin du premier finit les autres', asyn
   await expect.poll(() => infusions(gm.page, HERO)).toEqual([]);
 });
 
+test('le nom suit l’image choisie, tant que le joueur n’a pas tapé le sien', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page, HERO);
+  await settled(gm.page, player.page);
+  await use(player.page, HERO, LIGHT, FOE);
+  const window = dialog(player.page);
+  const name = window.locator('[name="name"]');
+  const label = (key: string) => player.page.evaluate((key) => game.i18n.localize(key), key);
+  const pick = (src: string) => window.locator(`label:has([value="${src}"])`).click();
+  const crate = `modules/${MODULE_ID}/assets/object-crate.svg`;
+  await expect(name).toHaveValue(FOE);
+  await pick(crate);
+  await expect(name).toHaveValue(await label('CES.Infusions.Tile.Object.crate'));
+  await pick('icons/svg/mystery-man.svg');
+  await expect(name).toHaveValue(await label('CES.Infusions.Token.Figure'));
+  // La cible reste proposée comme modèle.
+  await pick(LOOK);
+  await expect(name).toHaveValue(FOE);
+  // Tapé à la main : gardé.
+  await name.fill('Sosie');
+  await pick(crate);
+  await expect(name).toHaveValue('Sosie');
+  // Vidé : le nom de l'image revient.
+  await name.fill('');
+  await compose(player.page);
+  await click(player.page, 1050, 350);
+  const boxed = await label('CES.Infusions.Tile.Object.crate');
+  await expect
+    .poll(() => made(gm.page))
+    .toMatchObject([{ name: boxed, tokens: [{ name: boxed, img: crate }] }]);
+});
+
+test('une autre image prise dans les fichiers propose son nom', async ({ gm, player }) => {
+  await prepare(gm.page, HERO);
+  await settled(gm.page, player.page);
+  await use(gm.page, HERO, LIGHT, FOE);
+  const name = dialog(gm.page).locator('[name="name"]');
+  // Seul qui peut parcourir les fichiers a ce champ.
+  const file = dialog(gm.page).locator('file-picker[name="file"] input');
+  await file.fill('icons/svg/ice-aura.svg');
+  await file.blur();
+  await expect(name).toHaveValue('ice aura');
+  await file.fill('');
+  await file.blur();
+  await expect(name).toHaveValue(FOE);
+  await dialog(gm.page).locator('[data-action="cancel"]').click();
+  await expect(dialog(gm.page)).toHaveCount(0);
+});
+
 test('renoncer rend l’investiture, à la fenêtre comme sur la carte', async ({ gm, player }) => {
   await prepare(gm.page, HERO);
   await settled(gm.page, player.page);
