@@ -997,7 +997,8 @@ export interface InfusionsApi {
  * `infusion.place` : la pose à l'usage. Une action à test n'est jamais posée d'office, même en auto : elle est
  * annoncée `due`, et qui juge le test la pose (`rules.run`) ou la refuse (`infusions.refuse`, l'investiture est
  * rendue). En manuel, la pose sur le personnage d'un autre attend de même l'accord de son propriétaire ou du MJ.
- * `infusion.upkeep` : la dépense au début du tour de l'auteur, jamais de la cible.
+ * `infusion.upkeep` : la dépense au début du tour de l'auteur, jamais de la cible. `request.data.reported: true` sur
+ * son annonce `done` : une carte du socle en montre déjà le résultat.
  * `infusion.heal` : le soin au début du tour du porteur.
  */
 export type InfusionRuleId = Extract<RuleId, `infusion.${string}`>;

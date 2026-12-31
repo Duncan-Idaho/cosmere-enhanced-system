@@ -3,7 +3,7 @@
 // Avec l'alerte sans MJ, ce sont les seules cartes de chat du socle (décisions de l'humain du 2026-12-30).
 import type { Infusion } from '../../api/types';
 import { MODULE_ID } from '../../constants';
-import { type CardData, closes, readCard, type Waiting } from '../../infusions/later';
+import { type CardData, closes, readCard, reported, type Waiting } from '../../infusions/later';
 import { config, hooks, logError, translate } from '../environment';
 import { alertNoGM } from '../no-gm';
 import { play } from '../rules';
@@ -113,9 +113,11 @@ function settle(wait: Wait): Promise<void> {
   wait.settled ??= (async () => {
     wait.offer?.close();
     const { request, label } = wait;
-    // Décidée en auto : elle a lieu même si le MJ est repassé en manuel depuis.
-    const event = await play(request, label);
+    // La carte d'abord : présente, elle dira le résultat, et l'annonce le dit aux modules.
     const id = await wait.card;
+    const shown = !!id && !!messages().get(id);
+    // Décidée en auto : elle a lieu même si le MJ est repassé en manuel depuis.
+    const event = await play(shown ? reported(request) : request, label);
     if (id) {
       const over = !game.combats!.get(request.combat!)?.started;
       const nothing = () => text(over ? 'CombatOver' : 'Nothing', nameIn(request.actor));

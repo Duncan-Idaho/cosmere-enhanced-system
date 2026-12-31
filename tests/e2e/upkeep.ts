@@ -132,3 +132,21 @@ export async function later(page: Page) {
   await expect(windowOf(page)).toHaveCount(0);
 }
 export const BEFORE = { un: 1, deux: 2, soi: null };
+
+/** Note les dépenses annoncées faites ; à refaire après un rechargement. */
+export const watchSpent = (page: Page) =>
+  page.evaluate((id) => {
+    const g = globalThis as any;
+    // La page sert à plusieurs essais : un seul écouteur.
+    if (g.__spentHook) Hooks.off(`${id}.rule`, g.__spentHook);
+    g.__spent = [];
+    g.__spentHook = Hooks.on(`${id}.rule`, ({ rule, phase, request }: any) => {
+      if (rule === 'infusion.upkeep' && phase === 'done') {
+        g.__spent.push(request.data.reported ?? 'absent');
+      }
+    });
+  }, MODULE_ID);
+
+/** Le champ `reported` de chacune. */
+export const spent = (page: Page) =>
+  page.evaluate(() => (globalThis as any).__spent as (boolean | 'absent')[]);
