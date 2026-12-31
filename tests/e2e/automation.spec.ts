@@ -39,8 +39,8 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   await configuration.locator(menuButton).click();
 
   const form = page.locator(`#${MODULE_ID}-automation`);
-  // Le choix général, les 16 règles et les 6 réglages à choix, chacun sous sa règle.
-  await expect(form.locator('select')).toHaveCount(23);
+  // Le choix général, les 17 règles et les 6 réglages à choix, chacun sous sa règle.
+  await expect(form.locator('select')).toHaveCount(24);
   const boss = form.locator('select[name="afflictedBossTurns"]');
   await expect(
     form.locator('.form-group:has(select[name="afflicted.turnEnd"]) + .form-group select'),

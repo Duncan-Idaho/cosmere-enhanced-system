@@ -795,7 +795,7 @@ test('les vrais talents de portée et l’action de reprise sont reconnus', tagg
   const rules = await gm.page.evaluate(
     ([id, hero]) => {
       const { catalog } = game.modules.get(id).api;
-      return game.actors.getName(hero).items.flatMap((item: any) => {
+      return [...game.actors.getName(hero).items].flatMap((item: any) => {
         const { infusionReach, recovers } = catalog.find(item) ?? {};
         return infusionReach || recovers ? [infusionReach ?? { recovers }] : [];
       }) as object[];

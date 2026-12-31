@@ -340,7 +340,10 @@ test('les actions impossibles sont grisées avec leur raison, et suivent les ét
     const actor = game.actors.getName(character);
     const documents = await game.packs.get(`${id}.actions`).getDocuments();
     await actor.createEmbeddedDocuments('Item', [
-      ...documents.map((document: any) => document.toObject()),
+      // Celles d'une surge ne sont données qu'à qui l'a.
+      ...documents
+        .filter((document: any) => !document.flags[id].surge)
+        .map((document: any) => document.toObject()),
       { name: 'Action d’essai', type: 'action', system: { id: 'action-d-essai' } },
     ]);
     return Object.fromEntries([...actor.items].map((item: any) => [item.system.id, item.uuid]));
