@@ -8,6 +8,7 @@ import {
   takeover,
   longRestOnly,
   pendingOrigins,
+  unveiledDescription,
   settingsTakeover,
   readsText,
   surprisedAtCombat,
@@ -242,5 +243,24 @@ describe('module d’origine activé après le premier lancement du socle', () =
     const stored = { [`${CARDS}.valuedConditions`]: false, [`${CARDS}.shardbladeInjury`]: false };
     expect(only(CARDS, stored).sheetOff).toBe(true);
     expect(only(ENCOUNTERS, stored).sheetOff).toBe(false);
+  });
+});
+
+describe('la description de Réinfuser déjà copiée sur un personnage', () => {
+  const both = (text: string) => ({ value: text, chat: text, short: text });
+
+  it('ne nomme plus le lien de spren, dans la langue de la copie, retouches gardées', () => {
+    expect(
+      unveiledDescription(both('<p>Mine. All, within the range of your spren bond.</p>')),
+    ).toEqual(both('<p>Mine. All, within 30 feet, further with some talents.</p>'));
+    expect(unveiledDescription(both('<p>Tout, à la portée de votre lien de spren.</p>'))).toEqual(
+      both('<p>Tout, à 30 pieds au plus, davantage avec certains talents.</p>'),
+    );
+  });
+
+  it('ne touche à rien d’autre', () => {
+    expect(unveiledDescription(both('<p>Récrite par le MJ.</p>'))).toBeNull();
+    expect(unveiledDescription({ value: null })).toBeNull();
+    expect(unveiledDescription(undefined)).toBeNull();
   });
 });
