@@ -362,10 +362,12 @@ async function ask(author: ActorDocument, asked: Asked): Promise<Choice | null> 
     buttons: [
       {
         action: 'ok',
-        label: text('Offer.Continue'),
+        label: text('Offer.Confirm'),
         default: true,
         callback: (_: Event, { form }: { form: HTMLFormElement }) => readChoice(form, asked, value),
       },
+      // Comme la croix et Échap : rien n'est décidé (issue #106).
+      ...(asked.origin.from === 'turn' ? [{ action: 'later', label: text('Offer.Later') }] : []),
     ],
     render: (_: Event, dialog: Dialog) => {
       const tell = () => {
@@ -406,20 +408,22 @@ async function reinfusePart(
   return true;
 }
 
-/** Ouvre la fenêtre, puis fait ce qui est décidé. Fermée sans valider : rien. */
+/** Ouvre la fenêtre, puis fait ce qui est décidé. Faux : fermée sans valider, rien n'est fait. */
 export async function reinfuseWindow(
   author: ActorDocument,
   asked: Asked,
   reasons: { ended?: Reason; added?: Reason } = {},
-): Promise<void> {
+): Promise<boolean> {
   const choice = await ask(author, asked);
-  if (!choice) return;
+  if (!choice) return false;
   for (const { id } of choice.ended) {
     report(await infusionsApi.end(id, { reason: reasons.ended }));
   }
   const one = choice.one ? [choice.one] : [];
-  if (!(await reinfusePart(author, one, reasons.added))) return;
-  await reinfusePart(author, choice.illusions, reasons.added);
+  if (await reinfusePart(author, one, reasons.added)) {
+    await reinfusePart(author, choice.illusions, reasons.added);
+  }
+  return true;
 }
 
 /** Le geste, hors de la fenêtre du tour : depuis l'action, ou pour une infusion de la fiche. */
