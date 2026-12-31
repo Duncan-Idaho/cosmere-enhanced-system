@@ -1029,8 +1029,11 @@ cible.
 **Sur l'action**, dans le drapeau `action` et dans le catalogue (§ 7) :
 
 ```ts
-infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[]; upkeep?: …; more?: Amount }
+infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[]; upkeep?: …; more?: TalentAmount; max?: TalentAmount }
+// TalentAmount : un Amount, ou { ranks: 'grv', talent: '…' }, des rangs qui ne comptent que pour qui a ce talent
 ```
+
+`max` : les points au plus, à la pose. Sans le talent nommé : 1. Ce qui est payé en trop est rendu, et une notification le dit.
 
 `recovers: true` : l'usage de l'action ouvre la fenêtre de reprise (ci-dessous).
 
@@ -1042,6 +1045,20 @@ infusionReach?: ({ feet: number } | { bond: number }) & { surges?: string[] }
 spren ; `surges` la limite à ces surges. De plusieurs talents, le plus grand l'emporte. La liste intégrée le dit des
 talents du Handbook qui portent toutes les surges à 20 pieds, ou le lien à 100. Une condition que le socle ne juge pas (une
 surface continue à toucher) n'est pas vérifiée.
+
+**Ce que changent les talents** (issue #95, ajouts acceptés par l'humain le 2026-12-30). Un talent se désigne par son `system.id`, ou
+par l'empreinte de celui-ci.
+
+- **Un effet selon un talent** : `talent` et `withoutTalent`, dans le drapeau `apply` d'un effet rangé ou dans une entrée
+  `applies`. Il n'est posé que si qui utilise l'action a, ou n'a pas, ce talent. Vaut pour toute action, avec ou sans infusion.
+- **La cadence** : sur le talent, `infusionUpkeep: { surges, into?, every?, free? }`, avec `every` ou `free`. Elle est lue à la
+  pose, puis écrite dans l'infusion, où elle se voit et se modifie. La cadence la plus lente et la gratuité la plus large
+  l'emportent (`always`, puis `held`, puis `ask`). `infusions.infuse` sans `upkeep` fait de même, d'après l'action `origin` ;
+  avec `upkeep`, ce que dit l'appelant est gardé tel quel.
+- `free: 'held'` vaut aussi pour une infusion sur soi : ce que l'auteur porte.
+
+**Un soin** : le changement d'effet `flags.cosmere-enhanced-system.healing`, valeur `{ "formula": "…" }` (règle `infusion.heal`,
+ci-dessous).
 
 `more` : des cibles en plus, liées à la première. Ce que l'infusion fait à sa cible est un effet rangé dans l'action, avec
 le drapeau `apply` et `on: 'infuse'` : posé avec l'infusion, fini avec elle. Sans lui, l'infusion est un effet nu au nom
@@ -1097,8 +1114,9 @@ Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
     ou l'allonge comme les autres (`reach`) ; la réinfuser suit toujours le lien.
   - **Infusion partagée** : depuis le bouton d'une cible, la distance est celle de cette cible. Dans les fenêtres qui listent toutes les
     infusions, elle a une seule ligne, avec la cible la plus proche.
-  - **Limite** : une infusion posée par une attaque à distance se réinfuse à la portée normale, pour l'instant (#95) ; le MJ peut
-    couper `infusionsInReach`.
+  - **Réinfuser de plus loin** : seulement en touchant de nouveau par une attaque (*Binding Strike*, *Binding Shot*), même une
+    infusion d'Adhesion posée autrement (décision de l'humain du 2026-12-31). Le bouton est au module de cartes, qui appelle
+    `infusions.reinfuse` : elle ne vérifie pas la portée. Sans attaque, la portée est la normale.
   - **Réglage `infusionsInReach`** (actif par défaut, décision de l'humain, #89) : hors de portée, une infusion se voit mais ne
     se reprend ni ne se réinfuse. Une distance inconnue ne bloque jamais. `recover` et `reinfuse`, par l'API, ne la vérifient pas.
 - **Réinfuser est une action** (`ces-reinfuse`) : 1 action pour une infusion ; les illusions se réinfusent toutes par un seul usage,
@@ -1134,8 +1152,8 @@ Sans MJ connecté : seulement sur ses propres personnages ; sinon l'écriture es
 
 ### Les règles
 
-Deux règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, la pose à l'usage d'une action, et
-`infusion.upkeep`, la dépense au début du tour de l'auteur.
+Trois règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, la pose à l'usage d'une action ;
+`infusion.upkeep`, la dépense au début du tour de l'auteur ; `infusion.heal`, le soin au début du tour du porteur.
 
 - **Payer à la pose** : le système demande et retire l'investiture comme d'habitude ; les points infusés sont le montant
   validé dans sa fenêtre. **Si le test échoue ou si la pose est refusée, le socle rend l'investiture.**
@@ -1226,6 +1244,24 @@ Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres rè
   infusion. Tout est relu au clic : un round déjà compté, un round à venir ou une rencontre finie ne paient rien (`null`).
 - **`request.actor`** est l'auteur, ou le porteur quand l'auteur n'existe plus (le MJ seul peut alors jouer la demande).
 - **Chaque point dépensé** s'annonce aussi par `infusionChange` (`points` ou `ended`), avec la raison `infusion.upkeep`.
+
+### Le soin au tour du porteur (#95)
+
+Règle `infusion.heal` : au début de chaque tour du porteur, après la dépense, un effet qui porte `healing` lance son soin, par
+les cartes de jet et de dégâts du système. L'annulation est celle du système.
+
+- **La formule** se lit au moment du soin, avec les données de l'**auteur** de l'infusion : `@skills.prg.mod`,
+  `@scalar.power.prg.die`. Le dé est tiré des rangs même si l'auteur n'a pas le pouvoir (un adversaire). Auteur supprimé : ses
+  rangs gardés servent aussi de modificateur. Un effet qui n'est pas une infusion se lit avec les données du porteur.
+- **Une fois par tour** : le drapeau `healed` de l'effet note la rencontre, le round et la vitesse. Un retour en arrière ne soigne
+  pas deux fois. Un boss est soigné à chacun de ses deux tours.
+- Un mort n'est pas soigné. Hors rencontre, rien ne se passe.
+- `request.data` : `{ effect, round, speed, boss }`.
+
+### Une seule infusion par surge sur une défense (#95)
+
+Deux infusions d'une même surge qui n'ajoutent qu'à la même défense ne se cumulent pas : seule la plus forte agit, l'autre est
+suspendue en mémoire (`isSuppressed`, § 7), sans rien écrire. Elle reprend quand la plus forte finit.
 
 ### Ce que les essais ont montré
 

@@ -145,6 +145,7 @@ changed.
 | `action.use`          | applies what an action says when used (Stand Up, Brace, catalogue)      |
 | `infusion.place`      | places the infusion an action describes, except after a test            |
 | `infusion.upkeep`     | spends infusions at the start of their author's turn, after a window to continue or reinfuse |
+| `infusion.heal`       | heals the bearer of a healing infusion at the start of their turn                            |
 | `braced.end`          | ends Braced on movement, attack or end of combat                        |
 | `stance.combatEnd`    | ends stances with the combat                                            |
 

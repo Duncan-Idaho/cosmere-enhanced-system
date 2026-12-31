@@ -1,5 +1,6 @@
 // Ce que les talents changent aux infusions, le soin au début du tour du porteur, et une seule défense par surge
-// (docs/api.md, § 11, issue #95). Objets fictifs.
+// (docs/api.md, § 11, issue #95). Objets fictifs ; une compétence de base
+// tient lieu de surge, que seul le Handbook enregistre.
 import type { Page } from '@playwright/test';
 import { FOE, HERO, seat } from './combat';
 import { expect, test } from './fixtures';
@@ -39,7 +40,7 @@ const LASH = {
   flags: {
     [MODULE_ID]: {
       action: {
-        infuses: { surge: 'grv', into: ['character'], max: { ranks: 'grv', talent: TALENT } },
+        infuses: { surge: 'ath', into: ['character'], max: { ranks: 'ath', talent: TALENT } },
       },
     },
   },
@@ -50,7 +51,7 @@ const LONG = {
   system: { id: TALENT },
   flags: {
     [MODULE_ID]: {
-      action: { infusionUpkeep: { surges: ['grv'], every: { ranks: 'grv' } } },
+      action: { infusionUpkeep: { surges: ['ath'], every: { ranks: 'ath' } } },
     },
   },
 };
@@ -59,7 +60,7 @@ const give = (gm: Page, items: object[]) =>
   gm.evaluate(
     async ([name, items]) => {
       const actor = game.actors.getName(name);
-      await actor.update({ 'system.skills.grv.rank': 2 });
+      await actor.update({ 'system.skills.ath.rank': 2 });
       await actor.createEmbeddedDocuments('Item', items);
     },
     [HERO, items] as const,
@@ -77,7 +78,11 @@ async function lash(player: Page) {
     },
     [HERO, FOE] as const,
   );
-  await player.locator('dialog button, .application.dialog button').first().click();
+  const consume = player.locator('.item-consume');
+  await consume.locator('input[type="number"]').fill('3');
+  await consume.locator('input[type="number"]').blur();
+  await consume.locator('[data-action="continue"]').click();
+  await expect(consume).toHaveCount(0);
 }
 
 const onFoe = (page: Page) =>
@@ -99,7 +104,7 @@ for (const [title, items, expected, left] of [
   [
     'avec : jusqu’aux rangs, plus lente, et l’autre effet',
     [LASH, LONG],
-    { points: 2, upkeep: { every: { ranks: 'grv' } }, statuses: ['restrained'] },
+    { points: 2, upkeep: { every: { ranks: 'ath' } }, statuses: ['restrained'] },
     3,
   ],
 ] as const) {
@@ -129,7 +134,7 @@ test('une infusion soigne au début du tour de son porteur, pas deux fois dans l
     async ([id, hero, foe]) => {
       const author = game.actors.getName(hero);
       const target = game.actors.getName(foe);
-      await author.update({ 'system.skills.prg.rank': 1 });
+      await author.update({ 'system.skills.ath.rank': 1 });
       await target.update({
         'system.resources.hea.max': { override: 30, useOverride: true },
       });
@@ -140,7 +145,7 @@ test('une infusion soigne au début du tour de son porteur, pas deux fois dans l
           name: 'Soigner (essai)',
           type: 'action',
           system: { id: 'essai-soigner' },
-          flags: { [id]: { action: { infuses: { surge: 'prg', into: ['character'] } } } },
+          flags: { [id]: { action: { infuses: { surge: 'ath', into: ['character'] } } } },
           effects: [
             {
               name: 'Soin',
@@ -153,7 +158,7 @@ test('une infusion soigne au début du tour de son porteur, pas deux fois dans l
       ]);
       await game.modules
         .get(id)
-        .api.infusions.infuse(author, { surge: 'prg', points: 3, into: target, origin: item.uuid });
+        .api.infusions.infuse(author, { surge: 'ath', points: 3, into: target, origin: item.uuid });
     },
     [MODULE_ID, HERO, FOE] as const,
   );
@@ -182,11 +187,11 @@ test('la formule du soin se lit avec les rangs de l’auteur, sans le pouvoir', 
     async ([id, hero, foe]) => {
       const author = game.actors.getName(hero);
       const target = game.actors.getName(foe);
-      await author.update({ 'system.skills.prg.rank': 2 });
+      await author.update({ 'system.skills.ath.rank': 2 });
       const { infusions, rules } = game.modules.get(id).api;
-      const done = await infusions.infuse(author, { surge: 'prg', points: 1, into: target });
+      const done = await infusions.infuse(author, { surge: 'ath', points: 1, into: target });
       const effect = fromUuidSync(done.change.after.effect);
-      const value = '{"formula":"1@scalar.power.prg.die + @skills.prg.mod"}';
+      const value = '{"formula":"1@scalar.power.ath.die + @skills.ath.mod"}';
       await effect.update({ changes: [{ key: `flags.${id}.healing`, mode: 2, value }] });
       const data = { effect: effect.uuid, round: 1, speed: null };
       const event = await rules.run({ rule: 'infusion.heal', actor: target.uuid, data });
