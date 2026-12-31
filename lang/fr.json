@@ -605,7 +605,7 @@
     },
     "SurgeActions": {
       "Name": "Donner les actions des surges",
-      "Hint": "Un personnage qui a une surge reçoit les actions qui posent ses infusions (Gravitation : vol, Adhésion : fixation complète…), et les perd avec elle. Une action supprimée à la main ne revient pas. Coupé, celles que le module a données sont retirées."
+      "Hint": "Un personnage qui a une surge reçoit les actions qui posent ses infusions (Gravitation : vol, Adhésion : fixation complète…), et les perd avec elle. Une action supprimée à la main ne revient pas. Coupé, celles que le module a données sont retirées, et les actions du livre qui posent une infusion (soigner, se déguiser, durcir une défense) se jouent comme sans le module ; les infusions déjà posées continuent."
     },
     "NoGM": {
       "Title": "Aucun MJ n'est connecté",

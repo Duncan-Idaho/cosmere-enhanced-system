@@ -445,6 +445,61 @@ test(
 const defense = (page: Page, name: string) =>
   page.evaluate((name) => game.actors.getName(name).system.defenses.phy.value as number, name);
 
+/** Le `system.id` de l'action du livre que porte le héros, par son empreinte. */
+const bookAction = (page: Page, item: BookItem) =>
+  page.evaluate(
+    ([id, hero, print]) => {
+      const nested = (list: any[]): any[] =>
+        list.flatMap((each) => [each, ...nested([...(each.items ?? [])])]);
+      const { catalog } = game.modules.get(id).api;
+      return nested([...game.actors.getName(hero).items]).find(
+        (each) =>
+          each.type === 'action' &&
+          !!each.system.id &&
+          catalog.fingerprint(each.system.id) === print,
+      ).system.id as string;
+    },
+    [MODULE_ID, HERO, BOOK[item as keyof typeof BOOK]] as const,
+  );
+
+const traces = (page: Page) =>
+  page.evaluate(([id, hero]) => (game.actors.getName(hero).flags[id]?.pending ?? {}) as object, [
+    MODULE_ID,
+    HERO,
+  ] as const);
+
+/** Les notifications du socle, et elles seules. */
+const spyNotifications = (page: Page) =>
+  page.evaluate(() => {
+    const g = globalThis as any;
+    g.__notified = [];
+    g.__notify = { info: ui.notifications.info, warn: ui.notifications.warn };
+    const ours = Object.values(flatten(game.i18n.translations.CES ?? {})) as string[];
+    function flatten(tree: any, prefix = ''): Record<string, string> {
+      return Object.fromEntries(
+        Object.entries(tree).flatMap(([key, value]) =>
+          typeof value === 'string'
+            ? [[prefix + key, value]]
+            : Object.entries(flatten(value, `${prefix}${key}.`)),
+        ),
+      );
+    }
+    const starts = ours.map((text) => text.split('{')[0]!).filter((text) => text.length > 8);
+    for (const level of ['info', 'warn'] as const)
+      ui.notifications[level] = function (message: string, options: object) {
+        if (starts.some((start) => String(message).startsWith(start))) g.__notified.push(message);
+        return g.__notify[level].call(this, message, options);
+      };
+  });
+const notified = (page: Page) => page.evaluate(() => (globalThis as any).__notified as string[]);
+const restoreNotifications = (page: Page) =>
+  page.evaluate(() => {
+    const g = globalThis as any;
+    Object.assign(ui.notifications, g.__notify);
+    delete g.__notify;
+    delete g.__notified;
+  });
+
 for (const [title, items, bonus] of [
   ['+2', ['tsn', 'hardenedDefense'], 2],
   ['+4 avec le talent', ['tsn', 'clothsmith'], 4],
@@ -507,6 +562,68 @@ test(
     await expect.poll(() => given(gm.page, FOE)).toEqual([FLIGHT, LASH]);
     await setGiven(gm.page, false);
     await expect.poll(() => given(gm.page, FOE)).toEqual([]);
+  },
+);
+
+test(
+  'réglage coupé : les actions du livre ne sont plus reliées ; ce qui est posé ou écrit reste',
+  tagged,
+  async ({ gm, player }) => {
+    await prepare(gm.page, player.page, ['tsn', 'hardenedDefense', 'prg', 'ill'], {
+      tsn: 1,
+      prg: 1,
+      ill: 1,
+    });
+    const harden = await bookAction(gm.page, 'hardenedDefense');
+    const before = await defense(gm.page, ALLY);
+    await use(player.page, [gm.page], { action: harden, points: 1, targets: [ALLY] });
+    await expect.poll(() => defense(gm.page, ALLY)).toBe(before + 2);
+
+    await setGiven(gm.page, false);
+    await automate(gm.page, 'manual');
+    await settled(gm.page, player.page);
+    // L'infusion posée avant continue, et finit comme les autres.
+    expect(await defense(player.page, ALLY)).toBe(before + 2);
+    await endAll(gm.page);
+    await expect.poll(() => defense(gm.page, ALLY)).toBe(before);
+
+    await spyNotifications(player.page);
+    try {
+      const rest = await invested(gm.page);
+      // Aucune fenêtre de dépense pour les deux premières : `use` n'attend que le message de l'action.
+      await use(player.page, [gm.page], { action: harden, targets: [ALLY] });
+      await use(player.page, [gm.page], { action: BOOK.disguise, targets: [] });
+      expect(await invested(gm.page)).toBe(rest);
+      // Le soin du livre demande lui-même son investiture : le système la prend, rien ne revient.
+      await use(player.page, [gm.page], { action: BOOK.regrowth, points: 2, targets: [ALLY] });
+      await expect.poll(() => invested(gm.page)).toBe(rest - 2);
+      expect(await carried(gm.page, ALLY)).toEqual([]);
+      expect(await carried(gm.page, HERO)).toEqual([]);
+      expect(await traces(gm.page)).toEqual({});
+      expect(await notified(player.page)).toEqual([]);
+    } finally {
+      await restoreNotifications(player.page);
+    }
+
+    // Écrite à la main sur l'objet, l'infusion reste. Sur le soin, qui demande lui-même son investiture.
+    const regrowth = await bookAction(gm.page, 'regrowth');
+    await gm.page.evaluate(
+      ([id, hero, action]) => {
+        const nested = (list: any[]): any[] =>
+          list.flatMap((item) => [item, ...nested([...(item.items ?? [])])]);
+        const item = nested([...game.actors.getName(hero).items]).find(
+          (each) => each.type === 'action' && each.system.id === action,
+        );
+        return item
+          .setFlag(id, 'action', { infuses: { surge: 'prg', into: ['character'] } })
+          .then(() => undefined);
+      },
+      [MODULE_ID, HERO, regrowth] as const,
+    );
+    await settled(gm.page, player.page);
+    await automate(gm.page, 'auto');
+    await use(player.page, [gm.page], { action: regrowth, points: 1, targets: [ALLY] });
+    await expect.poll(async () => (await carried(gm.page, ALLY)).length).toBe(1);
   },
 );
 

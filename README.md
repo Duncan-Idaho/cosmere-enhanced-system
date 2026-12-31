@@ -65,7 +65,9 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   Flight* and *Lash Opponent*, *Adhesion: Full Lashing*, *Tension: Rigid Clothing*, *Illumination: Disguising Another*. Characters
   already in play get them too, and lose them with the surge. One you delete does not come back. The world setting "Give surge
   actions" (**on by default**) turns this off and removes them. The book's own actions for healing, disguising yourself and
-  hardening a defense place their infusion too, and the talents that change its cost, length or effect are applied.
+  hardening a defense place their infusion too, and the talents that change its cost, length or effect are applied. The same
+  setting off leaves those actions of the book as they are without the module (infusions already placed go on); what you wrote
+  on an item, or another module added to the catalogue, still applies.
 - When an action of a book carries its own switched bonus, the conditions of this module replace it instead
   of adding to it: one bonus, with its duration, and using the action again extends it. With the rule manual, this happens
   when the rule is applied; until then the action works as in the book's module. On Foundry 13, remove the condition by hand

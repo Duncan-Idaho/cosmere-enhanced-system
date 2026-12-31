@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ActionRule } from '../src/api/types';
 import { BUILTIN } from '../src/catalog/builtin';
-import { Catalog } from '../src/catalog/catalog';
+import { Catalog, unlinked } from '../src/catalog/catalog';
 import { fingerprint } from '../src/catalog/fingerprint';
 import { textFingerprint } from '../src/catalog/plain-text';
 import { checkRule } from '../src/catalog/validate';
@@ -195,5 +195,24 @@ describe('liste intégrée', () => {
       applies: [{ status: 'braced', target: 'self', on: 'use' }],
       from: 'builtin',
     });
+  });
+});
+
+describe('entrée déliée (#113)', () => {
+  const infuses = { surge: 'prg', into: ['character' as const] };
+  const body = { name: 'Infusion', target: 'targets' as const, on: 'infuse' as const };
+  const hit = prone.applies![0]!;
+
+  it('perd l’infusion et son corps, garde le reste', () => {
+    const rule = { infuses, applies: [body, hit], cost: { type: 'act' as const, value: 1 } };
+    expect(unlinked(rule)).toEqual({ applies: [hit], cost: { type: 'act', value: 1 } });
+  });
+
+  it('ne dit plus rien quand elle n’avait que l’infusion', () => {
+    expect(unlinked({ infuses, applies: [body], from: 'builtin' })).toBeNull();
+  });
+
+  it('reste telle quelle sans infusion', () => {
+    expect(unlinked(prone)).toBe(prone);
   });
 });

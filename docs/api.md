@@ -1301,7 +1301,10 @@ et à changer sur l'objet.
 
 - **Ajoutées d'office** à qui a le pouvoir de la surge (`type: 'power'`, `system.id` de la surge), personnages déjà en jeu compris
   (décision de l'humain du 2026-12-30), et retirées avec lui. Un adversaire sans pouvoir les reçoit s'il a l'action du livre.
-  Réglage du monde `surgeActions`, actif par défaut ; coupé, celles que le socle a données sont retirées.
+  Réglage du monde `surgeActions`, actif par défaut ; coupé, celles que le socle a données sont retirées, et le `infuses`
+  d'une entrée de la liste intégrée est ignoré, avec ses `applies` `on: 'infuse'` (#113) : `catalog.find` ne le rend pas, et
+  l'action du livre se joue comme sans le module. Ce qui est écrit sur l'objet et le catalogue des modules restent ; une
+  infusion déjà posée continue.
 - **Une action supprimée à la main ne revient pas**, sauf si la surge est perdue puis reprise. Drapeaux internes, qui peuvent
   changer sans préavis : `surge` et `granted` sur l'action, `surgeActions` sur le personnage.
 - **Le test** prend la compétence de la surge quand l'action arrive sur un personnage : elle n'existe qu'avec le Handbook, et le

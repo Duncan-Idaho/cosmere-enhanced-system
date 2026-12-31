@@ -2,7 +2,7 @@
 // liste intégrée, et le texte si le réglage le demande. Rien n'est écrit sur l'objet.
 import type { ActionRule, CatalogApi, EffectApplication, EffectTemplate } from '../api/types';
 import { BUILTIN } from '../catalog/builtin';
-import { Catalog, inherited } from '../catalog/catalog';
+import { Catalog, inherited, unlinked } from '../catalog/catalog';
 import { fingerprint } from '../catalog/fingerprint';
 import { computeFormula, readEffects, type Resolver } from '../catalog/read-text';
 import { checkRule } from '../catalog/validate';
@@ -102,7 +102,15 @@ export function inheritedRule(item: ItemDocument): (ActionRule & { from: RuleSou
   const { id, description } = item.system;
   const found = id ? catalog.find(id, description?.value ?? '') : null;
   const resolver = resolverOf(holder(item));
-  if (found) return { ...computed(found, resolver), from: found.from };
+  if (found) {
+    // Les infusions des actions du livre ne se coupent que sur la liste intégrée : un module les a voulues. L'entrée reste
+    // connue même vidée : le texte ne prend pas sa place.
+    const linked =
+      found.from === 'module' || game.settings!.get(MODULE_ID, 'surgeActions')
+        ? found
+        : unlinked(found);
+    return linked && { ...computed(linked, resolver), from: found.from };
+  }
   const read = fromText(item, resolver);
   return read && { ...read, from: 'text' };
 }
