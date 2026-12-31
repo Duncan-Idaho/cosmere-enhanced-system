@@ -4,6 +4,8 @@ import type { Infusion, InfusionChange } from '../api/types';
 import { translate } from '../foundry/environment';
 import { infusionsApi } from '../foundry/infusions/api';
 import { actorAt, infusionsBy, pointsOf, readInfusion } from '../foundry/infusions/read';
+import { hasZones } from '../foundry/infusions/region';
+import { placeMark } from '../foundry/infusions/zones';
 import { placedName, reinfuseBy } from '../foundry/infusions/reinfuse';
 import { report } from '../foundry/infusions/report';
 import type { ActorDocument, EffectDocument } from '../foundry/types';
@@ -30,6 +32,13 @@ function row(infusion: Infusion, author: ActorDocument): HTMLElement {
     const end = async () => report(await infusionsApi.end(id));
     line.append(button(text('End'), 'xmark', end, fail));
     return line;
+  }
+  if (infusion.target === 'location' && !infusion.zone && hasZones()) {
+    const mark = async () => {
+      const result = await placeMark(author, infusion);
+      if (result) report(result);
+    };
+    line.append(button(text('Zone.Mark'), 'location-dot', mark, fail));
   }
   line.append(
     button(text('Reinfuse'), 'plus', () => reinfuseBy(author, infusion), fail),

@@ -19,7 +19,16 @@ import {
   infusionsIn,
   readInfusion,
 } from './read';
-import { bequeath, exclusive, finish, orphan, register, unregister } from './write';
+import {
+  bequeath,
+  exclusive,
+  finish,
+  orphan,
+  register,
+  unregister,
+  unzoned,
+  without,
+} from './write';
 
 /**
  * Un échange (Item Piles) supprime l'objet, puis crée sa copie : le temps d'attendre celle-ci avant de dire que
@@ -73,7 +82,14 @@ async function adopt(effect: EffectDocument, infusion: Infusion, copied: boolean
     const mark = { change: 'infused', id, before: null, delta: infusion.points ?? 0 } as const;
     await announced({ rule: 'manual' }, mark, (operation) =>
       effect.update(
-        { [`${flag}.id`]: id, [`${flag}.author`]: author?.uuid ?? infusion.author },
+        {
+          [`${flag}.id`]: id,
+          [`${flag}.author`]: author?.uuid ?? infusion.author,
+          // La zone reste à l'original : la copie est un lieu dit par son texte.
+          ...(copied && infusion.zone
+            ? { ...without(flag, 'zone'), name: unzoned(effect.name) }
+            : {}),
+        },
         operation,
       ),
     );
@@ -209,6 +225,25 @@ function onActorGone(
   }
 }
 
+interface Unlinked extends TokenDocument {
+  actorLink?: boolean;
+  delta?: { _source: { effects?: unknown[] } } | null;
+}
+
+/**
+ * Un jeton non lié copié, seul ou avec sa scène, emporte ce qu'il a infusé sur lui-même ou sur un lieu : la copie en est
+ * l'auteur, sous un nouvel identifiant. Ce que d'autres ont infusé sur lui reste à l'original.
+ */
+function onTokenCopied(token: Unlinked, options: object, user: string): void {
+  if (token.actorLink || !token.delta?._source.effects?.length || !token.actor) return;
+  for (const effect of token.actor.effects) {
+    const infusion = effect.parent === (token.actor as unknown) ? readInfusion(effect) : null;
+    if (infusion?.target === 'self' || infusion?.target === 'location') {
+      onCreated(effect, options, user);
+    }
+  }
+}
+
 /** Une greffe d'écoute qui échoue ne doit pas arrêter les autres modules. */
 const guarded =
   <T extends unknown[]>(task: (...args: T) => void) =>
@@ -246,6 +281,13 @@ export function watchInfusions(): void {
         ...[...actor.items].flatMap((item) => [...(item.effects ?? [])]),
       ];
       for (const effect of effects) onCreated(effect, options, user);
+    }),
+  );
+  on('createToken', guarded(onTokenCopied));
+  on(
+    'createScene',
+    guarded((scene: { tokens: Iterable<Unlinked> }, options: object, user: string) => {
+      for (const token of scene.tokens) onTokenCopied(token, options, user);
     }),
   );
   on(

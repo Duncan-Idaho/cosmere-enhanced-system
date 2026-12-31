@@ -3,7 +3,7 @@
 import type { AutomationSetting, RuleId } from './api/types';
 import { MODULE_ID } from './constants';
 import { effectCopy } from './foundry/action-apply';
-import { packActions, type PackAction } from './foundry/actions';
+import { packActions, REINFUSE, type PackAction } from './foundry/actions';
 import { usedEffects } from './foundry/catalog';
 import { generation } from './foundry/environment';
 import { VISION_FLAG } from './foundry/vision';
@@ -234,6 +234,47 @@ async function convertActions(): Promise<void> {
   }
 }
 
+/** Ce qui levait le voile d'une voie radieuse dans « Réinfuser » (#115), et ce qui le remplace. */
+const UNVEILED: [string, string][] = [
+  ['within the range of your spren bond', 'within 30 feet, further with some talents'],
+  ['à la portée de votre lien de spren', 'à 30 pieds au plus, davantage avec certains talents'],
+];
+
+/** La description d'une copie, la phrase remplacée et le reste gardé ; `null` : rien à changer. */
+export function unveiledDescription(description: object | undefined): object | null {
+  let changed = false;
+  const entries = Object.entries(description ?? {}).map(([key, text]) => {
+    if (typeof text !== 'string') return [key, text];
+    const next = UNVEILED.reduce((out, [old, now]) => out.replace(old, now), text);
+    changed ||= next !== text;
+    return [key, next];
+  });
+  return changed ? (Object.fromEntries(entries) as object) : null;
+}
+
+/** Les copies de « Réinfuser » : monde et personnages, puis les jetons non liés, qui héritent. */
+async function unveilReinfuse(): Promise<void> {
+  const { items, actors, scenes } = game as unknown as {
+    items: Iterable<OwnedItem>;
+    actors: Iterable<{ items: Iterable<OwnedItem> }>;
+    scenes: Iterable<{ tokens: Iterable<TokenDocument & { actorLink: boolean }> }>;
+  };
+  const unveil = async (owned: Iterable<OwnedItem>) => {
+    for (const item of owned) {
+      if (item.system.id !== REINFUSE) continue;
+      const description = unveiledDescription(item.system.description as object | undefined);
+      if (description) await item.update({ system: { description } });
+    }
+  };
+  await unveil(items);
+  for (const actor of actors) await unveil(actor.items);
+  for (const { tokens } of scenes) {
+    for (const { actorLink, actor } of tokens) {
+      if (!actorLink && actor) await unveil(actor.items as Iterable<OwnedItem>);
+    }
+  }
+}
+
 /** Drapeau de combattant d'Advanced Encounters : pieds retirés à sa vitesse depuis qu'il s'est relevé. */
 const STAND_UP_PENALTY = 'standUpSpeedPenalty';
 
@@ -460,6 +501,8 @@ const STEPS: Record<number, () => Promise<void>> = {
   9: async () => {
     await setTakenOver([...new Set([...takenOver(), ...ORIGINS.filter(isActive)])]);
   },
+  // Les copies de « Réinfuser » qui nommaient le lien de spren (#115).
+  10: unveilReinfuse,
 };
 
 /** Le format des données que ce socle écrit. */

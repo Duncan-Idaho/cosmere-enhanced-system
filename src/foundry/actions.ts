@@ -25,6 +25,10 @@ export const ACTIONS = {
   'ces-adhesion-full-lashing': 'fullLashing',
   'ces-tension-rigid-clothing': 'rigidClothing',
   'ces-illumination-disguising-another': 'disguisingAnother',
+  // Données par un talent d'une surge : une zone (infusions/zones.ts).
+  'ces-adhesion-adhesive-trap': 'adhesiveTrap',
+  'ces-abrasion-reverse-abrasion': 'reverseAbrasion',
+  'ces-tension-surface-tension': 'surfaceTension',
 } as const;
 
 const WORLD_TYPES = ['character', 'adversary'];

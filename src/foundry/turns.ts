@@ -140,7 +140,7 @@ interface CombatantChange {
 function activatedSpeed(combatant: CombatantDocument, fast: boolean): TurnEvent['speed'] {
   if (!combatant.isBoss) return speedOf(combatant.turnSpeed);
   if (fast) return 'fast';
-  // Le système 3.1.2 écrit le même drapeau pour les deux tours : sans tour rapide relevé, on ne sait pas lequel c'est.
+  // Le système 3.2.1 écrit le même drapeau pour les deux tours : sans tour rapide relevé, on ne sait pas lequel c'est.
   return combatant.bossFastActivated ? 'slow' : null;
 }
 

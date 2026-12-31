@@ -109,6 +109,12 @@
           "Due": "{actor}: {effect} heals at the start of the turn.",
           "Done": "{actor}: healed by {effect}.",
           "Unknown": "{actor}: the healing of {effect} cannot be read."
+        },
+        "zone": {
+          "Name": "Zone of an infusion",
+          "Hint": "Foundry 14. What the zone of an infusion does to whoever enters it (a trap sticks). Manual: it waits for someone to trigger it; an effect that depends on a test always waits.",
+          "Due": "{actor} enters {zone}: {effect}.",
+          "Done": "{actor}: {effect} ({zone})."
         }
       },
       "braced": {
@@ -268,7 +274,7 @@
       },
       "reinfuse": {
         "Name": "Reinfuse",
-        "Description": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Its window extends one such infusion at a time, for one action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>"
+        "Description": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Its window extends one such infusion at a time, for one action. Illusions are all reinfused together with one free action, within 30 feet, further with some talents.</p>"
       },
       "flight": {
         "Name": "Gravitation: Flight",
@@ -289,6 +295,18 @@
       "disguisingAnother": {
         "Name": "Illumination: Disguising Another",
         "Description": "<p>Cover another character with an illusory disguise, for as long as the infusion lasts. The GM may ask for an Illumination test when someone looks closely. With Lingering Lightweavings, an infusion put into an object, such as a gemstone, spends 1 point every few rounds, as many as your ranks in Illumination.</p>"
+      },
+      "adhesiveTrap": {
+        "Name": "Adhesion: Adhesive Trap",
+        "Description": "<p>Infuse a portion of a surface instead of objects, as large as your ranks in Adhesion allow. In Foundry 14, you place the zone on the map: any other character who is in it, enters it or is pushed into it is stuck, Immobilized until the infusion ends, or Restrained if you have Living Adhesion. Removing the effect frees that character only; they are caught again if they come back in.</p>"
+      },
+      "reverseAbrasion": {
+        "Name": "Abrasion: Reverse Abrasion",
+        "Description": "<p>Infuse an object or a portion of a surface to increase its friction instead of removing it, as large as your ranks in Abrasion allow. In Foundry 14, you place the zone on the map. Nothing is applied automatically: the GM grants what the easier grip is worth.</p>"
+      },
+      "surfaceTension": {
+        "Name": "Tension: Surface Tension",
+        "Description": "<p>Infuse the surface of a liquid so that characters can walk on it, over an area twice as large as your ranks in Tension normally allow. In Foundry 14, you place the zone on the map. Nothing is applied automatically.</p>"
       }
     },
     "Requires": {
@@ -427,7 +445,18 @@
       "Stopped": "Not continued",
       "NothingToReinfuse": "No infusion with points to reinfuse.",
       "Excess": "{item}: {points} Investiture beyond the limit is given back.",
-      "GroupInCombat": "{item}: infusing several characters in combat takes the Aerial Squadron talent. The infusion is placed anyway."
+      "GroupInCombat": "{item}: infusing several characters in combat takes the Aerial Squadron talent. The infusion is placed anyway.",
+      "Zone": {
+        "Place": "{name}: click on the map to place the zone, Escape to give up.",
+        "Maintained": "maintained",
+        "Held": "{state}: {zone}",
+        "Caught": "{name} is caught by {zone}",
+        "Due": "{name} enters {zone}",
+        "Test": "{name} enters {zone}: a test decides",
+        "Gone": "Its zone was removed",
+        "Behavior": "Infusion zone border",
+        "Mark": "Place on the map"
+      }
     },
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",
@@ -511,7 +540,8 @@
         "use": "on use",
         "hit": "on a hit",
         "graze": "on a hit or graze",
-        "infuse": "with the infusion"
+        "infuse": "with the infusion",
+        "enter": "on entering the zone"
       },
       "TurnOfOrigin": "counted on the turns of who uses it",
       "AllowedWhile": "Allowed while: {statuses}",
@@ -592,7 +622,7 @@
       },
       "Recovers": "Reclaims points from one's infusions",
       "InfusionReach": "Infusion range: {feet} ft",
-      "InfusionBond": "Spren bond range: {feet} ft",
+      "InfusionBond": "Illusion infusion range: {feet} ft",
       "InfusionEvery": "1 point every {rounds} rounds",
       "InfusionUpkeep": "Infusion spending: {text}",
       "InfusionFree": {
@@ -601,7 +631,8 @@
         "ask": "free with 1 Investiture, for the GM to judge"
       },
       "WithTalent": "with a talent",
-      "WithoutTalent": "without a talent"
+      "WithoutTalent": "without a talent",
+      "OnFailedTest": "if a test fails"
     },
     "SurgeActions": {
       "Name": "Give surge actions",

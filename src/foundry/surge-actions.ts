@@ -7,6 +7,7 @@ import { MODULE_ID } from '../constants';
 import { settle } from '../rules/surge-actions';
 import { packActions, type PackAction } from './actions';
 import { hooks, isAuthor, logError } from './environment';
+import { hasTalent } from './talents';
 import type { ActorDocument, ItemDocument } from './types';
 
 const SETTING = 'surgeActions';
@@ -26,6 +27,8 @@ export interface SurgeLink {
   power: string;
   /** L'empreinte de l'action du livre : un adversaire peut n'avoir qu'elle. */
   action: string;
+  /** L'empreinte du talent qu'il faut en plus du pouvoir : l'action est celle de ce talent. */
+  talent?: string;
   /** L'empreinte du talent sans lequel plusieurs cibles ne s'infusent pas en combat. */
   inCombat?: string;
 }
@@ -36,10 +39,10 @@ export const surgeOf = (item: ItemDocument): SurgeLink | null =>
 const isPower = ({ type }: ItemDocument) => type === 'power';
 
 /** Il a le pouvoir ; un adversaire peut n'avoir que l'action du livre. */
-const holds = (actor: ActorDocument, { power, action }: SurgeLink): boolean =>
+const holds = (actor: ActorDocument, { power, action, talent }: SurgeLink): boolean =>
   [...actor.items].some(
     (item) =>
-      (isPower(item) && item.system.id === power) ||
+      (isPower(item) && item.system.id === power && (!talent || hasTalent(actor)(talent))) ||
       (actor.type === 'adversary' &&
         item.type === 'action' &&
         !!item.system.id &&
@@ -53,14 +56,17 @@ async function sync(actor: ActorDocument, linked: PackAction[]): Promise<void> {
   const ids = (list: ItemDocument[]) => new Set(list.flatMap(({ system }) => system.id ?? []));
   const flag = actor.flags[MODULE_ID]?.[MARKS];
   const marked = new Set(Array.isArray(flag) ? (flag as string[]) : []);
-  const links = linked.map((action) => ({ id: action.system.id!, surge: surgeOf(action)! }));
+  // Ce qui donne l'action : le pouvoir, ou le pouvoir et son talent.
+  const links = linked.map((action) => {
+    const surge = surgeOf(action)!;
+    const power = surge.talent ? `${surge.power}:${surge.talent}` : surge.power;
+    return { id: action.system.id!, surge, power };
+  });
   const { add, remove, mark, unmark } = settle(
-    links.map(({ id, surge }) => ({ id, power: surge.power })),
+    links.map(({ id, power }) => ({ id, power })),
     {
       enabled: game.settings!.get(MODULE_ID, SETTING),
-      powers: new Set(
-        links.filter(({ surge }) => holds(actor, surge)).map(({ surge }) => surge.power),
-      ),
+      powers: new Set(links.filter(({ surge }) => holds(actor, surge)).map(({ power }) => power)),
       owned: ids(items),
       granted: ids(items.filter(isGranted)),
       marked,
@@ -135,7 +141,8 @@ export function registerSurgeActions(): void {
     on(hook, (item: ItemDocument, _options: object, user: string) => {
       const actor = item.parent;
       if (!isAuthor(user) || actor?.documentName !== 'Actor') return;
-      if (!isPower(item) && !(actor.type === 'adversary' && item.type === 'action')) return;
+      const counts = isPower(item) || item.type === 'talent';
+      if (!counts && !(actor.type === 'adversary' && item.type === 'action')) return;
       void settleActors(() => [actor]);
     });
   }

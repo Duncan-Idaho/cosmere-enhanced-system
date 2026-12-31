@@ -2,6 +2,7 @@
 import type { ActionRule, EffectTemplate } from '../api/types';
 import { contributionChanges, readContributions } from '../states/contributions';
 import { INFUSION_TARGETS, isTalentAmount, isUpkeep, isUpkeepRule } from '../infusions/data';
+import { isEnterTest, isZoneRule } from '../infusions/zones';
 import { isStatusId } from '../states/definitions';
 import { validDuration, wholeDuration } from '../states/expiry';
 
@@ -21,8 +22,13 @@ function checkEffect(effect: unknown, fail: (what: string) => never): void {
   const { target, on, turnOf, status, name, value, duration, changes } =
     effect as unknown as EffectTemplate;
   if (!['self', 'targets'].includes(target)) fail('target must be self or targets');
-  if (!['use', 'hit', 'graze', 'infuse'].includes(on)) {
-    fail('on must be use, hit, graze or infuse');
+  if (!['use', 'hit', 'graze', 'infuse', 'enter'].includes(on)) {
+    fail('on must be use, hit, graze, infuse or enter');
+  }
+  const { test } = effect as unknown as EffectTemplate;
+  if (on === 'enter' && target !== 'targets') fail('on enter needs target: targets');
+  if (test !== undefined && (on !== 'enter' || !isEnterTest(test))) {
+    fail('test must be { skill, versus }, with on: enter');
   }
   if (turnOf !== undefined && !['self', 'origin'].includes(turnOf)) {
     fail('turnOf must be self or origin');
@@ -71,6 +77,12 @@ function checkInfusion(rule: unknown, fail: (what: string) => never): void {
   }
   if (upkeep !== undefined && !isUpkeep(upkeep)) {
     fail('infuses.upkeep must be { every?, units?: rounds | minutes, free?: always | held | ask }');
+  }
+  if (rule.zone !== undefined && !isZoneRule(rule.zone)) {
+    fail('infuses.zone must be { feet?, scale? }, numbers > 0');
+  }
+  if (rule.zone !== undefined && !(into as unknown[]).includes('location')) {
+    fail('infuses.zone needs location in infuses.into');
   }
   for (const key of ['more', 'max']) {
     if (rule[key] !== undefined && !isTalentAmount(rule[key])) {
@@ -163,6 +175,10 @@ export function checkRule(rule: unknown, path: string): asserts rule is ActionRu
     if (ask !== undefined && typeof ask !== 'boolean') fail('movement.ask must be a boolean');
   }
   if (infuses !== undefined) checkInfusion(infuses, fail);
+  const zoned = isObject(infuses) && infuses.zone !== undefined;
+  if (!zoned && Array.isArray(applies) && applies.some((effect) => effect?.on === 'enter')) {
+    fail('applies on enter needs infuses.zone');
+  }
   if (recovers !== undefined && typeof recovers !== 'boolean') fail('recovers must be a boolean');
   if (infusionReach !== undefined) checkReach(infusionReach, fail);
   if (infusionUpkeep !== undefined && !isUpkeepRule(infusionUpkeep)) {

@@ -16,7 +16,7 @@ export function tokenOf(ref: Ref): TokenDocument | null {
   return tokens.find(({ object }) => object?.controlled) ?? tokens[0] ?? null;
 }
 
-function box(token: TokenDocument): Box {
+export function boxOf(token: TokenDocument): Box {
   const { size, distance } = token.parent!.grid;
   const { x, y, elevation, width, height } = { ...token, ...token._source } as TokenDocument;
   return { x: x / size, y: y / size, z: elevation / distance, width, height };
@@ -25,7 +25,7 @@ function box(token: TokenDocument): Box {
 /** Distance en pieds, `Infinity` entre deux scènes. */
 export function distanceBetween(a: TokenDocument, b: TokenDocument): number {
   if (a.parent !== b.parent || !a.parent) return Infinity;
-  return squares(box(a), box(b)) * a.parent.grid.distance;
+  return squares(boxOf(a), boxOf(b)) * a.parent.grid.distance;
 }
 
 /** L'allonge en pieds d'une arme à allonge : la sienne en plus d'une case. */

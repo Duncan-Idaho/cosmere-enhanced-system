@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import en from '../lang/en.json';
+import fr from '../lang/fr.json';
 import { checkRule } from '../src/catalog/validate';
 import { ACTIONS } from '../src/foundry/actions';
 
@@ -35,6 +36,15 @@ describe('le pack d’actions', () => {
     }
   });
 
+  it('ne nomme ni le spren, ni la Stormlight, ni les Radiants : un voile de voie radieuse reste baissé', () => {
+    const read = [
+      ...items.map((item) => JSON.stringify([item.name, item.system.description])),
+      JSON.stringify([en.CES.Pack, fr.CES.Pack]),
+    ];
+    for (const text of read)
+      expect(text).not.toMatch(/spren|stormlight|fulgiflamme|radiant|radieu/i);
+  });
+
   it('écrit des règles lisibles', () => {
     for (const item of items) {
       const rule = item.flags['cosmere-enhanced-system']!.action;
@@ -55,5 +65,40 @@ describe('le pack d’actions', () => {
   it('« Reprendre conscience » est permise à un Unconscious', () => {
     const { action } = byId['ces-regain-consciousness']!.flags['cosmere-enhanced-system']!;
     expect(action).toMatchObject({ allowedWhile: ['unconscious'] });
+  });
+});
+
+describe('les actions de zone', () => {
+  const flags = (id: string) =>
+    byId[id]!.flags['cosmere-enhanced-system'] as {
+      action: { infuses: { into: string[]; zone?: object } };
+      surge: { power: string; talent?: string };
+    };
+
+  it('« Piège adhésif » : un lieu, et deux effets posés à l’entrée selon Living Adhesion', () => {
+    const trap = byId['ces-adhesion-adhesive-trap']!;
+    expect(flags(trap.system.id).action.infuses).toEqual({
+      surge: 'adh',
+      into: ['location'],
+      zone: {},
+    });
+    const applies = trap.effects.map(
+      (effect) =>
+        (effect.flags['cosmere-enhanced-system'] as { apply: Record<string, unknown> }).apply,
+    );
+    expect(applies.map(({ on }) => on)).toEqual(['enter', 'enter']);
+    expect(applies[0]!.withoutTalent).toBe(applies[1]!.talent);
+  });
+
+  it('sont données par un talent, pas par le seul pouvoir', () => {
+    for (const id of [
+      'ces-adhesion-adhesive-trap',
+      'ces-abrasion-reverse-abrasion',
+      'ces-tension-surface-tension',
+    ]) {
+      expect(flags(id).surge.talent).toMatch(/^[0-9a-f]{64}$/);
+      expect(flags(id).action.infuses.zone).toBeDefined();
+    }
+    expect(flags('ces-tension-surface-tension').action.infuses.zone).toEqual({ scale: 2 });
   });
 });

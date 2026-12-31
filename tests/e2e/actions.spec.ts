@@ -626,3 +626,30 @@ test('décrites en données : condition de la cible, permise sous Unconscious, r
     await stopRecording(gm.page);
   }
 });
+
+test('les copies de « Réinfuser » déjà posées ne nomment plus le lien de spren (#115)', async ({
+  gm,
+  player,
+}) => {
+  await gm.page.evaluate(async (id) => {
+    const documents = await game.packs.get(`${id}.actions`).getDocuments();
+    const data = documents.find((each: any) => each.system.id === 'ces-reinfuse').toObject();
+    const text = '<p>Tout, à la portée de votre lien de spren.</p>';
+    data.system.description = { value: text, chat: text, short: text };
+    const actor = game.actors.getName('Personnage d’essai');
+    // Déjà là : `preCreateItem` ne retraduit pas une action renommée.
+    data.name = 'Réinfuser';
+    await actor.createEmbeddedDocuments('Item', [data]);
+    await game.settings.set(id, 'formatVersion', 9);
+  }, MODULE_ID);
+  await reload(gm.page);
+  const description = () =>
+    player.page.evaluate(() => {
+      const items = [...game.actors.getName('Personnage d’essai').items];
+      const item = items.find((each: any) => each.system.id === 'ces-reinfuse') as any;
+      return JSON.stringify(item.system.description);
+    });
+  await expect.poll(description).toContain('à 30 pieds au plus');
+  await settled(gm.page, player.page);
+  expect(await description()).not.toContain('spren');
+});

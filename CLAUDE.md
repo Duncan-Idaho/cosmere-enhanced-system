@@ -32,6 +32,9 @@ du travail est dans les issues GitHub.
   pour un effet radicalement différent (2026-12-30, #95).
 - **Réinfuser au-delà de la portée normale** (2026-12-31, #95) : seulement en touchant de nouveau avec *Binding Shot* ou *Binding
   Strike*, derrière un réglage. Le bouton est au module de cartes.
+- **Zones d'infusion** (2026-12-31, #96) : en Foundry 14 seulement. À l'usage de l'action, le socle lance le placement de Foundry
+  et l'auteur pose la zone à la souris : un geste d'interface de plus, accepté. Carré à la taille de la surge ; zone d'un PNJ
+  visible du MJ seul. Format : `docs/api.md`, § 11.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.
@@ -140,19 +143,17 @@ du travail est dans les issues GitHub.
 | Dépendance | Version | Source |
 | --- | --- | --- |
 | Foundry VTT | 13.351 et 14.371 | code non public : pas de lien |
-| Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
+| Système `cosmere-rpg` | 3.2.1 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.2.1` |
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
 versions sont tenues à jour par des issues de ce dépôt quand elles changent.
 
-**Système 3.2** : le développement, les bancs complets et le contenu Handbook restent sur le 3.1.2 (le Handbook ne marche pas
-sur le 3.2.0). Le code se conçoit en lisant aussi le système à son tag 3.2.0, pour y être compatible. Un essai sur le 3.2 ne
-joue que ce qui se passe du Handbook et s'annonce comme non exhaustif ; ne jamais installer ni mettre à jour le Handbook
-sur une instance 3.2. Les deux versions seront visées quand un 3.2 corrigé existera.
+**Système 3.2.1** (#116) : le 3.2.1 est la version visée en Foundry 13 ; son contenu officiel est le Stormlight Handbook 3.1.1
+(jamais la 3.1.0, qui casse sous Windows). En Foundry 14, le banc sert le système porté.
 
 ## Ce qu'il faut savoir
 
-Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, tag `release-3.1.2`.
+Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, tag `release-3.2.1`.
 
 - **États** : le système en déclare 22 (`src/system/config.ts`), les affiche et refuse la pose à un immunisé
   (`toggleStatusEffect`, `src/system/documents/actor.ts`). Aucune règle, durée ni fin ; Exhausted ne change aucun jet.
@@ -197,6 +198,10 @@ Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, ta
   est le combattant dont c'est le tour à la pose, vide entre deux tours (l'effet n'expire alors jamais) : l'écrire.
   À l'expiration, Foundry garde l'effet, marqué et sans action ; `CONFIG.ActiveEffect.expiryAction` est global, ne pas
   le changer.
+- **Régions de scène, Foundry 14** (essayé) : `canvas.regions.placeRegion` place une région à la souris, joueur compris, monde
+  hors pause. `updateToken` reçoit `options._priorRegions` ; `_regions` du jeton tient compte de la hauteur. Foundry ne coupe un
+  déplacement au bord d'une région que si un comportement actif écoute l'entrée. La case « Hidden » coupe la région (lu, non essayé). Pendant
+  un `move`, l'infusion a deux effets (`allInfusions` garde celui de la liste de l'auteur). Zones : `docs/api.md`, § 11.
 - **Durées en rounds** : la règle les finit au début de la même phase du round suivant (PJ rapides, PNJ rapides, PJ
   lents, PNJ lents). Une durée en rounds sans événement prend ce sens dans les deux générations (décision de l'humain du
   2026-12-29, #24) : `byPhase` de `src/states/expiry.ts`, phase de départ dans le drapeau `phase` de l'effet.
@@ -238,6 +243,7 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
 
 - `tests/e2e/kit/` est une copie du kit de banc (version dans `VERSION`, guide dans `BANCS.md`), comme
   `tests/e2e/bench-module/repos.mjs` : ne pas les modifier, un écart se signale par l'outil `remonter`.
+- Tant que le service de bancs ne sert pas le 3.2.1 par défaut : `FOUNDRY_BANCS_SYSTEME=3.2.1` pour les bancs en Foundry 13.
 - Le service de bancs du poste lance Foundry ; seul `FOUNDRY_BANCS_JETON` est requis, jamais dans le dépôt. Sans lui :
   « banc en jeu non disponible », sans repli. Le banc n'est pas dans la CI.
 - `bench-module/` (`ces-banc`, toujours actif) attend le repos de la page et, après chaque essai, rend au monde l'état

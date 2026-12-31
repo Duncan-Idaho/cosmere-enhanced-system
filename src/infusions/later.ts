@@ -15,6 +15,12 @@ export interface CardData extends Waiting {
   settled: boolean;
 }
 
+/** La demande telle qu'on l'annonce quand une carte du socle en montre le résultat (issue #111) ; une copie. */
+export const reported = (request: RuleRequest): RuleRequest => ({
+  ...request,
+  data: { ...request.data, reported: true },
+});
+
 const isList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((each) => typeof each === 'string');
 
