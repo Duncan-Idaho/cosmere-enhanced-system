@@ -14,7 +14,7 @@ export type Ref = string | { readonly uuid: string };
 // États
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Les 22 états du système (`CONFIG.COSMERE.statuses`, 3.1.2). */
+/** Les 22 états du système (`CONFIG.COSMERE.statuses`, 3.2.1). */
 export type SystemStatusId =
   | 'afflicted'
   | 'blind'

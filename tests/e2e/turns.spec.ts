@@ -316,7 +316,7 @@ test('système seul, boss : ses deux tours ne se distinguent pas, Afflicted agit
   await combat.activate(gm.page, FOE, 0);
   await combat.activate(gm.page, FOE, 1);
   await combat.activate(player.page, HERO);
-  // Le système 3.1.2 écrit le même drapeau pour les deux tours : le second clic ne change rien, un seul tour est vu.
+  // Le système 3.2.1 écrit le même drapeau pour les deux tours : le second clic ne change rien, un seul tour est vu.
   expect(await taken(gm.page)).toEqual([
     `turn turnStart 1 ${FOE}`,
     `rule afflicted.turnEnd done ${FOE}`,
