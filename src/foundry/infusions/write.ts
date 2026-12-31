@@ -102,6 +102,10 @@ const actorIn = (ref: Ref): ActorDocument | null => {
   }
 };
 
+/** Un personnage donné comme document a aussi un `token` : le sien. */
+const makesToken = (into: InfusionInto): into is { token: TokenSpot } =>
+  typeof into === 'object' && 'token' in into && !('documentName' in into);
+
 /** Le porteur que désigne `into` ; `null` : illisible, disparu, ou hors d'un inventaire. */
 export function hostOf(into: InfusionInto | null | undefined, author: ActorDocument): Host | null {
   if (!into) return null;
@@ -121,7 +125,7 @@ export function hostOf(into: InfusionInto | null | undefined, author: ActorDocum
     if (!actor || !isText(into.create.name)) return null;
     return { target: 'item', actor, create: into.create.name.trim() };
   }
-  if (typeof into === 'object' && 'token' in into) {
+  if (makesToken(into)) {
     return isSpot(into.token) ? { target: 'character', actor: author, token: into.token } : null;
   }
   const found = resolve(into) as unknown as ItemDocument | null;
@@ -141,7 +145,7 @@ export function portable(into: InfusionInto): InfusionInto {
     return { location: into.location, ...(into.zone ? { zone: uuid(into.zone) } : {}) };
   }
   if ('create' in into) return { create: { name: into.create.name, on: uuid(into.create.on) } };
-  if ('token' in into) {
+  if (makesToken(into)) {
     const { like, ...spot } = into.token;
     return { token: { ...spot, ...(like ? { like: uuid(like) } : {}) } };
   }

@@ -271,3 +271,4 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
   sur quoi l'API est bâtie. Un échec y annonce un changement d'une dépendance.
 - Deux générations : construire une fois, puis `npx playwright test --output test-results/v13` et `v14`, en même temps si l'on
   veut : chacune lie sa copie de `dist/` (`built-module.ts`), avec une version que les modules qui exigent le socle acceptent.
+  Une suite se coupe en parts simultanées avec `--shard=1/2`, un `E2E_PART` et un `--output` différents pour chacune.
