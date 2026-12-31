@@ -1,5 +1,11 @@
 // À quelle distance de son auteur est une infusion, et ce que le MJ permet hors de portée.
-import type { ActionRule, Infusion, InfusionReach } from '../../api/types';
+import type {
+  ActionRule,
+  Infusion,
+  InfusionGesture,
+  InfusionRange,
+  InfusionReach,
+} from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { rangeOf } from '../../infusions/data';
 import { infusionReach } from '../../infusions/terms';
@@ -43,15 +49,12 @@ function distanceTo(author: ActorDocument, { carrier, target, zone }: Infusion):
   return Number.isFinite(distance) ? distance : null;
 }
 
-/** Le geste : une illusion se réinfuse à la portée du lien de spren ; sa reprise suit le réglage du MJ. */
-export type Gesture = 'reinfuse' | 'recover';
-
 const talentsOf = (author: ActorDocument): InfusionReach[] =>
   [...author.items].flatMap(
     (item) => (catalogApi.find(item as never) as ActionRule | null)?.infusionReach ?? [],
   );
 
-function measure(author: ActorDocument, infusion: Infusion, gesture: Gesture) {
+function measure(author: ActorDocument, infusion: Infusion, gesture: InfusionGesture) {
   const distance = distanceTo(author, infusion);
   const bonded = gesture === 'reinfuse' || game.settings!.get(MODULE_ID, ILLUSIONS) === 'bond';
   return {
@@ -60,23 +63,39 @@ function measure(author: ActorDocument, infusion: Infusion, gesture: Gesture) {
   };
 }
 
-/** La distance en clair, et si elle interdit de réinfuser ou de reprendre. */
+const forbids = (range: string) => range === 'out' && game.settings!.get(MODULE_ID, BLOCK);
+
+/** La distance, et si elle interdit de réinfuser ou de reprendre. */
+export function reachOf(
+  author: ActorDocument,
+  infusion: Infusion,
+  gesture: InfusionGesture,
+): InfusionRange {
+  const { distance, range } = measure(author, infusion, gesture);
+  return { distance, blocked: forbids(range) };
+}
+
+/** La même, avec la distance en clair. */
 export function rangeTo(
   author: ActorDocument,
   infusion: Infusion,
-  gesture: Gesture,
+  gesture: InfusionGesture,
 ): { label: string; blocked: boolean } {
   const { distance, range } = measure(author, infusion, gesture);
   return {
     label: translate(`CES.Infusions.Range.${range}`, { distance: String(distance ?? '') }),
-    blocked: range === 'out' && game.settings!.get(MODULE_ID, BLOCK),
+    blocked: forbids(range),
   };
 }
 
 const RANGES = ['in', 'unknown', 'out'];
 
 /** D'une infusion partagée, la cible que l'auteur touche le mieux : agir sur l'une agit sur toutes. */
-export function closest(author: ActorDocument, infusion: Infusion, gesture: Gesture): Infusion {
+export function closest(
+  author: ActorDocument,
+  infusion: Infusion,
+  gesture: InfusionGesture,
+): Infusion {
   const others = childrenOf(infusion);
   if (!others.length) return infusion;
   const [best] = [infusion, ...others]

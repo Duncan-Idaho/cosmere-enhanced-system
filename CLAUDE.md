@@ -160,6 +160,8 @@ Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, ta
 - **Packs d'actions** : ceux du système sont des actions qui donnent leur contenu quand on les glisse sur un personnage
   (règle `add-to-actor` → `grant-items`, `src/packs/actions/basic-actions-pack.json`), puis se retirent. Un compendium du
   système ne se modifie pas : « étendre » veut dire ajouter nos actions quand son pack est glissé.
+- **Usage de ce qui n'est pas une action** (talent) : `actor.useItem` publie la description sans émettre
+  `cosmere-rpg.preUseItem` ni `useItem`. Le socle enveloppe la méthode (`src/sheet/after-use.ts`).
 - **Fiche** : elle liste toutes les actions que l'acteur possède, sans condition d'affichage
   (`src/system/applications/actor/components/actions-list.ts`) ; `cosmere-rpg.preUseItem` peut refuser un usage.
 - **Fenêtre « vitesse » de la fiche** : elle travaille sur la donnée préparée de l'acteur et l'enregistre en entier, bonus des
