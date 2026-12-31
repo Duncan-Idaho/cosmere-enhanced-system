@@ -6,7 +6,7 @@ import { portable, request } from './write';
 
 const uuid = (ref: Ref) => (typeof ref === 'string' ? ref : ref.uuid);
 
-export const infusionsApi: InfusionsApi = Object.freeze({
+export const infusionsApi = Object.freeze({
   by: (author) => infusionsBy(actorOf(author)),
   on: infusionsOn,
   get: findInfusion,
@@ -27,4 +27,4 @@ export const infusionsApi: InfusionsApi = Object.freeze({
     request({ type: 'move', id, into: portable(into), reason: options.reason }),
   end: async (id, options = {}) => request({ type: 'end', id, reason: options.reason }),
   refuse: async (asked) => request({ type: 'refuse', request: asked }),
-} satisfies InfusionsApi);
+} satisfies Omit<InfusionsApi, 'range' | 'openReinfuse' | 'openRecover'>);

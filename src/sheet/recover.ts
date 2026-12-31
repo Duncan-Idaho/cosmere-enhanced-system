@@ -2,7 +2,7 @@
 // l'usage d'une action qui le dit (`recovers`, docs/api.md, § 11), ou par le bouton de la fiche.
 import type { ActionRule, Infusion } from '../api/types';
 import { catalogApi } from '../foundry/catalog';
-import { hooks, logError, translate } from '../foundry/environment';
+import { config, hooks, logError, translate } from '../foundry/environment';
 import { infusionsApi } from '../foundry/infusions/api';
 import { closest, rangeTo } from '../foundry/infusions/range';
 import { infusionsBy, investitureOf, pointsOf } from '../foundry/infusions/read';
@@ -10,6 +10,7 @@ import { placedName } from '../foundry/infusions/reinfuse';
 import { report } from '../foundry/infusions/report';
 import type { ActorDocument, ItemDocument } from '../foundry/types';
 import { room } from '../infusions/data';
+import { afterNonActionUse, type User } from './after-use';
 import { element } from './dom';
 
 const text = (key: string, data?: Record<string, string>) =>
@@ -126,15 +127,20 @@ export async function recoverWindow(author: ActorDocument, infusions: Infusion[]
   }
 }
 
+/** L'usage d'une action ou d'un talent `recovers` par ce personnage. */
+function used(actor: ActorDocument, item: ItemDocument): void {
+  if (!recovers(item)) return;
+  const infusions = infusionsBy(actor)
+    .filter(({ points }) => points !== null)
+    .map((each) => closest(actor, each, 'recover'));
+  // Rien d'infusé : l'usage reste ce qu'il est dans le système.
+  if (!infusions.length) return;
+  recoverWindow(actor, infusions).catch((error: unknown) => logError('recover window', error));
+}
+
 export function registerRecover(): void {
   hooks().on('cosmere-rpg.useItem', (item: ItemDocument & { actor?: ActorDocument | null }) => {
-    const { actor } = item;
-    if (!actor || !recovers(item)) return;
-    const infusions = infusionsBy(actor)
-      .filter(({ points }) => points !== null)
-      .map((each) => closest(actor, each, 'recover'));
-    // Rien d'infusé : l'usage reste ce qu'il est dans le système.
-    if (!infusions.length) return;
-    recoverWindow(actor, infusions).catch((error: unknown) => logError('recover window', error));
+    if (item.actor) used(item.actor, item);
   });
+  afterNonActionUse(config().Actor.documentClass.prototype as unknown as User, used);
 }

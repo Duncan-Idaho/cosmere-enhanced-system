@@ -955,6 +955,16 @@ export interface InfusionChange {
  * ou le porteur ; accepter (`rules.run`) ou refuser une pose en attente à qui possède la cible ; tout au MJ. Sans MJ
  * connecté : seulement sur ses propres personnages.
  */
+/** Le geste dont on demande la portée : réinfuser une illusion suit le lien de spren, la reprendre suit le réglage du MJ. */
+export type InfusionGesture = 'reinfuse' | 'recover';
+
+export interface InfusionRange {
+  /** En pieds, de l'auteur au porteur ; `null` : un lieu, ou un jeton absent de la scène. */
+  distance: number | null;
+  /** La portée, les talents et les réglages `infusionsInReach` et `illusionRecovery` interdisent le geste. */
+  blocked: boolean;
+}
+
 export interface InfusionsApi {
   /** Les infusions qu'un personnage a faites, où qu'elles vivent. */
   by(author: Ref): Infusion[];
@@ -990,6 +1000,19 @@ export interface InfusionsApi {
   end(id: string, options?: { reason?: Reason }): Promise<InfusionResult>;
   /** Refuse une pose en attente (`request.data.request`) et rend l'investiture à l'auteur. */
   refuse(request: RuleRequest): Promise<InfusionResult>;
+  /**
+   * La distance que les fenêtres affichent, et si elle bloque le geste. L'auteur se lit dans l'infusion, et la distance est
+   * celle du porteur de l'infusion nommée (d'une infusion partagée, la cible nommée, l'origine comprise). `null` : identifiant
+   * inconnu, auteur disparu, ou infusion sans points.
+   */
+  range(id: string, gesture: InfusionGesture): InfusionRange | null;
+  /**
+   * La fenêtre « Réinfuser », cette infusion choisie, comme le bouton de la fiche ; elle utilise l'action. Résolue à sa
+   * fermeture. Pour qui possède l'auteur ; sinon, une notification et rien d'autre.
+   */
+  openReinfuse(id: string): Promise<void>;
+  /** La fenêtre « Reprendre » de cette seule infusion, avec le choix du nombre de points. Mêmes conditions. */
+  openRecover(id: string): Promise<void>;
 }
 
 /**
