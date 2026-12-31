@@ -110,6 +110,11 @@ describe('la pose à l’usage', () => {
       more: ['Actor.c'],
     });
     expect(aim(['self', 'character'], ['Actor.b'], 'Actor.a').into).toBe('Actor.b');
+    // S'être visé avec un autre : on est une cible en plus.
+    expect(aim(['self', 'character'], ['Actor.a', 'Actor.b'], 'Actor.a')).toEqual({
+      into: 'Actor.b',
+      more: ['Actor.a'],
+    });
   });
 
   it('va sur soi sans autre cible, ou quand on se vise', () => {

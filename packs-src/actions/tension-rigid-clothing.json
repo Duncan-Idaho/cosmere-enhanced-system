@@ -1,0 +1,109 @@
+{
+  "_id": "cesTsnRigidCloth",
+  "_key": "!items!cesTsnRigidCloth",
+  "name": "Tension: Rigid Clothing",
+  "type": "action",
+  "img": "icons/svg/statue.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-tension-rigid-clothing",
+    "type": "basic",
+    "description": {
+      "value": "<p>Make the clothes of a character you touch as rigid as a board, with a Tension test against their Physical defense. On a success, they are Slowed and have a disadvantage on physical tests until the infusion ends.</p>",
+      "chat": "<p>Make the clothes of a character you touch as rigid as a board, with a Tension test against their Physical defense. On a success, they are Slowed and have a disadvantage on physical tests until the infusion ends.</p>",
+      "short": "<p>Make the clothes of a character you touch as rigid as a board, with a Tension test against their Physical defense. On a success, they are Slowed and have a disadvantage on physical tests until the infusion ends.</p>"
+    },
+    "activation": {
+      "type": "skill_test",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    },
+    "skillTest": {
+      "skill": "default",
+      "attribute": "default",
+      "plotDie": false,
+      "modifierFormula": "",
+      "opportunity": null,
+      "complication": null
+    }
+  },
+  "effects": [
+    {
+      "_id": "cesRigidClothing",
+      "_key": "!items.effects!cesTsnRigidCloth.cesRigidClothing",
+      "name": "Rigid clothing",
+      "img": "icons/svg/statue.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": ["slowed"],
+      "system": {},
+      "changes": [
+        {
+          "key": "flags.cosmere-enhanced-system.rolls",
+          "mode": 2,
+          "value": "{\"kind\":\"disadvantage\",\"attributes\":[\"str\",\"spd\"]}",
+          "priority": null
+        }
+      ],
+      "description": "",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "targets",
+            "on": "infuse"
+          }
+        }
+      }
+    }
+  ],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "tsn",
+          "into": ["character"]
+        }
+      },
+      "surge": {
+        "power": "tsn",
+        "action": "3d34025b93d0dca03f260368811ca89606892242238c648a84077e7844b5a537"
+      }
+    }
+  }
+}

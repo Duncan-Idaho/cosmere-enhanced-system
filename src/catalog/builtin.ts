@@ -649,6 +649,10 @@ export const BUILTIN: Entries = {
     texts: ['4272d293b4d2', '6fcb9196ff9f', '365ae138d4d3', 'd92b001b8e6e'],
     movement: { distance: { feet: 0 }, ask: true },
   },
+  adc2fb8c022d7caaebf58eaccd6c61f6a2b5cd7df3d46224e723d5b75b200fc7: {
+    infuses: { surge: 'tsn', into: ['self', 'character'] },
+    cost: { type: 'act', value: 1 },
+  },
   af5538b542aa53b12c3f501e847eabd23fe47a797f9e111a9d55800127815d40: {
     texts: ['d2e24b4ee869'],
     movement: { distance: { rate: 1 }, ask: true },
@@ -656,6 +660,11 @@ export const BUILTIN: Entries = {
   af6d0e0d0be80e5aa19169377c46de54ac0d19a698450ad870b7f347b896ad9a: [
     {},
     { texts: ['b2e8b98debe8'], movement: { distance: { rate: 1 }, ask: true } },
+    {
+      texts: ['e53f2eab390d'],
+      infuses: { surge: 'tsn', into: ['self', 'character'] },
+      cost: { type: 'act', value: 1 },
+    },
   ],
   b163f431840f7b2c0da0fcd4b15322879b417709b7a9a3b8cfcd93b269b78259: {
     applies: [{ status: 'prone', target: 'targets', on: 'hit' }],

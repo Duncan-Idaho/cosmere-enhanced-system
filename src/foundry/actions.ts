@@ -3,7 +3,7 @@
 import en from '../../lang/en.json';
 import { MODULE_ID } from '../constants';
 import { setChoice, choice } from '../settings/choices';
-import { hooks, logError, translate } from './environment';
+import { config, hooks, logError, translate } from './environment';
 import { investitureOf } from './infusions/read';
 import type { ActorDocument, ItemDocument } from './types';
 
@@ -19,6 +19,12 @@ export const ACTIONS = {
   'ces-regain-consciousness': 'regainConsciousness',
   'ces-treat-medicine': 'treatMedicine',
   [REINFUSE]: 'reinfuse',
+  // Données par une surge (surge-actions.ts), jamais avec les autres.
+  'ces-gravitation-flight': 'flight',
+  'ces-gravitation-lash-opponent': 'lashOpponent',
+  'ces-adhesion-full-lashing': 'fullLashing',
+  'ces-tension-rigid-clothing': 'rigidClothing',
+  'ces-illumination-disguising-another': 'disguisingAnother',
 } as const;
 
 const WORLD_TYPES = ['character', 'adversary'];
@@ -38,7 +44,8 @@ async function grant(actor: ActorDocument): Promise<boolean> {
   // Réinfuser ne sert qu'à qui a de l'investiture. Absente de la fiche, elle reste offerte par les fenêtres.
   const invested = (investitureOf(actor).max ?? 0) > 0;
   const missing = (await packActions()).filter(
-    ({ system }) => !owned.has(system.id) && (invested || system.id !== REINFUSE),
+    ({ system, flags }) =>
+      !flags?.[MODULE_ID]?.surge && !owned.has(system.id) && (invested || system.id !== REINFUSE),
   );
   if (!missing.length) return false;
   await actor.createEmbeddedDocuments(
@@ -86,6 +93,12 @@ type Language = (typeof en)['CES']['Pack'];
 function localize(item: ItemDocument & { updateSource(changes: object): void }): void {
   const key = ACTIONS[item.system.id as keyof typeof ACTIONS] as keyof Language | undefined;
   if (!key || item.parent?.documentName !== 'Actor') return;
+  // Le test d'une surge : sa compétence n'existe qu'avec le Handbook, le compendium ne peut pas la nommer.
+  const power = (item.flags?.[MODULE_ID]?.surge as { power?: string } | undefined)?.power;
+  const { skills } = config().COSMERE as unknown as { skills: Record<string, unknown> };
+  if (power && power in skills && item.system.activation?.type === 'skill_test') {
+    item.updateSource({ system: { skillTest: { skill: power } } });
+  }
   if (item.name !== en.CES.Pack[key].Name) return;
   const description = translate(`CES.Pack.${key}.Description`);
   item.updateSource({

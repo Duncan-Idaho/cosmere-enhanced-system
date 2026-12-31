@@ -102,6 +102,23 @@ function bonusOf(effect: EffectDocument): Bonus | null {
   return { id, surge, key: change.key, amount: Number(change.value) || 0 };
 }
 
+/**
+ * L'effet que le joueur active à la main dans l'action du livre, quand le personnage porte déjà une infusion : le bonus ne
+ * compte pas deux fois.
+ */
+function infusedInstead(effect: EffectDocument): boolean {
+  const item = effect.parent;
+  if (item?.documentName !== 'Item' || !effect.transfer || effect.disabled) return false;
+  const [change, ...others] = changesOf(effect);
+  if (!change || others.length || !DEFENSE.test(change.key)) return false;
+  const actor = holder(item);
+  return [...(actor?.effects ?? [])].some(
+    (each) =>
+      !!bonusOf(each) &&
+      (each.origin === item.uuid || !!each.origin?.startsWith(`${item.uuid}.Item.`)),
+  );
+}
+
 /** Une défense ne profite que d'une infusion par surge (issue #95) : la plus forte. */
 function weaker(effect: EffectDocument): boolean {
   if (effect.parent?.documentName !== 'Actor') return false;
@@ -125,7 +142,7 @@ export function suspendDuplicates(): void {
     get(this: EffectDocument): boolean {
       if (inherited?.call(this)) return true;
       try {
-        return replaced(this) || weaker(this);
+        return replaced(this) || infusedInstead(this) || weaker(this);
       } catch (error) {
         logError(`effect ${this.uuid}`, error);
         return false;

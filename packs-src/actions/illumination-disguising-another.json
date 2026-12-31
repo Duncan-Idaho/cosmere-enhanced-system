@@ -1,0 +1,72 @@
+{
+  "_id": "cesIllDisguiseOt",
+  "_key": "!items!cesIllDisguiseOt",
+  "name": "Illumination: Disguising Another",
+  "type": "action",
+  "img": "icons/svg/mystery-man.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-illumination-disguising-another",
+    "type": "basic",
+    "description": {
+      "value": "<p>Cover another character with an illusory disguise, for as long as the infusion lasts. The GM may ask for an Illumination test when someone looks closely. With Lingering Lightweavings, an infusion put into an object, such as a gemstone, spends 1 point every few rounds, as many as your ranks in Illumination.</p>",
+      "chat": "<p>Cover another character with an illusory disguise, for as long as the infusion lasts. The GM may ask for an Illumination test when someone looks closely. With Lingering Lightweavings, an infusion put into an object, such as a gemstone, spends 1 point every few rounds, as many as your ranks in Illumination.</p>",
+      "short": "<p>Cover another character with an illusory disguise, for as long as the infusion lasts. The GM may ask for an Illumination test when someone looks closely. With Lingering Lightweavings, an infusion put into an object, such as a gemstone, spends 1 point every few rounds, as many as your ranks in Illumination.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "ill",
+          "into": ["character", "item"]
+        }
+      },
+      "surge": {
+        "power": "ill",
+        "action": "00731e6ff58328db572e606c07206e6f8c66464d415e15df3bdb38b62af13e0d"
+      }
+    }
+  }
+}

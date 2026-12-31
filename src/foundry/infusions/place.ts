@@ -18,6 +18,8 @@ import { automation } from '../../settings/settings';
 import { catalogApi } from '../catalog';
 import { actorOf, hooks, logError, resolve, translate } from '../environment';
 import { play, propose, registerRule } from '../rules';
+import { combatFor, seatsOf } from '../start';
+import { surgeOf } from '../surge-actions';
 import { hasTalent } from '../talents';
 import type { ActorDocument, ItemDocument } from '../types';
 import { pendingOf, ranksOf } from './read';
@@ -146,6 +148,20 @@ const spent = (actor: ActorDocument): Promise<boolean> =>
     }
   });
 
+/** En combat, infuser plusieurs personnages demande un talent (Group Flight) : le socle le dit, sans refuser. */
+function warnGroup(
+  item: ItemDocument,
+  author: ActorDocument,
+  rule: InfusionRule,
+  more: string[],
+): void {
+  const talent = surgeOf(item)?.inCombat;
+  if (!talent || !more.length || !rule.more || hasTalent(author)(talent)) return;
+  const combat = combatFor(author);
+  if (!combat || !seatsOf(combat, author.uuid).length || !amountFor(author, rule.more, 0)) return;
+  ui.notifications!.warn(translate('CES.Infusions.GroupInCombat', { item: item.name }));
+}
+
 interface UseOptions {
   consumeResponse?: Parameters<typeof paidInvestiture>[0];
 }
@@ -159,12 +175,14 @@ async function begin(
 ): Promise<void> {
   const { into, more } = aim(rule.into, targets, author.uuid);
   const spent = paid.points && (await paid.done) ? paid.points : 0;
-  const limit = rule.max === undefined ? Infinity : amountFor(author, rule.max, 1);
+  // Sur soi, l'infusion n'a pas de points : seul son premier round se paie à la pose.
+  const limit = into === 'self' ? 1 : rule.max ? amountFor(author, rule.max, 1) : Infinity;
   const points = Math.min(spent, Math.max(1, limit));
   if (!points && into !== 'self') {
     ui.notifications!.warn(translate('CES.Infusions.NothingPaid', { item: item.name }));
     return;
   }
+  warnGroup(item, author, rule, more);
   const request = foundry.utils.randomID();
   const trace: PendingInfusion = { points, item: item.uuid };
   const excess = spent - points;

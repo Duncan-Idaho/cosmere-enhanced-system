@@ -1,0 +1,136 @@
+{
+  "_id": "cesGravFlight000",
+  "_key": "!items!cesGravFlight000",
+  "name": "Gravitation: Flight",
+  "type": "action",
+  "img": "icons/svg/wing.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-gravitation-flight",
+    "type": "basic",
+    "description": {
+      "value": "<p>Send yourself or a willing character you touch into the air: they fly 25 feet, or 40 if you have Flying Ace, for as long as the infusion lasts. A flying rate that is already better is kept. With Group Flight, target more willing characters: they share the first one’s infusion, up to your ranks in Gravitation.</p>",
+      "chat": "<p>Send yourself or a willing character you touch into the air: they fly 25 feet, or 40 if you have Flying Ace, for as long as the infusion lasts. A flying rate that is already better is kept. With Group Flight, target more willing characters: they share the first one’s infusion, up to your ranks in Gravitation.</p>",
+      "short": "<p>Send yourself or a willing character you touch into the air: they fly 25 feet, or 40 if you have Flying Ace, for as long as the infusion lasts. A flying rate that is already better is kept. With Group Flight, target more willing characters: they share the first one’s infusion, up to your ranks in Gravitation.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [
+    {
+      "_id": "cesFlight2500000",
+      "_key": "!items.effects!cesGravFlight000.cesFlight2500000",
+      "name": "Flying (25 feet)",
+      "img": "icons/svg/wing.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": [],
+      "system": {},
+      "changes": [
+        {
+          "key": "system.movement.fly.rate.override",
+          "mode": 4,
+          "value": "25",
+          "priority": null
+        }
+      ],
+      "description": "",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "targets",
+            "on": "infuse",
+            "withoutTalent": "919403e547f950f07edf871bc0b07ec65c5538589a2336dfa4d50584dd0ccdf8"
+          }
+        }
+      }
+    },
+    {
+      "_id": "cesFlight4000000",
+      "_key": "!items.effects!cesGravFlight000.cesFlight4000000",
+      "name": "Flying (40 feet)",
+      "img": "icons/svg/wing.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": [],
+      "system": {},
+      "changes": [
+        {
+          "key": "system.movement.fly.rate.override",
+          "mode": 4,
+          "value": "40",
+          "priority": null
+        }
+      ],
+      "description": "",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "targets",
+            "on": "infuse",
+            "talent": "919403e547f950f07edf871bc0b07ec65c5538589a2336dfa4d50584dd0ccdf8"
+          }
+        }
+      }
+    }
+  ],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "grv",
+          "into": ["self", "character"],
+          "more": {
+            "ranks": "grv",
+            "talent": "3670c4d650fc74acbc04753cc29bb8d683754efcd8f45cb2a12a6d9e616951d0"
+          }
+        }
+      },
+      "surge": {
+        "power": "grv",
+        "action": "a6b661a266d63d6a28f2cc250b6b343ee485f6850adc93229829749ac2b67b4e",
+        "inCombat": "997c633ce71ec722a0cc63611a6e0b6e7b81a0a69d27a3d84d1552a4ba9b65c7"
+      }
+    }
+  }
+}

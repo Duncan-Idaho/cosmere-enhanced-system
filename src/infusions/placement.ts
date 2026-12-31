@@ -12,7 +12,9 @@ export interface Aim {
 export function aim(into: readonly InfusionTarget[], targets: string[], author: string): Aim {
   const others = [...new Set(targets)].filter((uuid) => uuid !== author);
   if (into.includes('character') && others.length) {
-    return { into: others[0]!, more: others.slice(1) };
+    // S'être visé avec d'autres : on est une des cibles en plus.
+    const own = into.includes('self') && targets.includes(author) ? [author] : [];
+    return { into: others[0]!, more: [...others.slice(1), ...own] };
   }
   // Un objet ou un lieu possible : ce n'est soi que si l'on s'est visé.
   const elsewhere = into.includes('item') || into.includes('location');

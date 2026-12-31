@@ -1,0 +1,125 @@
+{
+  "_id": "cesAdhFullLash00",
+  "_key": "!items!cesAdhFullLash00",
+  "name": "Adhesion: Full Lashing",
+  "type": "action",
+  "img": "icons/svg/anchor.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-adhesion-full-lashing",
+    "type": "basic",
+    "description": {
+      "value": "<p>Stick something a character wears or holds to the ground, a wall or an object, with an Adhesion test against their Physical defense. On a success, they are Immobilized until the infusion ends, or Restrained if you have Living Adhesion. What is stuck, and to what, can be written in the description of the effect.</p>",
+      "chat": "<p>Stick something a character wears or holds to the ground, a wall or an object, with an Adhesion test against their Physical defense. On a success, they are Immobilized until the infusion ends, or Restrained if you have Living Adhesion. What is stuck, and to what, can be written in the description of the effect.</p>",
+      "short": "<p>Stick something a character wears or holds to the ground, a wall or an object, with an Adhesion test against their Physical defense. On a success, they are Immobilized until the infusion ends, or Restrained if you have Living Adhesion. What is stuck, and to what, can be written in the description of the effect.</p>"
+    },
+    "activation": {
+      "type": "skill_test",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    },
+    "skillTest": {
+      "skill": "default",
+      "attribute": "default",
+      "plotDie": false,
+      "modifierFormula": "",
+      "opportunity": null,
+      "complication": null
+    }
+  },
+  "effects": [
+    {
+      "_id": "cesStuckImmobile",
+      "_key": "!items.effects!cesAdhFullLash00.cesStuckImmobile",
+      "name": "Stuck",
+      "img": "icons/svg/anchor.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": ["immobilized"],
+      "system": {},
+      "changes": [],
+      "description": "",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "targets",
+            "on": "infuse",
+            "withoutTalent": "f8bd54daf57dc55b24a21106f2dd9133297867754a1e7fa9c25e960f5e30cf0b"
+          }
+        }
+      }
+    },
+    {
+      "_id": "cesStuckRestrain",
+      "_key": "!items.effects!cesAdhFullLash00.cesStuckRestrain",
+      "name": "Stuck",
+      "img": "icons/svg/anchor.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": ["restrained"],
+      "system": {},
+      "changes": [],
+      "description": "",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "targets",
+            "on": "infuse",
+            "talent": "f8bd54daf57dc55b24a21106f2dd9133297867754a1e7fa9c25e960f5e30cf0b"
+          }
+        }
+      }
+    }
+  ],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "adh",
+          "into": ["character"]
+        }
+      },
+      "surge": {
+        "power": "adh",
+        "action": "0087c8b2ff240c7c861aa60f83eb81daad086190b9fceecd2272eb061e1592b5"
+      }
+    }
+  }
+}
