@@ -757,6 +757,8 @@ test(
       const row = sheet.locator(`.ces-infusion[data-infusion="${await idOf(player.page, 'grv')}"]`);
       await row.getByRole('button', { name: REINFUSE }).click();
       await windowOf(player.page).locator('button[data-action="ok"]').click();
+      // Elle se ferme en s'animant.
+      await expect(windowOf(player.page)).toHaveCount(0);
       await settled(player.page, gm.page);
     };
     await player.page.evaluate(
@@ -779,11 +781,6 @@ test(
       ENCOUNTERS,
     );
     await settled(gm.page, player.page);
-    if (await windowOf(player.page).count())
-      await windowOf(player.page)
-        .locator('button[data-action="close"], button[data-action="cancel"]')
-        .first()
-        .click();
     await again();
     await expect.poll(() => left(gm.page)).toEqual([3]);
     expect(await invested(gm.page)).toBe(4);
