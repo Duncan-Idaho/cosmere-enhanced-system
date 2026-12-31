@@ -511,7 +511,7 @@ for (const [title, items, bonus] of [
       await prepare(gm.page, player.page, items, { tsn: 1 });
       const before = [await defense(gm.page, ALLY), await defense(gm.page, HERO)];
       const origin = await gm.page.evaluate(
-        ([id, hero]) => {
+        ([id, hero, general]) => {
           const nested = (list: any[]): any[] =>
             list.flatMap((item) => [item, ...nested([...(item.items ?? [])])]);
           const { catalog } = game.modules.get(id).api;
@@ -519,10 +519,12 @@ for (const [title, items, bonus] of [
             (item) =>
               item.type === 'action' &&
               catalog.find(item)?.infuses?.surge === 'tsn' &&
-              !item.system.id.startsWith('ces-'),
+              !item.system.id.startsWith('ces-') &&
+              // L'action générale de Tension infuse aussi (#120).
+              catalog.fingerprint(item.system.id) !== general,
           ).system.id as string;
         },
-        [MODULE_ID, HERO] as const,
+        [MODULE_ID, HERO, BOOK.tension] as const,
       );
       const harden = { action: origin, points: 1, targets: [ALLY] };
       await use(player.page, [gm.page], harden);
