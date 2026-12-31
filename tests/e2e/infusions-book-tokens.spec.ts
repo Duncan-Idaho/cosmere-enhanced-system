@@ -296,6 +296,14 @@ test(
         );
         await expect.poll(() => icons(page)).toEqual([1]);
       }
+      // Sa fin l'emporte là où il est.
+      const [{ id }] = (await infusions(gm.page, HERO)) as [{ id: string }];
+      await gm.page.evaluate(([module, id]) => game.modules.get(module).api.infusions.end(id), [
+        MODULE_ID,
+        id,
+      ] as const);
+      await expect.poll(() => made(gm.page)).toEqual([]);
+      await settled(gm.page, player.page);
     } finally {
       await gm.page.evaluate(async (name) => {
         const scene = game.scenes.getName(name);
