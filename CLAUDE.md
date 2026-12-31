@@ -143,19 +143,17 @@ du travail est dans les issues GitHub.
 | Dépendance | Version | Source |
 | --- | --- | --- |
 | Foundry VTT | 13.351 et 14.371 | code non public : pas de lien |
-| Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
+| Système `cosmere-rpg` | 3.2.1 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.2.1` |
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
 versions sont tenues à jour par des issues de ce dépôt quand elles changent.
 
-**Système 3.2** : le développement, les bancs complets et le contenu Handbook restent sur le 3.1.2 (le Handbook ne marche pas
-sur le 3.2.0). Le code se conçoit en lisant aussi le système à son tag 3.2.0, pour y être compatible. Un essai sur le 3.2 ne
-joue que ce qui se passe du Handbook et s'annonce comme non exhaustif ; ne jamais installer ni mettre à jour le Handbook
-sur une instance 3.2. Les deux versions seront visées quand un 3.2 corrigé existera.
+**Système 3.2.1** (#116) : le 3.2.1 est la version visée en Foundry 13 ; son contenu officiel est le Stormlight Handbook 3.1.1
+(jamais la 3.1.0, qui casse sous Windows). En Foundry 14, le banc sert le système porté.
 
 ## Ce qu'il faut savoir
 
-Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, tag `release-3.1.2`.
+Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, tag `release-3.2.1`.
 
 - **États** : le système en déclare 22 (`src/system/config.ts`), les affiche et refuse la pose à un immunisé
   (`toggleStatusEffect`, `src/system/documents/actor.ts`). Aucune règle, durée ni fin ; Exhausted ne change aucun jet.
@@ -245,6 +243,7 @@ E2E_GENERATION=14 npm run test:e2e    # la même suite dans Foundry 14
 
 - `tests/e2e/kit/` est une copie du kit de banc (version dans `VERSION`, guide dans `BANCS.md`), comme
   `tests/e2e/bench-module/repos.mjs` : ne pas les modifier, un écart se signale par l'outil `remonter`.
+- Tant que le service de bancs ne sert pas le 3.2.1 par défaut : `FOUNDRY_BANCS_SYSTEME=3.2.1` pour les bancs en Foundry 13.
 - Le service de bancs du poste lance Foundry ; seul `FOUNDRY_BANCS_JETON` est requis, jamais dans le dépôt. Sans lui :
   « banc en jeu non disponible », sans repli. Le banc n'est pas dans la CI.
 - `bench-module/` (`ces-banc`, toujours actif) attend le repos de la page et, après chaque essai, rend au monde l'état

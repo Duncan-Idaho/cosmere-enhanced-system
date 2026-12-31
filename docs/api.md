@@ -6,7 +6,7 @@
 ou ce format est une décision de l'humain. Les types sont dans
 `src/api/types.ts` ; les exemples de ce document sont compilés par `tests/api-examples.test.ts`.
 
-Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.1.2, Foundry 14.371 avec le système porté que sert le banc
+Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.2.1, Foundry 14.371 avec le système porté que sert le banc
 (3.2.0.1), fork d'Advanced Encounters 1.3.1.20.
 
 ## 1. Ce que les essais ont montré
@@ -44,10 +44,10 @@ Conséquence : un effet d'objet peut contribuer à une donnée du socle par un c
 
 | Lecteur de `system.movement.<mode>.rate.value`  | Ce qu'il en fait                                                      |
 | ----------------------------------------------- | --------------------------------------------------------------------- |
-| Fiche du système (3.1.2)                        | l'affiche, avec son infobulle par mode                                |
+| Fiche du système (3.2.1)                        | l'affiche, avec son infobulle par mode                                |
 | Fenêtre « vitesse » de la fiche                 | la propose comme valeur de départ d'une vitesse fixée à la main       |
 | Foundry 13 et 14                                | rien : la règle de déplacement de Foundry ne connaît aucune vitesse   |
-| Système 3.2.0                                   | pas de règle de déplacement à lui (lu dans son paquet)                |
+| Système 3.2.1                                   | pas de règle de déplacement à lui (lu dans le code)                   |
 | Encounter HUD, Advanced Encounters              | grille de déplacement, budget ; aujourd'hui ils y appliquent eux-mêmes les états |
 
 Je n'ai pas trouvé, dans Foundry 14 ni dans le système, ce qui affiche la case la plus lointaine au glisser : cela vient
@@ -81,7 +81,7 @@ Mêmes séquences en Foundry 13 et 14.
 - Round suivant, chez qui clique : `cosmere-rpg.combatRoundEnd`, `combatRound`, puis chez tous la remise à zéro,
   `updateCombat`, et chez qui clique `cosmere-rpg.combatRoundStart`.
 - Boss : une seule ligne de données pour ses deux tours. Le clic sur son tour rapide écrit `activated`, comme pour le
-  tour lent : les deux tours ne se distinguent pas (défaut du système 3.1.2).
+  tour lent : les deux tours ne se distinguent pas (défaut du système 3.2.1).
 
 **Avec Advanced Encounters.** `combat.turn` vaut `null` entre deux tours et `combatTurnChange` (chez tous) dit chaque
 changement, avec le combattant d'avant et celui d'après :
@@ -582,7 +582,7 @@ Précisions de l'implémentation (#6) :
 - Un travail inscrit qui ne finit pas est abandonné après 30 s, avec une erreur en console : la file continue.
 - `turns.settled` et `turns.signal` appelés ailleurs que chez le MJ actif lui sont transmis. `turns.current` se lit chez
   tous.
-- **Système seul, boss** : le système 3.1.2 écrit le même drapeau pour ses deux tours ; un seul tour par round est vu,
+- **Système seul, boss** : le système 3.2.1 écrit le même drapeau pour ses deux tours ; un seul tour par round est vu,
   avec `speed: null`, et Afflicted agit à la fin de ce tour, quel que soit `afflictedBossTurns`. Si le système distingue
   le tour rapide (`bossFastActivated`), `speed` vaut `fast` puis `slow` et le réglage s'applique.
 - **Système seul, MJ rechargé pendant un tour** : rien ne dit de qui c'était le tour ; la fin de ce tour n'est pas vue.
@@ -1419,7 +1419,7 @@ suspendue en mémoire (`isSuppressed`, § 7), sans rien écrire. Elle reprend qu
 
 ### Ce que les essais ont montré
 
-Essais joués par le banc, en MJ et en joueur, en Foundry 13 (système 3.1.2) et 14 (`tests/e2e/infusions.spec.ts`). Comme
+Essais joués par le banc, en MJ et en joueur, en Foundry 13 (système 3.2.1) et 14 (`tests/e2e/infusions.spec.ts`). Comme
 ceux du § 1, ils ne touchent pas au socle : ils disent ce que Foundry, le système et Item Piles font.
 
 #### Payer à la pose
@@ -1432,7 +1432,7 @@ ceux du § 1, ils ne touchent pas au socle : ils disent ce que Foundry, le syst�
 | Rendre après un test raté                        | Possible : attendre la mise à jour de la dépense (`updateActor`), puis rendre le montant   |
 | Annuler puis relancer avec `shouldConsume: false` | Marche : le jet et la carte se font, rien n'est dépensé. Mais la fenêtre de dépense ne se montre plus (donc plus de montant choisi), `preUseItem` part deux fois pour les autres modules, et qui attendait le résultat du premier appel reçoit `null` |
 
-Lu dans le système (3.1.2 et 3.2.0), sans essai : le système ne juge pas le test, rien ne dit s'il est réussi.
+Lu dans le système (3.2.1), sans essai : le système ne juge pas le test, rien ne dit s'il est réussi.
 
 #### Lire une infusion que l'on ne possède pas
 
