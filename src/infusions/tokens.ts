@@ -1,5 +1,6 @@
 // Le jeton que crée une infusion (docs/api.md, § 11), sans Foundry : ce que dit l'action, où il va, sa santé et ses défenses.
 import type { InfusionRule, TokenSpot } from '../api/types';
+import { fileLabel } from './tiles';
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -27,6 +28,10 @@ export const sturdiness = (surge: { rank: number; mod: number } | null): Sturdin
     ? // Sans aucun rang, il aurait 0 santé et se briserait aussitôt.
       { health: 5 * Math.max(1, surge.rank), defense: Math.max(0, 10 + surge.mod) }
     : { health: 0, defense: 0 };
+
+/** Le nom que propose la fenêtre : celui de l'image posée, un fichier choisi passant avant la liste. */
+export const proposedName = (file: string, picked: string): string =>
+  (file && fileLabel(file)) || picked;
 
 /** Combien de jetons, de 1 à `most` ; illisible : un seul. */
 export const countWithin = (value: number, most: number): number =>

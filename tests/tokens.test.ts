@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkRule } from '../src/catalog/validate';
 import { BUILTIN } from '../src/catalog/builtin';
-import { countWithin, figureSide, isSpot, sturdiness } from '../src/infusions/tokens';
+import { countWithin, figureSide, isSpot, proposedName, sturdiness } from '../src/infusions/tokens';
 import type { ActionRule } from '../src/api/types';
 
 describe('la santé et les défenses d’un jeton créé', () => {
@@ -60,4 +60,10 @@ it('la liste intégrée crée un jeton pour les trois actions du livre', () => {
       ['tsn', 'tsn', false],
     ]),
   );
+});
+
+it('le nom proposé suit l’image posée : le fichier choisi passe avant la liste', () => {
+  expect(proposedName('', 'Caisse')).toBe('Caisse');
+  expect(proposedName('a/Vieux_tonneau.webp?1', 'Caisse')).toBe('Vieux tonneau');
+  expect(proposedName('a/.png', 'Caisse')).toBe('Caisse');
 });

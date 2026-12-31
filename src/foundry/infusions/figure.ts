@@ -2,7 +2,7 @@
 // ici : un joueur n'en a pas le droit, le MJ actif le fait à la pose.
 import type { InfusionInto, InfusionRule, TokenSpot } from '../../api/types';
 import { sideWithin } from '../../infusions/tiles';
-import { countWithin, figureSide } from '../../infusions/tokens';
+import { countWithin, figureSide, proposedName } from '../../infusions/tokens';
 import { surgeSize } from '../../infusions/zones';
 import { translate } from '../environment';
 import type { ActorDocument, ItemDocument } from '../types';
@@ -63,19 +63,26 @@ function contentOf(first: Design, model: Model | null, sizeLimit: number, most: 
   const content = node('div', '', { class: 'ces-picture' });
   const list = node('div', '', { class: 'ces-objects', role: 'radiogroup' });
   const known = [
-    { src: NEUTRAL, label: text('Figure') },
-    ...OBJECTS.map((name) => ({
-      src: objectPath(name),
-      label: translate(`CES.Infusions.Tile.Object.${name}`),
-    })),
+    { src: NEUTRAL, label: text('Figure'), name: text('Figure') },
+    ...OBJECTS.map((each) => {
+      const label = translate(`CES.Infusions.Tile.Object.${each}`);
+      return { src: objectPath(each), label, name: label };
+    }),
   ];
   const label = model ? text('Model', { name: model.name }) : text('Look');
   const all = known.some(({ src }) => src === first.img)
     ? known
-    : [{ src: first.img, label }, ...known];
+    : [{ src: first.img, label, name: text('Figure') }, ...known];
   for (const each of all) {
     const choice = node('label', '', { 'data-tooltip': foundry.utils.escapeHTML(each.label) });
-    const radio = { type: 'radio', name: 'look', value: each.src, 'aria-label': each.label };
+    const radio = {
+      type: 'radio',
+      name: 'look',
+      value: each.src,
+      'aria-label': each.label,
+      // L'image de la cible garde son nom à elle.
+      'data-name': (each.src === model?.img && model.name) || each.name,
+    };
     choice.append(
       node('input', '', { ...radio, ...(each.src === first.img ? { checked: '' } : {}) }),
       node('img', '', { src: each.src, alt: '' }),
@@ -103,13 +110,31 @@ function contentOf(first: Design, model: Model | null, sizeLimit: number, most: 
   return content.outerHTML;
 }
 
-function read(form: HTMLFormElement, first: Design, sizeLimit: number, most: number): Design {
+/** L'image posée et le nom qui va avec. */
+function chosen(root: HTMLElement): { img: string; name: string } {
+  const file = root.querySelector<HTMLInputElement>('[name="file"]')?.value?.trim() ?? '';
+  const look = root.querySelector<HTMLInputElement>('[name="look"]:checked')!;
+  return { img: file || look.value, name: proposedName(file, look.dataset.name!) };
+}
+
+/** Changer d'image change le nom, tant que le joueur n'a pas tapé le sien. */
+function followName(root: HTMLElement): void {
+  const name = root.querySelector<HTMLInputElement>('[name="name"]')!;
+  let typed = false;
+  name.addEventListener('input', () => {
+    typed = !!name.value.trim();
+  });
+  root.addEventListener('change', (event) => {
+    if (event.target !== name && !typed) name.value = chosen(root).name;
+  });
+}
+
+function read(form: HTMLFormElement, sizeLimit: number, most: number): Design {
   const input = (name: string) => form.querySelector<HTMLInputElement>(`[name="${name}"]`);
+  const look = chosen(form);
   return {
-    name: input('name')!.value.trim() || first.name,
-    img:
-      input('file')?.value?.trim() ||
-      form.querySelector<HTMLInputElement>('[name="look"]:checked')!.value,
+    name: input('name')!.value.trim() || look.name,
+    img: look.img,
     size: sideWithin(input('size')!.valueAsNumber, sizeLimit),
     count: countWithin(input('count')?.valueAsNumber ?? 1, most),
   };
@@ -147,10 +172,11 @@ export async function designFigures(
         action: 'ok',
         label: translate('CES.Infusions.Tile.Choose'),
         default: true,
-        callback: (_: Event, { form }: { form: HTMLFormElement }) => read(form, first, limit, most),
+        callback: (_: Event, { form }: { form: HTMLFormElement }) => read(form, limit, most),
       },
       { action: 'cancel', label: translate('CES.Infusions.Cancel'), callback: () => 'cancel' },
     ],
+    render: (_: Event, dialog: { element: HTMLElement }) => followName(dialog.element),
     rejectClose: false,
   });
   if (!answer || typeof answer !== 'object' || !view.ready || !view.scene) return givenUp();
