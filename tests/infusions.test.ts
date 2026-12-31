@@ -369,3 +369,11 @@ describe('le soin d’une infusion', () => {
     expect(outdone(a, [bonus('z', 9, 'adh')])).toBe(false);
   });
 });
+
+describe('une action sur les objets et les lieux (#120)', () => {
+  it('ne désigne jamais un personnage visé, ni soi', () => {
+    for (const targets of [[], ['Actor.b'], ['Actor.a', 'Actor.b']]) {
+      expect(aim(['item', 'location'], targets, 'Actor.a')).toEqual({ more: [] });
+    }
+  });
+});

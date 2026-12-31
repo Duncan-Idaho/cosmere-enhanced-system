@@ -1350,6 +1350,29 @@ et à changer sur l'objet.
 - **Sur soi**, seul 1 point se paie à la pose ; le reste est rendu. **Se viser avec d'autres** : on est une des cibles en plus.
 - **Vol de groupe** en combat sans le talent qui le permet : un avertissement, sans blocage.
 
+### Les actions générales des surges (#120)
+
+Les actions du livre *Adhesion*, *Cohesion*, *Gravitation* et *Tension* infusent un **objet** ou un **lieu**
+(`into: ['item', 'location']`), par la liste intégrée ; celle d'*Abrasion* le faisait déjà, et soi en plus. Aucune action nouvelle.
+
+| Action | Surge | Infuse | Cadence |
+| --- | --- | --- | --- |
+| *Adhesion* | `adh` | un des deux objets collés, ou la surface | 1 point par round ; les rangs avec *Extended Adhesion* |
+| *Cohesion* | `chs` | une pierre ou une portion de surface | 1 point par round |
+| *Gravitation* | `grv` | un objet (un personnage a ses deux actions) | 1 point par round |
+| *Tension* | `tsn` | un objet souple | 1 point par round ; les rangs avec *Extended Tension*, gratuit s'il est tenu |
+
+- **Un lieu** désigne ce qui n'a pas de fiche : un sol, un mur, mais aussi une chose posée sur la scène. Son repère d'une case se
+  place comme pour toute infusion de lieu (ci-dessous). *Adhesion* n'a qu'une infusion pour les deux choses qu'elle colle.
+- **Jamais un personnage**, même visé : la cible reste à dire. La demande part sans `into`, avec les visés dans `targets`, et
+  attend qu'un module de cartes, ou le MJ par `rules.run`, choisisse l'objet ou le lieu.
+- **Sans module de cartes**, le jeu ne change pas : le système prend l'investiture comme avant, rien ne s'affiche. La demande
+  reste en trace sur l'auteur (`infusions.pending`), sans effet, jusqu'à ce qu'on l'accepte ou la refuse
+  (`infusions.refuse` rend l'investiture) ; elle ne finit pas seule.
+- *Gravitation* chez les adversaires du World Guide qui les fait voler : même identifiant, reconnue à son texte, rien n'est infusé.
+- *Progression: Plant Growth* fait pousser une plante d'un coup : rien à maintenir, pas d'infusion. *Illumination* : #98.
+- Réglage `surgeActions` coupé : aucune de ces actions n'infuse (#113).
+
 ### Les zones (#96, Foundry 14)
 
 Une infusion posée sur un lieu peut dire où elle est sur la carte : une **région de scène** de Foundry 14, reliée dans les

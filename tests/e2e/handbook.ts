@@ -14,6 +14,10 @@ export const BOOK = {
   extendedTension: '798e3a13c2463ceef39b4461f39b4c90f2f17f740f9c7cc772a695a6e1fb7a39',
   hardenedDefense: 'adc2fb8c022d7caaebf58eaccd6c61f6a2b5cd7df3d46224e723d5b75b200fc7',
   clothsmith: 'bb11f53552b5eab6ebabf289b043256518f1f6fb65350de9d050b9cb64a26c97',
+  adhesion: '0087c8b2ff240c7c861aa60f83eb81daad086190b9fceecd2272eb061e1592b5',
+  cohesion: '4e1f11675e8da9741aee312a9d9d766c419563378d170147a33afaad3ce715a2',
+  gravitation: 'a6b661a266d63d6a28f2cc250b6b343ee485f6850adc93229829749ac2b67b4e',
+  tension: '3d34025b93d0dca03f260368811ca89606892242238c648a84077e7844b5a537',
   regrowth: '4eed6976b77d23163e16360fe2705d6e3d389574d9af9bddc1e982df4a2485df',
   disguise: '9a991095a5b08768a7040ffa00827cdc87001afe507dfcf7e8ffcb8ffd091d59',
   lingering: 'c313420c7524080be59831a076b333ce20f4188b5cc786715bca47c252f5df7e',
@@ -22,7 +26,7 @@ export const BOOK = {
   reclamation: '656c9f7e25b46835ee218398892b7e00a9a3b0600d5672791a17002d6ed084fc',
 } as const;
 
-export type BookItem = keyof typeof BOOK | 'grv' | 'adh' | 'tsn' | 'prg' | 'ill' | 'abr';
+export type BookItem = keyof typeof BOOK | 'grv' | 'adh' | 'tsn' | 'chs' | 'prg' | 'ill' | 'abr';
 
 /** Donne ces objets du livre au personnage, avec ces rangs dans les surges nommées. */
 export const give = (

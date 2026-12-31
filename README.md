@@ -65,7 +65,9 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   Flight* and *Lash Opponent*, *Adhesion: Full Lashing*, *Tension: Rigid Clothing*, *Illumination: Disguising Another*. Characters
   already in play get them too, and lose them with the surge. One you delete does not come back. The world setting "Give surge
   actions" (**on by default**) turns this off and removes them. The book's own actions for healing, disguising yourself and
-  hardening a defense place their infusion too, and the talents that change its cost, length or effect are applied. The same
+  hardening a defense place their infusion too, and the talents that change its cost, length or effect are applied. So do
+  *Adhesion*, *Cohesion*, *Gravitation* and *Tension*, on an object or a place only, never a character: without a cards module,
+  or a GM settling the request through the API, they play as before. The same
   setting off leaves those actions of the book as they are without the module (infusions already placed go on); what you wrote
   on an item, or another module added to the catalogue, still applies.
 - When an action of a book carries its own switched bonus, the conditions of this module replace it instead

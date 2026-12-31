@@ -218,3 +218,29 @@ describe('entrée déliée (#113)', () => {
     expect(unlinked(prone)).toBe(prone);
   });
 });
+
+describe('actions générales des surges (#120)', () => {
+  const GENERAL = {
+    adh: '0087c8b2ff240c7c861aa60f83eb81daad086190b9fceecd2272eb061e1592b5',
+    chs: '4e1f11675e8da9741aee312a9d9d766c419563378d170147a33afaad3ce715a2',
+    tsn: '3d34025b93d0dca03f260368811ca89606892242238c648a84077e7844b5a537',
+  };
+  const GRAVITATION = 'a6b661a266d63d6a28f2cc250b6b343ee485f6850adc93229829749ac2b67b4e';
+  const things = (surge: string) => ({ infuses: { surge, into: ['item', 'location'] } });
+
+  it.each(Object.entries(GENERAL))('%s infuse un objet ou un lieu, rien d’autre', (surge, id) => {
+    expect(BUILTIN[id]).toEqual(things(surge));
+  });
+
+  it('Gravitation de même, sauf l’action de vol des adversaires, qui ne dit rien', () => {
+    const rules = BUILTIN[GRAVITATION] as ActionRule[];
+    expect(rules[0]).toEqual(things('grv'));
+    expect(rules.slice(1)).toEqual([{ texts: [expect.stringMatching(/^[0-9a-f]{12}$/)] }]);
+  });
+
+  it('réglage des surges coupé : elles ne disent plus rien', () => {
+    for (const id of Object.values(GENERAL)) {
+      expect(unlinked(BUILTIN[id] as ActionRule)).toBeNull();
+    }
+  });
+});

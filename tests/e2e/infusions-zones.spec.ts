@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test';
 import { ALLY, FOE, HERO } from './combat';
 import { expect, test } from './fixtures';
+import { BOOK, give as giveBook } from './handbook';
 import { reload, settled } from './foundry';
 import { automate, invest } from './upkeep';
 import { MODULE_ID, WORLD } from './world';
@@ -520,6 +521,49 @@ test.describe('Foundry 14', () => {
     await walk(player.page, ALLY, { x: 1000, y: 300 });
     await expect.poll(() => seen(player.page)).toMatchObject([due, due]);
   });
+
+  test(
+    'le lieu d’une action générale du livre reçoit le repère d’une case',
+    { tag: '@handbook' },
+    async ({ gm, player }) => {
+      await automate(gm.page, 'auto');
+      await give(gm.page, HERO, []);
+      await giveBook(gm.page, HERO, ['chs'], { chs: 1 });
+      await player.page.evaluate(
+        async ([id, name, print]) => {
+          const { catalog, infusions } = game.modules.get(id).api;
+          const actor = game.actors.getName(name);
+          const nested = (items: any[]): any[] =>
+            items.flatMap((item) => [item, ...nested([...(item.items ?? [])])]);
+          const action = nested([...actor.items]).find(
+            (item) => !!item.system.id && catalog.fingerprint(item.system.id) === print,
+          );
+          const result = await infusions.infuse(actor, {
+            surge: 'chs',
+            points: 2,
+            into: { location: 'le muret (essai)' },
+            origin: action.uuid,
+          });
+          if (!result.ok) throw new Error(result.refused);
+        },
+        [MODULE_ID, HERO, BOOK.cohesion] as const,
+      );
+      await settled(gm.page, player.page);
+      const id = await player.page.evaluate(async (name) => {
+        const { sheet } = game.actors.getName(name);
+        await sheet.render(true);
+        sheet.setPosition({ left: 0, top: 0 });
+        return sheet.id as string;
+      }, HERO);
+      const sheet = player.page.locator(`[id="${id}"]`);
+      await sheet.locator('nav [data-tab="effects"]').first().click();
+      await sheet.locator('.ces-infusion button').first().click();
+      await click(player.page, { x: 1350, y: 350 });
+      await expect
+        .poll(() => zones(gm.page))
+        .toMatchObject([{ linked: true, box: { width: 100, height: 100 }, behaviors: [] }]);
+    },
+  );
 
   test('le repère d’une case, placé depuis la fiche : il dit où est l’infusion ; le supprimer la finit', async ({
     gm,
