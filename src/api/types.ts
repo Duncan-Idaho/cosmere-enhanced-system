@@ -607,6 +607,8 @@ export type RuleId =
   | 'infusion.upkeep'
   /** Le soin que donne une infusion, au début du tour de son porteur. */
   | 'infusion.heal'
+  /** Ce que la zone d'une infusion fait à qui y entre (Foundry 14). */
+  | 'infusion.zone'
   /** Fins de Braced : déplacement, attaque, fin de la rencontre. */
   | 'braced.end'
   /** Fin de la posture avec la rencontre. */
@@ -665,9 +667,15 @@ export interface EffectApplication {
   target: 'self' | 'targets';
   /**
    * `hit` : seulement les cibles touchées. `graze` : les cibles touchées ou effleurées (*hit or graze*). `infuse` : c'est
-   * le corps de l'infusion que pose l'action (`infuses`) : posé avec elle, fini avec elle.
+   * le corps de l'infusion que pose l'action (`infuses`) : posé avec elle, fini avec elle. `enter` : posé à qui entre dans
+   * la zone de l'infusion (Foundry 14), jamais à son auteur ; son nom est celui que voit la victime.
    */
-  on: 'use' | 'hit' | 'graze' | 'infuse';
+  on: 'use' | 'hit' | 'graze' | 'infuse' | 'enter';
+  /**
+   * Avec `enter` : posé seulement si ce test échoue, celui de la compétence `skill` de qui entre contre la compétence
+   * `versus` de l'auteur. Le socle ne juge pas le test : chaque entrée est annoncée `due`, même en auto.
+   */
+  test?: { skill: string; versus: string };
   /** `origin` : la durée se compte sur les tours de qui utilise l'action. */
   turnOf?: 'self' | 'origin';
   /** Seulement si qui utilise l'action a ce talent : son `system.id`, ou l'empreinte de celui-ci. */
@@ -855,6 +863,11 @@ export interface InfusionData {
   parent?: string;
   /** Le texte du lieu (porte, mur, sol), quand l'effet vit sur l'auteur. */
   location?: string;
+  /**
+   * Foundry 14, avec `location` : UUID de la région de scène qui dit où est l'infusion, zone ou repère d'une case. La
+   * région porte le drapeau `infusion` (`RegionFlags`). L'une part avec l'autre.
+   */
+  zone?: string;
   /** L'objet qui porte l'effet a été créé pour elle (type `loot`) : il est retiré à sa fin. */
   madeCarrier?: true;
   /** Copie de secours, écrite seulement quand l'auteur n'existe plus. */
@@ -871,6 +884,11 @@ export interface InfusionRule {
   more?: TalentAmount;
   /** Les points au plus, à la pose ; ce qui est payé en trop est rendu. Sans le talent nommé : 1. Absent : sans limite. */
   max?: TalentAmount;
+  /**
+   * Foundry 14 : posée sur un lieu, l'infusion est une zone carrée que l'auteur place. `feet` : son côté ; absent : la
+   * taille de la surge aux rangs de l'auteur (2,5 pieds au rang 1, puis 5, 10, 15, 20). `scale` la multiplie.
+   */
+  zone?: { feet?: number; scale?: number };
 }
 
 /** Ce qu'un talent change à la cadence des infusions de qui le possède. */
@@ -904,7 +922,11 @@ export interface PendingInfusion {
  * personnage pour la porter (« botte du garde »).
  */
 export type InfusionInto =
-  Ref | 'self' | { location: string } | { create: { name: string; on: Ref } };
+  | Ref
+  | 'self'
+  /** `zone` : une région déjà placée (Foundry 14), qui devient la zone ou le repère de l'infusion. */
+  | { location: string; zone?: Ref }
+  | { create: { name: string; on: Ref } };
 
 /** Une infusion lue. */
 export interface Infusion extends InfusionData {
@@ -1103,8 +1125,21 @@ export interface EffectFlags {
   apply?: EffectApplication;
   /** L'effet est une infusion. */
   infusion?: InfusionData;
+  /**
+   * L'effet vient de la zone de cette infusion (son identifiant) : il finit avec elle, sans points ni cadence. Le retirer
+   * ne libère que son porteur.
+   */
+  from?: { infusion: string };
   /** Le dernier tour où cet effet a soigné son porteur : un retour en arrière ne soigne pas deux fois. */
   healed?: { combat: string; round: number; speed: 'fast' | 'slow' | null };
+}
+
+/** Les drapeaux du socle sur une région de scène (Foundry 14). */
+export interface RegionFlags {
+  /** L'identifiant de l'infusion dont la région est la zone, ou le repère. */
+  infusion?: string;
+  /** Avant la pose : la demande qui l'attend (`request.data.request`) et l'UUID de son auteur. */
+  pending?: { request: string; author: string };
 }
 
 /** Les drapeaux du socle sur un objet. */

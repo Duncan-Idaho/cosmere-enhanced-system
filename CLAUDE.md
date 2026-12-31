@@ -32,6 +32,9 @@ du travail est dans les issues GitHub.
   pour un effet radicalement différent (2026-12-30, #95).
 - **Réinfuser au-delà de la portée normale** (2026-12-31, #95) : seulement en touchant de nouveau avec *Binding Shot* ou *Binding
   Strike*, derrière un réglage. Le bouton est au module de cartes.
+- **Zones d'infusion** (2026-12-31, #96) : en Foundry 14 seulement. À l'usage de l'action, le socle lance le placement de Foundry
+  et l'auteur pose la zone à la souris : un geste d'interface de plus, accepté. Carré à la taille de la surge ; zone d'un PNJ
+  visible du MJ seul. Format : `docs/api.md`, § 11.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.
@@ -197,6 +200,10 @@ Lu dans le code, sauf « essayé ». Système : `the-metalworks/cosmere-rpg`, ta
   est le combattant dont c'est le tour à la pose, vide entre deux tours (l'effet n'expire alors jamais) : l'écrire.
   À l'expiration, Foundry garde l'effet, marqué et sans action ; `CONFIG.ActiveEffect.expiryAction` est global, ne pas
   le changer.
+- **Régions de scène, Foundry 14** (essayé) : `canvas.regions.placeRegion` place une région à la souris, joueur compris, monde
+  hors pause. `updateToken` reçoit `options._priorRegions` ; `_regions` du jeton tient compte de la hauteur. Foundry ne coupe un
+  déplacement au bord d'une région que si un comportement actif écoute l'entrée. La case « Hidden » coupe la région (lu, non essayé). Pendant
+  un `move`, l'infusion a deux effets (`allInfusions` garde celui de la liste de l'auteur). Zones : `docs/api.md`, § 11.
 - **Durées en rounds** : la règle les finit au début de la même phase du round suivant (PJ rapides, PNJ rapides, PJ
   lents, PNJ lents). Une durée en rounds sans événement prend ce sens dans les deux générations (décision de l'humain du
   2026-12-29, #24) : `byPhase` de `src/states/expiry.ts`, phase de départ dans le drapeau `phase` de l'effet.

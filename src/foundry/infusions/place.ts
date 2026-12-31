@@ -24,6 +24,7 @@ import { surgeOf } from '../surge-actions';
 import { hasTalent } from '../talents';
 import type { ActorDocument, ItemDocument } from '../types';
 import { pendingOf, ranksOf } from './read';
+import { placeRegion, sideFor } from './region';
 import { exclusive, hostOf, infuse, owns, refund, refunded, takePending, userAt } from './write';
 
 const RULE = 'infusion.place';
@@ -202,18 +203,31 @@ async function begin(
     const data = { item: item.name, points: String(excess) };
     ui.notifications!.info(translate('CES.Infusions.Excess', data));
   }
+  // Un lieu, en Foundry 14 : l'auteur place la zone. S'il y renonce, le lieu reste à dire, comme en Foundry 13.
+  const region =
+    !into && rule.zone
+      ? await placeRegion({
+          name: item.name,
+          author,
+          feet: sideFor(rule, ranksOf(author)),
+          request,
+        })
+      : null;
+  const placed: InfusionInto | undefined = region
+    ? { location: item.name, zone: region.uuid }
+    : into;
   const data: PlaceData = {
     request,
     item: item.uuid,
     points,
     surge: rule.surge,
-    ...(into ? { into } : {}),
+    ...(placed ? { into: placed } : {}),
     more,
     targets,
     test: testOf(item),
   };
   const asked: RuleRequest = { rule: RULE, actor: author.uuid, data };
-  const host = hostOf(into, author);
+  const host = hostOf(placed, author);
   if (host && !host.actor.isOwner && !game.users!.activeGM) {
     await exclusive(async () => {
       if (pendingOf(author)[request]) await refund(author, trace, request);

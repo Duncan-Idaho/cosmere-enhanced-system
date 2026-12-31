@@ -38,6 +38,7 @@ import type { ActorDocument, EffectDocument, ItemDocument } from '../types';
 import { idFor } from '../action-apply';
 import { infusionBody } from './body';
 import { startOf } from './clock';
+import { hasZones, regionAt, zoneFlags } from './region';
 import { announced } from './operation';
 import {
   actorAt,
@@ -79,6 +80,8 @@ export interface Host {
   location?: string;
   /** Le nom de l'objet à créer. */
   create?: string;
+  /** UUID de la région qui dit où est le lieu (Foundry 14). */
+  zone?: string;
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
@@ -97,7 +100,13 @@ export function hostOf(into: InfusionInto | null | undefined, author: ActorDocum
   if (into === 'self') return { target: 'self', actor: author };
   if (typeof into === 'object' && 'location' in into) {
     if (!isText(into.location)) return null;
-    return { target: 'location', actor: author, location: into.location.trim() };
+    const host = { target: 'location', actor: author, location: into.location.trim() } as const;
+    if (into.zone === undefined) return host;
+    // Une région de Foundry 14, qui n'est pas déjà la zone d'une autre infusion.
+    const region = hasZones()
+      ? regionAt(typeof into.zone === 'string' ? into.zone : into.zone.uuid)
+      : null;
+    return region && !zoneFlags(region).infusion ? { ...host, zone: region.uuid } : null;
   }
   if (typeof into === 'object' && 'create' in into) {
     const actor = into.create?.on ? actorIn(into.create.on) : null;
@@ -117,7 +126,9 @@ export function hostOf(into: InfusionInto | null | undefined, author: ActorDocum
 export function portable(into: InfusionInto): InfusionInto {
   const uuid = (ref: Ref) => (typeof ref === 'string' ? ref : ref.uuid);
   if (typeof into === 'string') return into;
-  if ('location' in into) return { location: into.location };
+  if ('location' in into) {
+    return { location: into.location, ...(into.zone ? { zone: uuid(into.zone) } : {}) };
+  }
   if ('create' in into) return { create: { name: into.create.name, on: uuid(into.create.on) } };
   return uuid(into);
 }
@@ -135,7 +146,7 @@ export function exclusive<T>(task: () => Promise<T>): Promise<T> {
 }
 
 /** De quoi retirer une clé d'un drapeau dans une mise à jour : Foundry 14 a sa propre écriture. */
-function without(path: string, key: string): Record<string, unknown> {
+export function without(path: string, key: string): Record<string, unknown> {
   if (generation() < 14) return { [`${path}.-=${key}`]: null };
   const { ForcedDeletion } = (
     foundry.data as unknown as { operators: { ForcedDeletion: new () => object } }
@@ -194,11 +205,29 @@ async function createOn(host: Host, effect: object, operation: object): Promise<
   return (created as EffectDocument[])[0]?.uuid ?? null;
 }
 
-const located = ({ target, location, create }: Host): Partial<InfusionData> => ({
+const located = ({ target, location, create, zone }: Host): Partial<InfusionData> => ({
   target,
   ...(location ? { location } : {}),
+  ...(zone ? { zone } : {}),
   ...(create ? { madeCarrier: true as const } : {}),
 });
+
+/** Relie la région à son infusion : sa pose n'est plus attendue. Les jetons qui s'y trouvent sont pris (zones.ts). */
+async function link({ zone }: Host, id: string): Promise<void> {
+  const region = regionAt(zone);
+  if (!region) return;
+  await region.update({
+    [`${FLAGS}.infusion`]: id,
+    ...(zoneFlags(region).pending ? without(FLAGS, 'pending') : {}),
+  });
+}
+
+/** Chez l'auteur, le nom d'une zone dit qu'il la maintient, sans la subir. */
+const maintained = () => ` (${translate('CES.Infusions.Zone.Maintained')})`;
+const zoneName = (name: string) => `${name}${maintained()}`;
+
+/** Le nom d'une infusion qui n'a plus de zone. */
+export const unzoned = (name: string): string => name.replace(maintained(), '');
 
 /**
  * Le nom et l'image de l'effet, ceux de l'action, et ce que l'infusion fait à sa cible. L'effet d'un lieu vit sur l'auteur,
@@ -207,7 +236,7 @@ const located = ({ target, location, create }: Host): Partial<InfusionData> => (
 async function contentFor(
   origin: string | null | undefined,
   points: number | null,
-  { target, actor }: Host,
+  { target, actor, zone }: Host,
   author: ActorDocument,
 ): Promise<Content> {
   const found = origin ? (resolve(origin) as unknown as ItemDocument | null) : null;
@@ -215,7 +244,12 @@ async function contentFor(
   const { statuses, changes, description, flags } =
     (target === 'location' ? null : await infusionBody(item, author)) ?? {};
   return {
-    name: infusionName(item?.name ?? translate('CES.Infusions.Name'), points),
+    name: infusionName(
+      zone
+        ? zoneName(item?.name ?? translate('CES.Infusions.Name'))
+        : (item?.name ?? translate('CES.Infusions.Name')),
+      points,
+    ),
     img: item?.img ?? 'icons/svg/aura.svg',
     ...(origin ? { origin } : {}),
     ...(statuses?.length ? { statuses } : {}),
@@ -285,6 +319,7 @@ export async function infuse(
   });
   if (!change || !effect) return refuse('invalid');
   await register(author, data.id, effect);
+  await link(host, data.id);
   return { ok: true, change };
 }
 
@@ -440,10 +475,15 @@ async function move(
   const data = dataOf(infusion);
   delete data.location;
   delete data.madeCarrier;
+  // L'ancienne zone part avec le lieu qu'elle disait (zones.ts).
+  delete data.zone;
   // Un lieu n'a pas ce que l'infusion fait à une cible : il se relit sur l'action en venant d'un lieu, ou en y allant.
   const placed = infusion.target === 'location' || host.target === 'location';
-  const content = placed
-    ? { ...(await contentFor(effect.origin, infusion.points, host, author)), name: effect.name }
+  const fresh = placed ? await contentFor(effect.origin, infusion.points, host, author) : null;
+  // Le nom dit la zone : il change quand elle arrive ou s'en va.
+  const renames = !!infusion.zone || !!host.zone;
+  const content = fresh
+    ? { ...fresh, ...(renames ? {} : { name: effect.name }) }
     : (effect.toObject() as Content);
   if (!placed) delete content._id;
   const [status, ...others] = (content.statuses ?? []) as StatusId[];
@@ -459,6 +499,7 @@ async function move(
   });
   if (!change || !uuid) return refuse('invalid');
   await register(author, id, uuid);
+  await link(host, id);
   const silent = { change: null, id, before: infusion, delta: 0 };
   await announced(reason, silent, (operation) => discard(infusion, operation));
   return { ok: true, change };
@@ -528,6 +569,8 @@ interface Task {
   writes: (ActorDocument | null)[];
   /** Au MJ actif dès qu'il y en a un, même avec les droits : une demande ne se règle que chez lui. */
   central?: boolean;
+  /** Faux : une région à écrire n'est pas à ce client. */
+  reachable?: boolean;
   play(): Promise<InfusionResult>;
 }
 
@@ -535,6 +578,8 @@ const actorOfDocument = (ref: string): ActorDocument | null => {
   const found = resolve(ref) as unknown as ItemDocument | null;
   return found?.documentName === 'Item' ? holder(found) : actorIn(ref);
 };
+
+const reaches = ({ zone }: Host): boolean => !zone || !!regionAt(zone)?.isOwner;
 
 /** Ce que fait la demande, si cet utilisateur en a le droit. */
 function prepare(
@@ -550,7 +595,11 @@ function prepare(
     if (!host || (options.upkeep !== undefined && !isUpkeep(options.upkeep))) {
       return { refused: 'invalid' };
     }
-    return { writes: [author, host.actor], play: () => infuse(author, host, options) };
+    return {
+      writes: [author, host.actor],
+      reachable: reaches(host),
+      play: () => infuse(author, host, options),
+    };
   }
 
   if (request.type === 'refuse') {
@@ -592,6 +641,7 @@ function prepare(
     if (!host) return { refused: 'invalid' };
     return {
       writes: [author, carrier, host.actor],
+      reachable: reaches(host),
       play: fresh((now) => move(author, now, host, reason)),
     };
   }
@@ -654,7 +704,7 @@ export async function request(asked: InfusionRequest): Promise<InfusionResult> {
     isSelf: boolean;
     query(name: string, data: object, options: object): Promise<InfusionResult>;
   } | null;
-  const mine = task.writes.every((actor) => actor?.isOwner);
+  const mine = task.writes.every((actor) => actor?.isOwner) && task.reachable !== false;
   if (mine && (!task.central || !gm || gm.isSelf)) return exclusive(task.play);
   if (!gm) {
     await alertRefusal(asked, task.writes);

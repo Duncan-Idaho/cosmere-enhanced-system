@@ -5,10 +5,12 @@ import { rangeOf } from '../../infusions/data';
 import { infusionReach } from '../../infusions/terms';
 import { catalogApi } from '../catalog';
 import { resolve, translate } from '../environment';
-import { distanceBetween, tokenOf } from '../positions';
+import { boxOf, distanceBetween, tokenOf } from '../positions';
+import { squares } from '../../positions/geometry';
 import { holder } from '../read';
 import type { ActorDocument, ItemDocument } from '../types';
 import { childrenOf } from './read';
+import { regionAt, regionBox } from './region';
 
 const BLOCK = 'infusionsInReach';
 const ILLUSIONS = 'illusionRecovery';
@@ -20,9 +22,17 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   }
 }
 
-/** En pieds ; `null` : un lieu, ou un jeton absent de la scène. */
-function distanceTo(author: ActorDocument, { carrier, target }: Infusion): number | null {
-  if (target === 'location') return null;
+/** De l'auteur à la région qui dit où est le lieu ; `null` : il n'est pas sur sa scène. */
+function distanceToZone(author: ActorDocument, zone: string | undefined): number | null {
+  const region = regionAt(zone);
+  const from = region && tokenOf(author.uuid);
+  if (!region?.parent || !from || from.parent !== (region.parent as unknown)) return null;
+  return squares(boxOf(from), regionBox(region)) * region.parent.grid.distance;
+}
+
+/** En pieds ; `null` : un lieu sans zone, ou un jeton absent de la scène. */
+function distanceTo(author: ActorDocument, { carrier, target, zone }: Infusion): number | null {
+  if (target === 'location') return distanceToZone(author, zone);
   const found = resolve(carrier.uuid) as unknown as ActorDocument | ItemDocument | null;
   const bearer = found?.documentName === 'Item' ? holder(found) : found;
   if (!bearer) return null;

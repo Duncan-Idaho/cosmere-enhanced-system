@@ -56,6 +56,12 @@ function listed(author: ActorDocument, id: string): Infusion | null {
   return infusion?.id === id && infusion.author === author.uuid ? infusion : null;
 }
 
+/** Cet effet est celui que la liste de l'auteur donne à l'infusion. */
+const current = ({ id, author, effect }: Infusion): boolean => {
+  const actor = actorAt(author);
+  return !!actor && linksOf(actor)[id] === effect;
+};
+
 export const infusionsBy = (author: ActorDocument): Infusion[] =>
   Object.keys(linksOf(author)).flatMap((id) => listed(author, id) ?? []);
 
@@ -117,7 +123,8 @@ export function allInfusions(): Infusion[] {
   const found = new Map<string, Infusion>();
   for (const actor of [...(game.actors as unknown as Iterable<ActorDocument>), ...own]) {
     for (const infusion of carriedBy(actor)) {
-      if (!found.has(infusion.id)) found.set(infusion.id, infusion);
+      // Pendant un déplacement, l'infusion a deux effets : celui que nomme la liste de l'auteur fait foi.
+      if (!found.has(infusion.id) || current(infusion)) found.set(infusion.id, infusion);
     }
   }
   return [...found.values()];

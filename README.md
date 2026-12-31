@@ -83,6 +83,14 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   sheet lacks it.
   An infusion shared by several characters shows its points on each of them; draining, reinfusing or reclaiming it from any of
   them changes it for all.
+- **Zones (Foundry 14):** an infusion put into a place can be shown on the map. Using *Adhesion: Adhesive Trap*, *Abrasion:
+  Reverse Abrasion*, *Tension: Surface Tension* (given to a character who has the surge and the talent) or the book's Abrasion
+  action without a target lets you place a square zone with the mouse (Escape gives up). Whoever enters a trap, or stands in it
+  when it appears, gets their own condition, allies included, never the author nor a token flying above; removing it frees
+  only them, and ending the infusion frees everyone and removes the zone. Slippery ground only announces each entry, for the
+  test to be judged. An adversary's zone is visible to the GM only. A button on the sheet marks on the map, with a one-square
+  zone, an infusion placed on a door or a lock; distances for reinfusing and reclaiming are then measured to it. Deleting the
+  zone ends the infusion. On Foundry 13 nothing changes: the place is only a text.
 - **End of scene:** a GM button in the token controls lifts Empowered (and every effect that lasts
   until then, such as a Determined given for the scene) from the selected tokens, or from the active scene and the players' characters. It does not ask for
   confirmation.
@@ -160,6 +168,7 @@ changed.
 | `infusion.place`      | places the infusion an action describes, except after a test            |
 | `infusion.upkeep`     | spends infusions at the start of their author's turn, after a window to continue or reinfuse |
 | `infusion.heal`       | heals the bearer of a healing infusion at the start of their turn                            |
+| `infusion.zone`       | Foundry 14: applies what an infusion's zone does to whoever enters it, except after a test   |
 | `braced.end`          | ends Braced on movement, attack or end of combat                        |
 | `stance.combatEnd`    | ends stances with the combat                                            |
 

@@ -991,7 +991,7 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
 ## 11. Infusions
 
 **Statut : format et API validés par l'humain le 2026-12-30 (issue #87, ses mots y sont cités). Le moteur (issue #88) et la
-dépense au tour (issue #89) sont en place.** Les types sont dans `src/api/types.ts`.
+dépense au tour (issue #89) sont en place. Les zones (issue #96) : ajout au format validé par l'humain le 2026-12-31.** Les types sont dans `src/api/types.ts`.
 
 Vocabulaire : une **infusion** est l'effet durable créé par une surge ; l'**investiture infusée**, les points qu'elle
 contient ; l'**auteur**, le Radiant qui l'a faite ; le **porteur**, le personnage ou l'objet sur lequel vit l'effet.
@@ -1014,6 +1014,7 @@ interface InfusionData {
   last: { combat: string | null; round: number | null; time: number | null } | null;
   parent?: string; // cible en plus : l'infusion d'origine
   location?: string; // le texte du lieu
+  zone?: string; // Foundry 14 : UUID de la région qui dit où est le lieu (zone, ou repère d'une case)
   madeCarrier?: true; // l'objet a été créé pour elle
   orphan?: { name: string; ranks: Record<string, number> };
 }
@@ -1056,7 +1057,8 @@ cible.
 **Sur l'action**, dans le drapeau `action` et dans le catalogue (§ 7) :
 
 ```ts
-infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[]; upkeep?: …; more?: TalentAmount; max?: TalentAmount }
+infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[]; upkeep?: …; more?: TalentAmount; max?: TalentAmount;
+  zone?: { feet?: number; scale?: number } } // Foundry 14 : l'action pose une zone (ci-dessous)
 // TalentAmount : un Amount, ou { ranks: 'grv', talent: '…' }, des rangs qui ne comptent que pour qui a ce talent
 ```
 
@@ -1102,7 +1104,8 @@ ces.infusions.pending(author); // ses poses en attente d'accord
 const posed = await ces.infusions.infuse(author, {
   surge: 'grv',
   points: 3,
-  into: { create: { name: 'Botte du garde', on: guard } }, // ou un personnage, un objet, 'self', { location: 'la porte' }
+  into: { create: { name: 'Botte du garde', on: guard } }, // ou un personnage, un objet, 'self', { location: 'la porte' },
+  // { location: 'la porte', zone: region } : une région déjà placée (Foundry 14)
   upkeep: { every: { ranks: 'grv' } },
   origin: item.uuid,
 });
@@ -1180,8 +1183,9 @@ Sans MJ connecté : seulement sur ses propres personnages ; sinon l'écriture es
 
 ### Les règles
 
-Trois règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, la pose à l'usage d'une action ;
-`infusion.upkeep`, la dépense au début du tour de l'auteur ; `infusion.heal`, le soin au début du tour du porteur.
+Quatre règles, en manuel ou en auto comme les autres (§ 6) : `infusion.place`, la pose à l'usage d'une action ;
+`infusion.upkeep`, la dépense au début du tour de l'auteur ; `infusion.heal`, le soin au début du tour du porteur ;
+`infusion.zone`, ce que la zone d'une infusion fait à qui y entre (Foundry 14, ci-dessous).
 
 - **Payer à la pose** : le système demande et retire l'investiture comme d'habitude ; les points infusés sont le montant
   validé dans sa fenêtre. **Si le test échoue ou si la pose est refusée, le socle rend l'investiture.**
@@ -1225,7 +1229,7 @@ Choisies sans l'humain, faciles à changer :
 - **Ce que l'infusion fait** (`on: 'infuse'`) est réuni dans son unique effet, sur la cible : états et changements, sans durée.
   Retirer cet effet finit donc l'infusion. Une cible immunisée à l'un de ses états refuse la pose (`immune`).
   - **Dans un objet**, l'effet n'est pas transféré : ce qu'il change n'agit pas sur qui porte l'objet. Un état donné au porteur
-    (la botte collée au sol) devra être un effet à part ; il attend les zones, hors de ce jalon.
+    (la botte collée au sol) devra être un effet à part.
   - **Un lieu** : l'effet vit sur l'auteur, qui ne doit pas le subir ; il ne fait donc rien.
   - Un effet relié à une infusion n'en portera pas toujours les points (décision de l'humain du 2026-12-29, #86 : l'auteur
     d'une zone la porte, ceux qu'elle touche ont chacun leur effet).
@@ -1303,6 +1307,9 @@ et à changer sur l'objet.
 | `ces-adhesion-full-lashing` | `adh` | Immobilized, ou Restrained avec un talent | oui |
 | `ces-tension-rigid-clothing` | `tsn` | Slowed, désavantage aux tests de Strength et de Speed | oui |
 | `ces-illumination-disguising-another` | `ill` | rien de chiffré ; dans un objet, la cadence longue du talent | non |
+| `ces-adhesion-adhesive-trap` | `adh` | un lieu, avec sa zone : Immobilized à qui entre, Restrained avec un talent | non |
+| `ces-abrasion-reverse-abrasion` | `abr` | un lieu, avec sa zone ; aucun état | non |
+| `ces-tension-surface-tension` | `tsn` | un lieu, avec une zone deux fois plus grande ; aucun état | non |
 
 - **Ajoutées d'office** à qui a le pouvoir de la surge (`type: 'power'`, `system.id` de la surge), personnages déjà en jeu compris
   (décision de l'humain du 2026-12-30), et retirées avec lui. Un adversaire sans pouvoir les reçoit s'il a l'action du livre.
@@ -1312,6 +1319,9 @@ et à changer sur l'objet.
   infusion déjà posée continue.
 - **Une action supprimée à la main ne revient pas**, sauf si la surge est perdue puis reprise. Drapeaux internes, qui peuvent
   changer sans préavis : `surge` et `granted` sur l'action, `surgeActions` sur le personnage.
+- **Les trois actions de zone** (#96) sont données à qui a le pouvoir **et** le talent du même nom. Le livre a une action pour
+  le piège et pour l'abrasion inversée, mais elle ne dépense aucune investiture : reliée par la liste intégrée, elle ne poserait
+  rien. Le sol glissant, lui, est l'action d'Abrasion du livre, reliée par la liste intégrée.
 - **Le test** prend la compétence de la surge quand l'action arrive sur un personnage : elle n'existe qu'avec le Handbook, et le
   compendium ne la nomme pas.
 - **Les actions du livre qui infusent déjà** (soigner, se déguiser, durcir une défense) sont dans la liste intégrée, sans double.
@@ -1320,6 +1330,64 @@ et à changer sur l'objet.
   système ouvre sa fenêtre de dépense, et rien n'est écrit sur l'objet.
 - **Sur soi**, seul 1 point se paie à la pose ; le reste est rendu. **Se viser avec d'autres** : on est une des cibles en plus.
 - **Vol de groupe** en combat sans le talent qui le permet : un avertissement, sans blocage.
+
+### Les zones (#96, Foundry 14)
+
+Une infusion posée sur un lieu peut dire où elle est sur la carte : une **région de scène** de Foundry 14, reliée dans les
+deux sens (`InfusionData.zone` ; sur la région, le drapeau `infusion`, l'identifiant). L'une part avec l'autre. En Foundry 13
+il n'y a pas de région : le lieu est dit par son texte, et rien de ce qui suit n'a lieu.
+
+```ts
+interface RegionFlags { infusion?: string; pending?: { request: string; author: string } } // sur la région
+interface EffectFlags { from?: { infusion: string } } // sur l'effet donné à qui entre
+// dans le drapeau `apply` d'un effet rangé, ou dans une entrée `applies`
+on: 'enter'; // posé à qui entre dans la zone, jamais à l'auteur
+test?: { skill: string; versus: string }; // posé seulement si ce test échoue
+```
+
+- **La région n'a aucun comportement à notre type** : le socle lit dans `updateToken` les régions où le jeton vient d'entrer
+  (`_regions` contre `options._priorRegions`). Module coupé, la région reste valide.
+- **Placer** : à l'usage d'une action dont `infuses` a `zone`, sans cible visée, le socle lance le placement de Foundry
+  (`canvas.regions.placeRegion`). Un carré suit le curseur de l'auteur, un clic le pose, Échap y renonce : la demande part
+  alors sans `into`, comme en Foundry 13. Il faut un jeton de l'auteur sur la scène affichée.
+  - **Taille** : `zone.feet`, sinon ce que la surge touche aux rangs de l'auteur (2,5 / 5 / 10 / 15 / 20 pieds du rang 1 au
+    rang 5), fois `zone.scale`. Le MJ retouche ensuite la région avec les outils de Foundry.
+  - **Hauteur** : celle du jeton de l'auteur. Un jeton au-dessus (en vol) n'est pas dans la zone.
+  - **Qui la voit** : tous, si l'auteur a un joueur propriétaire ; sinon le MJ seul (visibilité « Always for Gamemaster »),
+    qui la montre avec les outils de Foundry. Jamais la case « Hidden », qui couperait la région.
+  - Entre le clic et la pose, la région porte `pending`. Une pose refusée, ou jamais réglée, la retire.
+- **Chez l'auteur**, l'effet de l'infusion se nomme `<action> (maintained) [points]` et ne lui fait rien. **Chez qui entre**,
+  un effet à lui, copié de l'effet rangé (son nom est celui que voit la victime), sans durée ni points, avec `from` et
+  l'action pour `origin`. Le retirer ne libère que son porteur ; la fin de l'infusion les retire tous.
+- **Règle `infusion.zone`** : une demande par effet `on: 'enter'` de l'action, pour qui **entre**, et pour qui s'y trouve quand
+  la zone apparaît ou quand le MJ la déplace ou l'agrandit. `request.actor` est qui entre ;
+  `request.data` : `{ infusion, token, effect, test? }` (`effect` : le rang dans les `applies` de l'action).
+  - Sans `test` : en auto l'effet est posé, et un déplacement en cours s'arrête au bord ; en manuel l'entrée est annoncée
+    `due`.
+  - Avec `test` : toujours annoncée `due`, même en auto, à **chaque** entrée. Qui juge le test lance
+    `ces.rules.run(request)` s'il échoue. L'effet posé alors ne porte pas `from` : il ne finit pas avec la zone.
+  - Jamais l'auteur, ni qui porte déjà l'effet de cette zone, ni un immunisé. Libéré, on traverse le reste de la zone sans
+    être repris ; en sortir puis y rentrer reprend.
+  - Qui peut la jouer : qui possède le personnage entré ou l'auteur, ou le MJ.
+- **Le repère d'une case** : pour une chose fixée à la scène (porte, serrure). Sur la fiche de l'auteur, une infusion de lieu
+  sans région a le bouton « Placer sur la carte » : la zone de son action si elle en a une, sinon une case. Par l'API :
+  `ces.infusions.move(id, { location, zone: region })`.
+- **Distances** (réinfuser, reprendre) : de l'auteur à la région. Sans région, « distance inconnue », comme avant.
+- **Le ménage**, chez le MJ actif, sinon chez qui fait le geste, aussi à l'ouverture du monde : une région supprimée finit son
+  infusion ; une infusion finie ou déplacée retire sa région et les effets `from` ; la copie d'une scène perd les régions
+  copiées, qui désignent l'infusion de l'original. Un jeton non lié copié, seul ou avec sa scène, garde ce qu'il a infusé sur
+  lui-même ou sur un lieu sous un nouvel identifiant, sans zone. Sans MJ, les effets laissés chez des personnages qu'on ne
+  possède pas sont dits par la carte d'alerte (`orphans`, § 6).
+- **Le bord de la zone** : Foundry ne coupe un déplacement au bord d'une région que si l'un de ses comportements écoute
+  l'entrée ; sinon un jeton qui traverse la zone d'un trait n'y « entre » pas. Le MJ actif ajoute donc à la région d'une zone
+  qui pose un effet un comportement **de Foundry** (`applyActiveEffect`, sans effet). Sans MJ connecté, la zone ne prend que
+  qui s'y arrête.
+- **Limite connue** : un rechargement de la page pendant le placement laisse la pose en attente (`pending` de l'auteur) ;
+  elle se règle comme une demande sans cible.
+
+Essayé au banc en Foundry 14, en MJ et en joueur (`tests/e2e/infusions-zones.spec.ts`) : un joueur place une région qu'il
+possède et la met à jour, monde hors pause ; `_priorRegions` arrive bien dans `updateToken` ; `token.stopMovement()` arrête le
+jeton juste passé le bord ; la zone d'un PNJ est invisible au joueur (`visible` faux sur son canevas) et active.
 
 ### Une seule infusion par surge sur une défense (#95)
 

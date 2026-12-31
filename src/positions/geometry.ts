@@ -9,6 +9,8 @@ export interface Box {
   z: number;
   width: number;
   height: number;
+  /** Sa hauteur en cases ; absente : celle d'un jeton, son plus grand côté. */
+  tall?: number;
 }
 
 /** Sur un axe : 0 si les deux se recouvrent, sinon l'écart plus la case d'arrivée. */
@@ -19,7 +21,7 @@ function along(from: number, size: number, to: number, otherSize: number): numbe
 
 /** Distance en cases, la plus grande des trois dimensions. */
 export function squares(a: Box, b: Box): number {
-  const tall = (box: Box) => Math.max(box.width, box.height);
+  const tall = (box: Box) => box.tall ?? Math.max(box.width, box.height);
   return Math.max(
     along(a.x, a.width, b.x, b.width),
     along(a.y, a.height, b.y, b.height),

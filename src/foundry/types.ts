@@ -6,6 +6,7 @@ export interface EffectDocument {
   id: string;
   uuid: string;
   name: string;
+  img?: string;
   origin: string | null;
   active: boolean;
   disabled: boolean;
@@ -73,7 +74,10 @@ export interface ActorDocument {
   name: string;
   type: string;
   isOwner: boolean;
+  hasPlayerOwner?: boolean;
   isToken: boolean;
+  /** D'un jeton non lié : son jeton. */
+  token?: TokenDocument | null;
   effects: Iterable<EffectDocument> & { get(id: string): EffectDocument | undefined };
   flags: Record<string, Record<string, unknown> | undefined>;
   system: {

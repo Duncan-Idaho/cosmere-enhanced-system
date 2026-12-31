@@ -16,7 +16,7 @@ export interface Body {
   flags: Record<string, unknown>;
 }
 
-interface Data {
+export interface Data {
   statuses?: string[];
   changes?: EffectChange[];
   system?: { changes?: EffectChange[] };
@@ -27,7 +27,7 @@ interface Data {
 /** Le drapeau d'un effet rangé, sans ce qui dit quand le poser ni sa durée : les points sont la durée. */
 const STORED = ['apply', 'copied', 'duration', 'start', 'phase'];
 
-function bodyOf(data: Data): Body {
+export function bodyOf(data: Data): Body {
   const flags = Object.entries(data.flags?.[MODULE_ID] ?? {}).filter(
     ([key]) => !STORED.includes(key),
   );
@@ -39,7 +39,7 @@ function bodyOf(data: Data): Body {
   };
 }
 
-async function described({ status, value, changes = {} }: EffectTemplate): Promise<Body> {
+export async function described({ status, value, changes = {} }: EffectTemplate): Promise<Body> {
   const own = status
     ? bodyOf((await itemStateEffect(status, { value: value ?? undefined }, null)) as Data)
     : bodyOf({});

@@ -103,6 +103,8 @@ export function readInfusionData(value: unknown): InfusionData | null {
   if (!INFUSION_TARGETS.includes(target as InfusionTarget)) return null;
   if (points !== null && !isPoints(points)) return null;
   if (!isUpkeep(upkeep)) return null;
+  // La zone est celle d'un lieu.
+  if (value.zone !== undefined && !(isText(value.zone) && target === 'location')) return null;
   return structuredClone(value) as unknown as InfusionData;
 }
 
