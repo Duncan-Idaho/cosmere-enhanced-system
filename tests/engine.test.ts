@@ -15,6 +15,7 @@ function setup(
 ) {
   const announced: RuleEvent[] = [];
   const forwarded: RuleCall[] = [];
+  const lost: RuleCall[] = [];
   const errors: unknown[] = [];
   const engine = createEngine({
     activeGM: () => gm,
@@ -23,11 +24,12 @@ function setup(
       forwarded.push(call);
       return null;
     },
+    lost: async (call) => void lost.push(call),
     mode: () => mode,
     announce: (event) => announced.push(event),
     logError: (_context, error) => errors.push(error),
   });
-  return { engine, announced, forwarded, errors };
+  return { engine, announced, forwarded, lost, errors };
 }
 
 const undo = { type: 'restoreState', actor: 'Actor.a', effect: {} } as const;
@@ -149,6 +151,12 @@ describe('moteur de règles', () => {
     const none = setup('auto', 'none', false);
     expect(await none.engine.trigger(request(), 'à faire')).toBeNull();
     expect(await none.engine.run(request())).toBeNull();
+    // Ce qui aurait eu lieu et se perd est dit.
+    expect(none.lost.map(({ type }) => type)).toEqual(['trigger', 'run']);
+
+    const manual = setup('manual', 'none', false);
+    await manual.engine.trigger(request(), 'à faire');
+    expect(manual.lost).toEqual([]);
     expect(none.forwarded).toEqual([]);
   });
 

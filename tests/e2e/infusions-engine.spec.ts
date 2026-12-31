@@ -169,7 +169,8 @@ const target = (page: Page, ...wanted: string[]) =>
   }, wanted);
 
 /** Le clic d'usage sur la fiche, puis les fenêtres du système, avec ce montant d'investiture. */
-async function use(page: Page, gm: Page, item: string, amount: number) {
+/** `posted` : les messages que l'usage laisse ; sans MJ, la carte d'alerte s'ajoute à celle du système. */
+async function use(page: Page, gm: Page, item: string, amount: number, posted = 1) {
   const messages = () => gm.evaluate(() => game.messages.size as number);
   const before = await messages();
   const { sheetId, uuid } = await page.evaluate(
@@ -207,7 +208,7 @@ async function use(page: Page, gm: Page, item: string, amount: number) {
       },
       { timeout: 30_000 },
     )
-    .toBe(before + 1);
+    .toBe(before + posted);
 }
 
 /** Dans l'onglet des effets de la fiche ouverte : le bouton d'une infusion, puis la fenêtre des points. */
@@ -987,11 +988,13 @@ test('sans MJ, un joueur n’infuse que ses propres personnages, et en est avert
       call(player.page, 'infuse', `@${WORLD.character}`, { surge: 'grv', points: 1, into });
     expect(await infuse(`@${WORLD.ally}`)).toEqual({ ok: true, delta: 1 });
     expect(await infuse(`@${WORLD.adversary}`)).toEqual({ ok: false, refused: 'noGM' });
-    await expect(player.page.locator('.notification.warning').last()).toBeVisible();
+    await expect
+      .poll(() => player.page.evaluate(() => game.messages.contents.at(-1)?.content as string))
+      .toContain('ces-no-gm');
 
     // Par une action : l'investiture revient.
     await target(player.page, WORLD.adversary);
-    await use(player.page, player.page, PLAIN.name, 2);
+    await use(player.page, player.page, PLAIN.name, 2, 2);
     await expect.poll(() => changes(player.page)).toEqual(['infused 1', 'refused -2']);
     await expect.poll(() => invested(player.page)).toBe(INVESTED);
     expect(await rules(player.page)).toEqual([]);

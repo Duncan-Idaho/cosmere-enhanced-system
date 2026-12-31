@@ -3,6 +3,7 @@
 // identifiants sont ceux du système.
 import type { Browser, Page } from '@playwright/test';
 import { expect, moduleErrors, test } from './fixtures';
+import { seat } from './combat';
 import { settled } from './foundry';
 import { attendrePret, connecter, quitter, type SessionBanc } from './kit/foundry.mjs';
 import { begin, BEFORE, button, later, points, tab, windowOf } from './upkeep';
@@ -532,5 +533,137 @@ test('sans MJ, « Décider maintenant » n’ouvre rien et une seule carte alert
     await expect(alerts).toHaveCount(1);
     expect(await windowOf(player.page).count()).toBe(0);
     expect(await points(second)).toEqual(BEFORE);
+  });
+});
+
+/** Les cartes d'alerte du journal : leur texte. */
+const alerts = (page: Page): Promise<string[]> =>
+  page.evaluate(
+    (id) =>
+      game.messages.contents
+        .filter((message: any) => message.flags[id]?.noGM)
+        .map((message: any) => {
+          const box = document.createElement('div');
+          box.innerHTML = message.content;
+          return box.textContent as string;
+        }),
+    MODULE_ID,
+  );
+
+/** Les deux joueurs voient ces cartes, une par cause, chacune avec ces mots. */
+async function expectAlerts(pages: Page[], expected: string[][]) {
+  await expect.poll(async () => (await alerts(pages[0]!)).length).toBe(expected.length);
+  await settled(...pages);
+  for (const page of pages) {
+    const seen = await alerts(page);
+    expect(seen).toHaveLength(expected.length);
+    for (const [index, words] of expected.entries()) {
+      for (const word of words) expect(seen[index]).toContain(word);
+    }
+  }
+}
+
+/** Une infusion à points de l'allié, avec une cible en plus chez l'adversaire, que le joueur ne possède pas. */
+const shared = (gm: Page) =>
+  gm.evaluate(
+    async ({ id, character, ally, adversary }) => {
+      const { infusions } = game.modules.get(id).api;
+      const actor = (name: string) => game.actors.getName(name);
+      const author = actor(character);
+      const main = await infusions.infuse(author, { surge: 'grv', points: 2, into: actor(ally) });
+      const parent = main.change.after.id as string;
+      await infusions.infuse(author, { surge: 'grv', into: actor(adversary), parent });
+      return parent;
+    },
+    { id: MODULE_ID, ...WORLD },
+  );
+
+test('avec un MJ, un geste sur le personnage d’un autre passe par lui, sans carte', async ({
+  gm,
+  player,
+}) => {
+  const result = await player.page.evaluate(
+    async ({ id, adversary }) =>
+      (await game.modules.get(id).api.states.apply(game.actors.getName(adversary), 'prone')).ok,
+    names,
+  );
+  expect(result).toBe(true);
+  await settled(gm.page, player.page);
+  expect(await alerts(player.page)).toEqual([]);
+});
+
+test('sans MJ, un geste refusé prévient les deux joueurs, une seule fois', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await automate(gm.page);
+  await withoutGM({ browser, gm, player }, async (second) => {
+    const pages = [player.page, second];
+    const gestures = () =>
+      player.page.evaluate(async ({ id, character, adversary }) => {
+        const { api } = game.modules.get(id);
+        const foe = game.actors.getName(adversary);
+        const state = await api.states.apply(foe, 'prone');
+        const rule = await api.rules.run({ rule: 'life.return', actor: foe.uuid, data: {} });
+        const author = game.actors.getName(character);
+        const infused = await api.infusions.infuse(author, {
+          surge: 'grv',
+          points: 1,
+          into: foe,
+        });
+        return [state.refused, rule, infused.refused];
+      }, names);
+    expect(await gestures()).toEqual(['noGM', null, 'noGM']);
+    expect(await gestures()).toEqual(['noGM', null, 'noGM']);
+    await expectAlerts(pages, [[WORLD.adversary], [WORLD.adversary], [WORLD.adversary]]);
+    await tab(second, 'chat');
+    await expect(second.locator('#chat .chat-message:has(.ces-no-gm)')).toHaveCount(3);
+  });
+});
+
+for (const gesture of ['retirée à la main', 'finie'] as const) {
+  test(`sans MJ, une infusion partagée ${gesture} laisse des effets sans origine : une carte les nomme`, async ({
+    browser,
+    gm,
+    player,
+  }) => {
+    const parent = await shared(gm.page);
+    await withoutGM({ browser, gm, player }, async (second) => {
+      await player.page.evaluate(
+        async ({ id, parent, gesture }) => {
+          const { infusions } = game.modules.get(id).api;
+          if (gesture === 'finie') await infusions.end(parent);
+          else await (await (globalThis as any).fromUuid(infusions.get(parent).effect)).delete();
+        },
+        { id: MODULE_ID, parent, gesture },
+      );
+      await expectAlerts([player.page, second], [[WORLD.adversary]]);
+    });
+  });
+}
+
+test('sans MJ, une rencontre qui avance prévient une fois, et nomme qui attend', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await automate(gm.page);
+  await gm.page.evaluate(async ({ id, character }) => {
+    const actor = game.actors.getName(character);
+    await game.modules
+      .get(id)
+      .api.states.apply(actor, 'afflicted', { value: { formula: '1d4', damageType: 'vital' } });
+  }, names);
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await withoutGM({ browser, gm, player }, async (second) => {
+    const row = (page: Page, name: string) =>
+      page.locator('#combat li.combatant').filter({ hasText: name });
+    await row(player.page, WORLD.character).locator('[data-action="activateCombatant"]').click();
+    await expectAlerts([player.page, second], [[WORLD.character]]);
+    await row(player.page, WORLD.ally).locator('[data-action="activateCombatant"]').click();
+    await settled(player.page, second);
+    await expectAlerts([player.page, second], [[WORLD.character]]);
   });
 });

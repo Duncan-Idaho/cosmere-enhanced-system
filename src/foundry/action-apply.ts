@@ -19,6 +19,7 @@ import { isValued } from '../states/values';
 import { collectChanges } from './announce';
 import { catalogApi, partsOf, usedEffects } from './catalog';
 import { markReplaced } from './duplicates';
+import { alertNoGM, noGM } from './no-gm';
 import { actorOf, config, generation, logError, resolve } from './environment';
 import { changesOf, healthOf, readDuration, setHealth, statusesOf, summarize } from './read';
 import { anchor, currentStart, phaseFlag } from './start';
@@ -261,17 +262,45 @@ function union({ follow, offered }: Parts): Selection {
   };
 }
 
-function recipientsOf(where: 'self' | 'targets', actor: ActorDocument, targets: string[]) {
-  if (where === 'self') return [actor];
+function aimed(targets: string[]): ActorDocument[] {
   return targets.flatMap((uuid) => {
     try {
-      const target = actorOf(uuid);
-      // Sans MJ actif, un joueur ne peut pas écrire sur la cible d'un autre.
-      return target.isOwner ? [target] : [];
+      return [actorOf(uuid)];
     } catch (error) {
       logError('action use', error);
       return [];
     }
+  });
+}
+
+// Sans MJ actif, un joueur ne peut pas écrire sur la cible d'un autre.
+const recipientsOf = (where: 'self' | 'targets', actor: ActorDocument, targets: string[]) =>
+  where === 'self' ? [actor] : aimed(targets).filter(({ isOwner }) => isOwner);
+
+/** Les cibles que l'action aurait changées et qui sont laissées : le dire. */
+async function alertLeft(
+  item: ItemDocument,
+  rule: ActionRule,
+  { applies, removes }: Selection,
+  targets: string[],
+): Promise<void> {
+  if (!noGM()) return;
+  const applied = applies.some((index) => rule.applies![index]!.target === 'targets');
+  const left = aimed(targets).filter(
+    (target) =>
+      !target.isOwner &&
+      (applied ||
+        removes.some((index) => {
+          const { status, from } = rule.removes![index]!;
+          return from === 'targets' && summarize(target, status).instances.length > 0;
+        })),
+  );
+  if (!left.length) return;
+  await alertNoGM({
+    cause: 'action',
+    key: `action:${item.uuid}:${left.map(({ uuid }) => uuid)}`,
+    actors: left,
+    data: { item: item.name },
   });
 }
 
@@ -310,6 +339,7 @@ export async function playApply(
   const selection = only ? parts[only] : union(parts);
   const reason: Reason = { rule: 'action.use', label: item.name, item: uuid };
   const effects = rule.from === 'item' ? usedEffects(item) : [];
+  await alertLeft(item, rule, selection, targets);
 
   let acted = false;
   const changes: StateChange[] = [];

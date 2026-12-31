@@ -6,8 +6,10 @@ import { ruleMode } from '../rules/automation';
 import { createEngine, type RuleCall } from '../rules/engine';
 import { RULE_IDS } from '../rules/ids';
 import { automation } from '../settings/settings';
-import { config, hooks, logError } from './environment';
+import { config, hooks, logError, translate } from './environment';
+import { alertNoGM } from './no-gm';
 import { senderOf } from './sender';
+import type { ActorDocument } from './types';
 
 const QUERY = `${MODULE_ID}.rules`;
 const isRuleId = (id: unknown): boolean => (RULE_IDS as readonly unknown[]).includes(id);
@@ -25,6 +27,14 @@ const engine = createEngine({
       query(name: string, data: object, options: object): Promise<RuleEvent | null>;
     };
     return gm.query(QUERY, call, { timeout: 60_000 });
+  },
+  lost({ request: { rule, actor } }) {
+    return alertNoGM({
+      cause: 'rule',
+      key: `rule:${rule}:${actor}`,
+      actors: [fromUuidSync(actor as never) as unknown as ActorDocument | null],
+      data: { rule: translate(`CES.Rules.${rule}.Name`) },
+    });
   },
   mode: (rule) => ruleMode(automation(), rule),
   announce: (event) => void hooks().callAll(`${MODULE_ID}.rule`, event),

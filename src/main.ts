@@ -6,6 +6,7 @@ import { suspendDuplicates } from './foundry/duplicates';
 import { hooks } from './foundry/environment';
 import { refreshActors, wrapPreparation } from './foundry/prepare';
 import { takeOverExpiry } from './foundry/native-expiry';
+import { registerNoGM } from './foundry/no-gm';
 import { registerAnchor } from './foundry/start';
 import { registerErudition } from './foundry/handbook-erudition';
 import { registerHealth } from './foundry/health';
@@ -63,6 +64,7 @@ Hooks.once('init', () => {
   registerOfferQuery();
   registerLater();
   registerTurnsQuery();
+  registerNoGM();
   registerTurnRules();
   watchTurns();
   registerRest();

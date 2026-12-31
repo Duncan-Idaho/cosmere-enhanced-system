@@ -5,6 +5,7 @@ import type { Infusion } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { type CardData, closes, readCard, type Waiting } from '../../infusions/later';
 import { config, hooks, logError, translate } from '../environment';
+import { alertNoGM } from '../no-gm';
 import { play } from '../rules';
 import { senderOf } from '../sender';
 import type { StepContext } from '../turns';
@@ -222,16 +223,9 @@ function reopen(id: string, user: UserDocument | undefined): Refusal | null {
 // Le bouton, chez tous
 // ---------------------------------------------------------------------------------------------------------------------
 
-const alerted = new Set<string>();
-
-/** Sans MJ, rien ne se perd en silence : une carte le dit à tous, une fois par attente. */
-export async function alertNoGM(author: ActorDocument | null, key: string): Promise<void> {
-  if (alerted.has(key)) return;
-  alerted.add(key);
-  const row = document.createElement('p');
-  row.textContent = text('NoGM', { name: author?.name ?? '' });
-  await post(author, row.outerHTML);
-}
+/** Sans MJ, la dépense en attente ne se règle pas : une fois par attente. */
+export const alertLater = (author: ActorDocument | null, key: string): Promise<void> =>
+  alertNoGM({ cause: 'later', key: `later:${key}`, actors: [author] });
 
 async function click(message: Message, button: HTMLButtonElement): Promise<void> {
   button.disabled = true;
@@ -239,7 +233,7 @@ async function click(message: Message, button: HTMLButtonElement): Promise<void>
     const gm = game.users!.activeGM as unknown as UserDocument | null;
     if (!gm) {
       const data = cardOf(message);
-      return await alertNoGM(data && actorAt(data.request.actor), message.id);
+      return await alertLater(data && actorAt(data.request.actor), message.id);
     }
     const answer = (
       gm.isSelf

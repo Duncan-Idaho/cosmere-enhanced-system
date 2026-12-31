@@ -38,7 +38,8 @@ du travail est dans les issues GitHub.
   Determined et Focused ne sont pas liés à la scène (décision de l'humain du 2026-12-25).
 - **Sans MJ, rien ne se perd en silence** (2026-12-30, #89) : quand l'absence de MJ fait refuser un geste ou laisse un mauvais
   état (investiture perdue, effet orphelin), une carte alerte les joueurs, pour qu'ils puissent régler le problème ensemble.
-  Vaut pour tout code nouveau ; les cas existants, et qui affiche la carte : #103.
+  Vaut pour tout code nouveau : le socle poste la carte lui-même, par `alertNoGM` (`src/foundry/no-gm.ts`), chez le seul client à
+  qui la perte arrive (#103).
 
 ## Principe
 

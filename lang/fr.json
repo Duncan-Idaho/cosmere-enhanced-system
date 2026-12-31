@@ -357,7 +357,6 @@
       "Done": "{name} a infusé {target}",
       "Failed": "{name} : l'infusion n'a pas pu être posée, l'investiture est rendue.",
       "NothingPaid": "{item} : aucune investiture dépensée, aucune infusion n'est posée.",
-      "NoGM": "Aucun MJ n'est connecté : une infusion ne peut viser que vos propres personnages.",
       "Refusal": {
         "noGM": "Aucun MJ n'est connecté.",
         "noRight": "Vous n'avez pas les droits sur ce personnage.",
@@ -399,7 +398,6 @@
         "Settled": "Réglé",
         "Nothing": "{name} : plus rien à dépenser.",
         "CombatOver": "{name} : la rencontre est finie, rien n'est dépensé.",
-        "NoGM": "Aucun MJ n'est connecté : les infusions de {name} ne peuvent pas être réglées. Les points de ce tour ne sont pas dépensés ; un MJ devra les régler.",
         "Refusal": {
           "noRight": "Ce personnage n'est pas à vous.",
           "settled": "Ces infusions sont déjà réglées.",
@@ -608,6 +606,40 @@
     "SurgeActions": {
       "Name": "Donner les actions des surges",
       "Hint": "Un personnage qui a une surge reçoit les actions qui posent ses infusions (Gravitation : vol, Adhésion : fixation complète…), et les perd avec elle. Une action supprimée à la main ne revient pas. Coupé, celles que le module a données sont retirées."
+    },
+    "NoGM": {
+      "Title": "Aucun MJ n'est connecté",
+      "state": "{user} ne peut pas {gesture} sur {names} : ce personnage n'est pas à {user}. Rien n'a changé : son joueur peut le faire, ou un MJ plus tard.",
+      "rule": "La règle « {rule} » n'a pas été appliquée à {names}. Son joueur peut la jouer, ou un MJ plus tard.",
+      "action": "{item} n'a pas agi sur {names}. Les états sont à poser ou retirer à la main par leur joueur, ou par un MJ plus tard.",
+      "infusion": "{user} ne peut pas {gesture} : il faudrait écrire sur {names}. Rien n'a été dépensé ; leur joueur ou un MJ pourra le faire.",
+      "placement": "Une infusion ne peut pas être posée sur {names}.",
+      "upkeep": "Les infusions de {name} sur {names} ({infusions}) n'ont pas pu dépenser. Un MJ devra les régler.",
+      "orphans": "Des effets d'une infusion de {author} restent sur {names}, sans origine. Leur joueur peut les retirer à la main, ou un MJ plus tard.",
+      "points": "Une infusion de {author} a disparu avec ses points ({points}). Ses effets restent sur {names}, sans origine : à retirer à la main par leur joueur ou un MJ, qui pourra reposer l'infusion.",
+      "adopted": "Une infusion de {author} est arrivée sur {host} sans entrer dans sa liste : elle ne dépensera pas. Un MJ devra la régler.",
+      "later": "Les infusions de {names} ne peuvent pas être réglées. Les points de ce tour ne sont pas dépensés ; un MJ devra les régler.",
+      "combat": "La rencontre avance sans que les règles soient jouées. À régler à la main pour {names} :",
+      "Infusions": "infusions à dépenser",
+      "Durations": "états à faire finir",
+      "State": {
+        "apply": "poser {state}",
+        "remove": "retirer l'état {state}",
+        "restore": "remettre un état"
+      },
+      "Gesture": {
+        "infuse": "infuser",
+        "reinfuse": "réinfuser",
+        "drain": "drainer",
+        "recover": "reprendre l'investiture",
+        "move": "déplacer l'infusion",
+        "end": "finir l'infusion",
+        "refuse": "refuser la pose"
+      },
+      "Placement": {
+        "refused": "La pose de {name} est annulée et son investiture rendue. À refaire quand un MJ sera là.",
+        "more": "{name} a infusé la cible principale, pas les autres. Un MJ pourra les ajouter."
+      }
     }
   }
 }
