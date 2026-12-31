@@ -1,0 +1,74 @@
+{
+  "_id": "cesAbrReverseAbr",
+  "_key": "!items!cesAbrReverseAbr",
+  "name": "Abrasion: Reverse Abrasion",
+  "type": "action",
+  "img": "icons/svg/wall-direction.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-abrasion-reverse-abrasion",
+    "type": "basic",
+    "description": {
+      "value": "<p>Infuse an object or a portion of a surface to increase its friction instead of removing it, as large as your ranks in Abrasion allow. In Foundry 14, you place the zone on the map. Nothing is applied automatically: the GM grants what the easier grip is worth.</p>",
+      "chat": "<p>Infuse an object or a portion of a surface to increase its friction instead of removing it, as large as your ranks in Abrasion allow. In Foundry 14, you place the zone on the map. Nothing is applied automatically: the GM grants what the easier grip is worth.</p>",
+      "short": "<p>Infuse an object or a portion of a surface to increase its friction instead of removing it, as large as your ranks in Abrasion allow. In Foundry 14, you place the zone on the map. Nothing is applied automatically: the GM grants what the easier grip is worth.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "abr",
+          "into": ["item", "location"],
+          "zone": {}
+        }
+      },
+      "surge": {
+        "power": "abr",
+        "action": "776ff03c77fa67e3fb1e7a4d5448acd920eb81feb7fd71096297240255c610de",
+        "talent": "776ff03c77fa67e3fb1e7a4d5448acd920eb81feb7fd71096297240255c610de"
+      }
+    }
+  }
+}

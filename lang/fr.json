@@ -295,6 +295,18 @@
       "disguisingAnother": {
         "Name": "Illumination : déguiser quelqu’un",
         "Description": "<p>Vous couvrez un autre personnage d’un déguisement illusoire, tant que l’infusion dure. Le MJ peut demander un test d’Illumination si quelqu’un regarde de près. Avec Lingering Lightweavings, une infusion mise dans un objet, comme une gemme, dépense 1 point tous les quelques rounds : autant que vos rangs en Illumination.</p>"
+      },
+      "adhesiveTrap": {
+        "Name": "Adhésion : piège adhésif",
+        "Description": "<p>Vous infusez une portion de surface au lieu d’objets, de la taille que permettent vos rangs en Adhésion. En Foundry 14, vous placez la zone sur la carte : tout autre personnage qui s’y trouve, y entre ou y est poussé est collé, Immobilized jusqu’à la fin de l’infusion, ou Restrained si vous avez Living Adhesion. Retirer l’effet ne libère que ce personnage ; il est repris s’il y revient.</p>"
+      },
+      "reverseAbrasion": {
+        "Name": "Abrasion : abrasion inversée",
+        "Description": "<p>Vous infusez un objet ou une portion de surface pour en augmenter la friction au lieu de la retirer, de la taille que permettent vos rangs en Abrasion. En Foundry 14, vous placez la zone sur la carte. Rien n’est appliqué automatiquement : le MJ accorde ce que vaut la meilleure prise.</p>"
+      },
+      "surfaceTension": {
+        "Name": "Tension : tension de surface",
+        "Description": "<p>Vous infusez la surface d’un liquide pour qu’on puisse y marcher, sur une zone deux fois plus grande que ce que permettent d’ordinaire vos rangs en Tension. En Foundry 14, vous placez la zone sur la carte. Rien n’est appliqué automatiquement.</p>"
       }
     },
     "Requires": {
@@ -528,7 +540,8 @@
         "use": "à l'usage",
         "hit": "à la touche",
         "graze": "à la touche ou à l'effleurement",
-        "infuse": "avec l'infusion"
+        "infuse": "avec l'infusion",
+        "enter": "à l’entrée dans la zone"
       },
       "TurnOfOrigin": "compté sur les tours de qui l'utilise",
       "AllowedWhile": "Permise malgré : {statuses}",
@@ -618,7 +631,8 @@
         "ask": "gratuit avec 1 investiture, à juger par le MJ"
       },
       "WithTalent": "avec un talent",
-      "WithoutTalent": "sans un talent"
+      "WithoutTalent": "sans un talent",
+      "OnFailedTest": "si un test échoue"
     },
     "SurgeActions": {
       "Name": "Donner les actions des surges",

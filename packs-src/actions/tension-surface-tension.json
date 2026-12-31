@@ -1,0 +1,76 @@
+{
+  "_id": "cesTsnSurfaceTen",
+  "_key": "!items!cesTsnSurfaceTen",
+  "name": "Tension: Surface Tension",
+  "type": "action",
+  "img": "icons/svg/waterfall.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-tension-surface-tension",
+    "type": "basic",
+    "description": {
+      "value": "<p>Infuse the surface of a liquid so that characters can walk on it, over an area twice as large as your ranks in Tension normally allow. In Foundry 14, you place the zone on the map. Nothing is applied automatically.</p>",
+      "chat": "<p>Infuse the surface of a liquid so that characters can walk on it, over an area twice as large as your ranks in Tension normally allow. In Foundry 14, you place the zone on the map. Nothing is applied automatically.</p>",
+      "short": "<p>Infuse the surface of a liquid so that characters can walk on it, over an area twice as large as your ranks in Tension normally allow. In Foundry 14, you place the zone on the map. Nothing is applied automatically.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "tsn",
+          "into": ["location"],
+          "zone": {
+            "scale": 2
+          }
+        }
+      },
+      "surge": {
+        "power": "tsn",
+        "action": "942705f6e155efdc500fef3213c051e5ff4220b012ca1fce41c18122162463ce",
+        "talent": "942705f6e155efdc500fef3213c051e5ff4220b012ca1fce41c18122162463ce"
+      }
+    }
+  }
+}

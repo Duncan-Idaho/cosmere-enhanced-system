@@ -110,6 +110,7 @@ export function applyLine(words: Words, effect: EffectTemplate): string {
     parts.push(words.duration({ value: null, units: 'seconds', expiry: null, ...duration }));
     if (turnOf === 'origin') parts.push(words.t('CES.Item.TurnOfOrigin'));
   }
+  if (effect.test) parts.push(words.t('CES.Item.OnFailedTest'));
   if (effect.talent) parts.push(words.t('CES.Item.WithTalent'));
   if (effect.withoutTalent) parts.push(words.t('CES.Item.WithoutTalent'));
   if (changes) parts.push(...contributionLines(words, changes));

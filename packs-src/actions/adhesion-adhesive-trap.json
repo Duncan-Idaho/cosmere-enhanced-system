@@ -1,0 +1,119 @@
+{
+  "_id": "cesAdhAdhesTrap0",
+  "_key": "!items!cesAdhAdhesTrap0",
+  "name": "Adhesion: Adhesive Trap",
+  "type": "action",
+  "img": "icons/svg/trap.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-adhesion-adhesive-trap",
+    "type": "basic",
+    "description": {
+      "value": "<p>Infuse a portion of a surface instead of objects, as large as your ranks in Adhesion allow. In Foundry 14, you place the zone on the map: any other character who is in it, enters it or is pushed into it is stuck, Immobilized until the infusion ends, or Restrained if you have Living Adhesion. Removing the effect frees that character only; they are caught again if they come back in.</p>",
+      "chat": "<p>Infuse a portion of a surface instead of objects, as large as your ranks in Adhesion allow. In Foundry 14, you place the zone on the map: any other character who is in it, enters it or is pushed into it is stuck, Immobilized until the infusion ends, or Restrained if you have Living Adhesion. Removing the effect frees that character only; they are caught again if they come back in.</p>",
+      "short": "<p>Infuse a portion of a surface instead of objects, as large as your ranks in Adhesion allow. In Foundry 14, you place the zone on the map: any other character who is in it, enters it or is pushed into it is stuck, Immobilized until the infusion ends, or Restrained if you have Living Adhesion. Removing the effect frees that character only; they are caught again if they come back in.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [
+    {
+      "_id": "cesTrapImmobile0",
+      "_key": "!items.effects!cesAdhAdhesTrap0.cesTrapImmobile0",
+      "name": "Stuck: Adhesive Trap",
+      "img": "icons/svg/trap.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": ["immobilized"],
+      "system": {},
+      "changes": [],
+      "description": "",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "targets",
+            "on": "enter",
+            "withoutTalent": "f8bd54daf57dc55b24a21106f2dd9133297867754a1e7fa9c25e960f5e30cf0b"
+          }
+        }
+      }
+    },
+    {
+      "_id": "cesTrapRestrain0",
+      "_key": "!items.effects!cesAdhAdhesTrap0.cesTrapRestrain0",
+      "name": "Stuck: Adhesive Trap",
+      "img": "icons/svg/trap.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": ["restrained"],
+      "system": {},
+      "changes": [],
+      "description": "",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "targets",
+            "on": "enter",
+            "talent": "f8bd54daf57dc55b24a21106f2dd9133297867754a1e7fa9c25e960f5e30cf0b"
+          }
+        }
+      }
+    }
+  ],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "adh",
+          "into": ["location"],
+          "zone": {}
+        }
+      },
+      "surge": {
+        "power": "adh",
+        "action": "09a4908c177a19d4a89814b7e36ba31c6fe4ac07836f7725d870c558f7a9eff0",
+        "talent": "09a4908c177a19d4a89814b7e36ba31c6fe4ac07836f7725d870c558f7a9eff0"
+      }
+    }
+  }
+}

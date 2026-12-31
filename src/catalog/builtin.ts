@@ -403,6 +403,12 @@ export const BUILTIN: Entries = {
   '5ad8b04847202dbe298ad789b67922790dfb59d642e742566ade89ef5d891008': {
     applies: [{ status: 'exhausted', target: 'targets', on: 'hit' }],
   },
+  '5bc08c9fad93d0732692779e1d219e50d522295faa56bafc775bd6e4c477c650': {
+    infuses: { surge: 'abr', into: ['self', 'item', 'location'], zone: {} },
+    applies: [
+      { status: 'prone', target: 'targets', on: 'enter', test: { skill: 'agi', versus: 'abr' } },
+    ],
+  },
   '5d1337685a229838f0cff566248134a9709f89eb81c8cda98568d285933df19d': {
     texts: ['884e7a9ba0e3', '2fec7bfca9dc'],
     movement: { distance: { feet: 0 }, ask: true },
