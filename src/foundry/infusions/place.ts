@@ -16,10 +16,11 @@ import type { RuleCall } from '../../rules/engine';
 import { automation } from '../../settings/settings';
 import { catalogApi } from '../catalog';
 import { actorOf, hooks, logError, resolve, translate } from '../environment';
+import { alertNoGM } from '../no-gm';
 import { play, propose, registerRule } from '../rules';
 import type { ActorDocument, ItemDocument } from '../types';
 import { pendingOf, ranksOf } from './read';
-import { exclusive, hostOf, infuse, owns, refund, takePending, userAt, warnNoGM } from './write';
+import { exclusive, hostOf, infuse, owns, refund, takePending, userAt } from './write';
 
 const RULE = 'infusion.place';
 
@@ -81,6 +82,20 @@ async function giveBack(author: ActorDocument, trace: PendingInfusion) {
   return null;
 }
 
+/** `refused` : investiture rendue ; `more` : des cibles en plus sont laissées. */
+const alertPlacement = (
+  kind: 'refused' | 'more',
+  request: string,
+  author: ActorDocument,
+  targets: ActorDocument[],
+) =>
+  alertNoGM({
+    cause: 'placement',
+    key: `placement:${request}:${kind}`,
+    actors: targets,
+    lines: [translate(`CES.NoGM.Placement.${kind}`, { name: author.name })],
+  });
+
 async function place(request: RuleRequest) {
   const author = actorOf(request.actor);
   const { request: id, into, more, surge } = dataIn(request);
@@ -102,10 +117,13 @@ async function place(request: RuleRequest) {
   if (!main?.ok) return giveBack(author, trace);
   const parent = main.change.after!.id;
   const allowed = rule.more ? resolveAmount(rule.more, ranksOf(author)) : 0;
+  const left: ActorDocument[] = [];
   for (const uuid of (Array.isArray(more) ? more : []).slice(0, allowed)) {
     const other = hostOf(uuid, author);
     if (other?.actor.isOwner) await infuse(author, other, { ...common, into: uuid, parent });
+    else if (other) left.push(other.actor);
   }
+  if (left.length) await alertPlacement('more', id, author, left);
   const { carrier, location } = main.change.after!;
   return {
     label: translate('CES.Infusions.Done', {
@@ -164,10 +182,10 @@ async function begin(
   const asked: RuleRequest = { rule: RULE, actor: author.uuid, data };
   const host = hostOf(into, author);
   if (host && !host.actor.isOwner && !game.users!.activeGM) {
-    warnNoGM();
     await exclusive(async () => {
       if (pendingOf(author)[request]) await refund(author, trace, request);
     });
+    await alertPlacement('refused', request, author, [host.actor]);
     return;
   }
   const label = translate('CES.Infusions.Due', {

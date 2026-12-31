@@ -330,7 +330,6 @@
       "Done": "{name} infused {target}",
       "Failed": "{name}: the infusion could not be placed, the Investiture is given back.",
       "NothingPaid": "{item}: no Investiture was spent, no infusion is placed.",
-      "NoGM": "No GM is connected: an infusion can only target your own characters.",
       "Refusal": {
         "noGM": "No GM is connected.",
         "noRight": "You do not have the rights on this character.",
@@ -372,7 +371,6 @@
         "Settled": "Settled",
         "Nothing": "{name}: nothing left to spend.",
         "CombatOver": "{name}: the combat is over, nothing is spent.",
-        "NoGM": "No GM is connected: the infusions of {name} cannot be settled. The points of this turn are not spent; a GM must settle them.",
         "Refusal": {
           "noRight": "This character is not yours.",
           "settled": "These infusions are already settled.",
@@ -564,6 +562,40 @@
       "Recovers": "Reclaims points from one's infusions",
       "InfusionReach": "Infusion range: {feet} ft",
       "InfusionBond": "Spren bond range: {feet} ft"
+    },
+    "NoGM": {
+      "Title": "No GM is connected",
+      "state": "{user} cannot {gesture} on {names}: {user} does not own this character. Nothing changed: its player can do it, or a GM later.",
+      "rule": "The rule “{rule}” was not applied to {names}. Its player can play it, or a GM later.",
+      "action": "{item} did not act on {names}. Their player, or a GM later, has to apply or remove the conditions by hand.",
+      "infusion": "{user} cannot {gesture}: this would write on {names}. Nothing was spent; their player or a GM can do it.",
+      "placement": "An infusion cannot be placed on {names}.",
+      "upkeep": "The infusions of {name} on {names} ({infusions}) could not spend. A GM has to settle them.",
+      "orphans": "Effects of an infusion of {author} remain on {names} with no origin. Their player can remove them by hand, or a GM later.",
+      "points": "An infusion of {author} is gone along with its points ({points}). Its effects remain on {names} with no origin: their player or a GM removes them by hand, and can place the infusion again.",
+      "adopted": "An infusion of {author} arrived on {host} without entering their list: it will not spend. A GM has to settle it.",
+      "later": "The infusions of {names} cannot be settled. The points of this turn are not spent; a GM must settle them.",
+      "combat": "The combat moves on without the rules being played. Settle by hand for {names}:",
+      "Infusions": "infusions to spend",
+      "Durations": "conditions to end",
+      "State": {
+        "apply": "apply {state}",
+        "remove": "remove the condition {state}",
+        "restore": "restore a condition"
+      },
+      "Gesture": {
+        "infuse": "infuse",
+        "reinfuse": "reinfuse",
+        "drain": "drain",
+        "recover": "reclaim Investiture",
+        "move": "move the infusion",
+        "end": "end the infusion",
+        "refuse": "refuse the placement"
+      },
+      "Placement": {
+        "refused": "The placement of {name} is cancelled and the Investiture given back. Do it again once a GM is there.",
+        "more": "{name} infused the main target, not the others. A GM can add them."
+      }
     }
   }
 }

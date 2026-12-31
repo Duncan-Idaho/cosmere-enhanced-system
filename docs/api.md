@@ -263,7 +263,8 @@ const removed = await ces.states.remove(actor, 'prone', { reason: { rule: 'prone
 if (removed.ok && removed.change.undo) await ces.states.restore(removed.change.undo);
 ```
 
-- Sans droit sur le personnage, l'écriture est faite par le MJ actif ; sans MJ actif, elle est refusée (`noGM`).
+- Sans droit sur le personnage, l'écriture est faite par le MJ actif ; sans MJ actif, elle est refusée (`noGM`), et une
+  carte le dit à tous (§ 6, « Sans MJ : la carte d'alerte »).
 - `apply` respecte l'immunité du système. `remove` ne retire jamais l'effet d'un objet (`item`).
 - L'annulation n'existe que pour un état retiré et un niveau rendu. Les dégâts ont celle du système.
 
@@ -635,6 +636,32 @@ Précisions de l'implémentation (#6) :
   - **Sans MJ actif** : tout geste et `rules.run` se jouent chez ce client, s'il a des droits sur le personnage ; sinon rien,
     et `rules.run` rend `null`. Une action laisse alors les cibles que ce joueur ne possède pas.
   - Une écoute de `rule` ne doit donc pas supposer qu'elle est chez un MJ.
+
+### Sans MJ : la carte d'alerte
+
+Quand l'absence de MJ fait refuser un geste ou laisse un mauvais état, le socle poste une carte de chat que tous les joueurs
+voient (décisions de l'humain du 2026-12-30, #89 et #103) : ce qui n'a pas eu lieu, sur quels personnages, et comment le
+régler à la main. Le client à qui la perte arrive la poste, et lui seul ; **une seule carte par cause**, tant qu'aucun MJ
+n'est revenu. Rien avec un MJ connecté, ni quand le joueur a les droits qu'il faut.
+
+| `cause` | Quand |
+| --- | --- |
+| `state` | poser, retirer ou remettre un état sur le personnage d'un autre |
+| `rule` | une règle (`rules.run`, ou en auto) sur un personnage sans droits |
+| `action` | une action qui laisse des cibles que le joueur ne possède pas |
+| `infusion` | un geste de `infusions` refusé (`noGM`) |
+| `placement` | une pose refusée (investiture rendue), ou des cibles en plus laissées |
+| `upkeep` | des infusions qui ne peuvent pas dépenser, faute de droits sur leur porteur |
+| `orphans` | des cibles en plus restées sans origine |
+| `points` | les points d'une infusion perdus, faute d'héritière |
+| `adopted` | une infusion arrivée chez un joueur sans entrer dans la liste de son auteur |
+| `later` | la dépense laissée en attente (§ 11) |
+| `combat` | une rencontre qui avance : une carte par rencontre, qui nomme qui a des infusions, un état à échéance ou une règle d'étape en auto |
+
+L'annonce `cosmere-enhanced-system.noGM` part chez le client qui a posté la carte :
+`{ cause, actors /* UUID */, text /* traduit */, user }`. La vision d'un Disoriented et le Surprised d'une blessure ne
+s'alertent pas : ils attendent le MJ et se règlent à son retour, ou avec la rencontre.
+
 - Une règle en auto qui ne peut pas agir seule (Afflicted sans montant lisible) est annoncée `due`, avec `mode: 'auto'`.
 - Les règles d'un même personnage passent l'une après l'autre.
 - Un réglage du monde à choix accompagne une règle quand « manuel ou auto » ne suffit pas, sous elle dans la fenêtre
@@ -1130,7 +1157,8 @@ Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
 | `drain`                                          | qui possède `by` ou le porteur, ou le MJ                 |
 | accepter, changer ou refuser une pose en attente | qui possède la cible, ou le MJ                           |
 
-Sans MJ connecté : seulement sur ses propres personnages ; sinon l'écriture est refusée (`noGM`).
+Sans MJ connecté : seulement sur ses propres personnages ; sinon l'écriture est refusée (`noGM`), avec la carte d'alerte
+(§ 6).
 
 ### Les règles
 
@@ -1165,8 +1193,8 @@ Choisies sans l'humain, faciles à changer :
 - **Rien de payé** : sans investiture dépensée, seule une infusion sur soi est posée ; un avertissement le dit.
 - **Accepter ou refuser** : la cible jugée est celle de `request.data.into`. Sans elle, c'est au MJ. Une pose qui échoue une fois
   la trace effacée rend l'investiture.
-- **Sans MJ connecté**, une pose sur le personnage d'un autre est refusée tout de suite : l'investiture revient, avec un
-  avertissement.
+- **Sans MJ connecté**, une pose sur le personnage d'un autre est refusée tout de suite : l'investiture revient, avec la
+  carte d'alerte (§ 6).
 - **`refused`** : `before` et `after` sont `null`, `delta` est négatif (les points rendus), `reason.item` est l'action.
 - **Qui demande** : le MJ actif lit l'expéditeur dans l'événement de Foundry (`userQuery`), que le serveur remplit
   (`src/foundry/sender.ts`). Un identifiant écrit dans la demande ne compte pas ; sans expéditeur connu, elle est refusée.

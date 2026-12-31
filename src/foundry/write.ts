@@ -19,6 +19,7 @@ import { buildValue, isValued, type ValueData } from '../states/values';
 import { collectChanges, REGAINED } from './announce';
 import { durationNote } from './describe';
 import { actorOf, config, generation, logError, translate, vocabulary } from './environment';
+import { alertNoGM } from './no-gm';
 import { healthOf, NO_START, readInstance, readPhase, setHealth, summarize } from './read';
 import { anchor, currentStart, phaseFlag } from './start';
 import type { ActorDocument, EffectDocument } from './types';
@@ -318,6 +319,25 @@ function perform(actor: ActorDocument, request: WriteRequest): Promise<StateResu
 const actorIn = (request: WriteRequest) =>
   actorOf(request.type === 'restore' ? request.undo.actor : request.actor);
 
+/** Le nom de l'état demandé ; `null` : la demande désigne un effet. */
+function statusName(request: WriteRequest): string | null {
+  const status = request.type === 'apply' ? request.status : undefined;
+  const id = request.type === 'remove' ? request.target : status;
+  const found = [...config().statusEffects].find((each) => each.id === id);
+  return found ? translate((found as unknown as { name: string }).name) : null;
+}
+
+function alertRefusal(actor: ActorDocument, request: WriteRequest): Promise<void> {
+  const status = statusName(request);
+  const gesture = translate(`CES.NoGM.State.${request.type}`, { state: status ?? '' });
+  return alertNoGM({
+    cause: 'state',
+    key: `state:${actor.uuid}:${request.type}:${status ?? ''}`,
+    actors: [actor],
+    data: { user: game.user!.name!, gesture },
+  });
+}
+
 /** Écrit, ici ou chez le MJ actif. */
 export async function write(request: WriteRequest): Promise<StateResult> {
   const actor = actorIn(request);
@@ -325,7 +345,10 @@ export async function write(request: WriteRequest): Promise<StateResult> {
   const gm = game.users!.activeGM as unknown as {
     query(name: string, data: object, options: object): Promise<StateResult>;
   } | null;
-  if (!gm) return refuse('noGM');
+  if (!gm) {
+    await alertRefusal(actor, request);
+    return refuse('noGM');
+  }
   return gm.query(QUERY, request, { timeout: 30_000 });
 }
 

@@ -27,6 +27,7 @@ import {
   room,
 } from '../../infusions/data';
 import { actorOf, config, generation, logError, resolve, translate } from '../environment';
+import { alertNoGM } from '../no-gm';
 import { holder } from '../read';
 import { senderOf } from '../sender';
 import type { ActorDocument, EffectDocument, ItemDocument } from '../types';
@@ -312,7 +313,7 @@ export async function setPoints(
  * autres sont reliées avant qu'elle ne reçoive les points : partie à son tour, elle a déjà ses héritières. Partie avant de
  * les recevoir, elle laisse sa place à la suivante.
  */
-export async function bequeath(gone: Infusion): Promise<void> {
+export async function bequeath(gone: Infusion): Promise<boolean> {
   const owned = childrenOf(gone).filter((child) => {
     const effect = effectOf(child);
     return effect && hostActor(effect)?.isOwner;
@@ -349,8 +350,9 @@ export async function bequeath(gone: Infusion): Promise<void> {
         ),
       ),
     );
-    if (done) return;
+    if (done) return true;
   }
+  return false;
 }
 
 /** Retire l'effet, et l'objet créé pour lui. Celui qui veille (watch.ts) finit ce qui en dépend et tient la liste. */
@@ -613,8 +615,16 @@ function prepare(
   };
 }
 
-/** Sans MJ connecté, un joueur n'écrit que sur ses propres personnages : le dire. */
-export const warnNoGM = () => ui.notifications!.warn(translate('CES.Infusions.NoGM'));
+/** Sans MJ connecté, un joueur n'écrit que sur ses propres personnages : le dire à tous. */
+function alertRefusal(asked: InfusionRequest, writes: Task['writes']): Promise<void> {
+  const others = writes.filter((actor) => actor && !actor.isOwner);
+  return alertNoGM({
+    cause: 'infusion',
+    key: `infusion:${asked.type}:${'id' in asked ? asked.id : ''}:${others.map((actor) => actor!.uuid)}`,
+    actors: others,
+    data: { user: game.user!.name!, gesture: translate(`CES.NoGM.Gesture.${asked.type}`) },
+  });
+}
 
 /** Fait la demande ici, ou chez le MJ actif. */
 export async function request(asked: InfusionRequest): Promise<InfusionResult> {
@@ -627,7 +637,7 @@ export async function request(asked: InfusionRequest): Promise<InfusionResult> {
   const mine = task.writes.every((actor) => actor?.isOwner);
   if (mine && (!task.central || !gm || gm.isSelf)) return exclusive(task.play);
   if (!gm) {
-    warnNoGM();
+    await alertRefusal(asked, task.writes);
     return refuse('noGM');
   }
   return gm.query(QUERY, asked, { timeout: 30_000 });

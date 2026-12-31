@@ -7,6 +7,7 @@ import { ruleMode } from '../../rules/automation';
 import type { RuleCall } from '../../rules/engine';
 import { automation } from '../../settings/settings';
 import { hooks, isAuthor, resolve, translate } from '../environment';
+import { alertNoGM, noGM } from '../no-gm';
 import { holder } from '../read';
 import { propose, registerRule, trigger } from '../rules';
 import type { StepContext } from '../turns';
@@ -120,9 +121,13 @@ async function play(request: RuleRequest) {
   let purse = author ? investitureOf(author).value : 0;
   let paid = 0;
   const lines: string[] = [];
+  const left: Infusion[] = [];
   for (const { infusion, verdict, counted } of dues(request)) {
     // Sans droits sur le porteur (aucun MJ connecté), elle reste due.
-    if (!hostOf(infusion)?.isOwner) continue;
+    if (!hostOf(infusion)?.isOwner) {
+      left.push(infusion);
+      continue;
+    }
     const name = nameOf(infusion);
     const { points } = infusion;
     const broke = counted?.falls && (points === null ? purse < 1 : points <= 1);
@@ -148,6 +153,14 @@ async function play(request: RuleRequest) {
     // Relue : une autre écriture a pu passer pendant celles-ci.
     const { value } = investitureOf(author);
     await author.update({ 'system.resources.inv.value': Math.max(0, value - paid) });
+  }
+  if (left.length && noGM()) {
+    await alertNoGM({
+      cause: 'upkeep',
+      key: `upkeep:${left.map(({ id }) => id)}`,
+      actors: left.map(hostOf),
+      data: { name: author?.name ?? '', infusions: left.map(nameOf).join(', ') },
+    });
   }
   if (!lines.length) return null;
   const name = author?.name ?? '';
