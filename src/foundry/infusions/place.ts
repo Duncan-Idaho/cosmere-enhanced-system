@@ -24,21 +24,7 @@ import { surgeOf } from '../surge-actions';
 import { hasTalent } from '../talents';
 import type { ActorDocument, ItemDocument } from '../types';
 import { pendingOf, ranksOf } from './read';
-<<<<<<< HEAD
-import {
-  exclusive,
-  hostOf,
-  infuse,
-  owns,
-  refund,
-  refunded,
-  takePending,
-  userAt,
-  warnNoGM,
-} from './write';
-=======
-import { exclusive, hostOf, infuse, owns, refund, takePending, userAt } from './write';
->>>>>>> origin/main
+import { exclusive, hostOf, infuse, owns, refund, refunded, takePending, userAt } from './write';
 
 const RULE = 'infusion.place';
 
@@ -100,10 +86,9 @@ async function giveBack(author: ActorDocument, trace: PendingInfusion) {
   return null;
 }
 
-<<<<<<< HEAD
 const amountFor = (author: ActorDocument, amount: TalentAmount, without: number) =>
   talentAmount(amount, ranksOf(author), hasTalent(author), without);
-=======
+
 /** `refused` : investiture rendue ; `more` : des cibles en plus sont laissées. */
 const alertPlacement = (
   kind: 'refused' | 'more',
@@ -117,7 +102,6 @@ const alertPlacement = (
     actors: targets,
     lines: [translate(`CES.NoGM.Placement.${kind}`, { name: author.name })],
   });
->>>>>>> origin/main
 
 async function place(request: RuleRequest) {
   const author = actorOf(request.actor);
@@ -139,12 +123,8 @@ async function place(request: RuleRequest) {
   );
   if (!main?.ok) return giveBack(author, trace);
   const parent = main.change.after!.id;
-<<<<<<< HEAD
   const allowed = rule.more ? amountFor(author, rule.more, 0) : 0;
-=======
-  const allowed = rule.more ? resolveAmount(rule.more, ranksOf(author)) : 0;
   const left: ActorDocument[] = [];
->>>>>>> origin/main
   for (const uuid of (Array.isArray(more) ? more : []).slice(0, allowed)) {
     const other = hostOf(uuid, author);
     if (other?.actor.isOwner) await infuse(author, other, { ...common, into: uuid, parent });
