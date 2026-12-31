@@ -246,10 +246,20 @@ export interface EffectContributions {
   speed: SpeedModifierData;
   /** Ce qui change ses actions. */
   actions: ActionsModifierData;
+  /** Le soin que le porteur reçoit au début de chacun de ses tours. */
+  healing: HealingData;
 }
 
 /** Les changements d'un effet qui parlent au socle, une fois lus. */
 export type Contributions = { [K in keyof EffectContributions]?: EffectContributions[K][] };
+
+export interface HealingData {
+  /**
+   * Formule de dés, lue au moment du soin avec les données de qui a fait l'infusion (`@skills.prg.mod`,
+   * `@scalar.power.prg.die`) ; d'un effet qui n'est pas une infusion, avec celles du porteur.
+   */
+  formula: string;
+}
 
 export interface SpeedModifierData {
   /**
@@ -595,6 +605,8 @@ export type RuleId =
   | 'infusion.place'
   /** La dépense des infusions, au début du tour de leur auteur. */
   | 'infusion.upkeep'
+  /** Le soin que donne une infusion, au début du tour de son porteur. */
+  | 'infusion.heal'
   /** Fins de Braced : déplacement, attaque, fin de la rencontre. */
   | 'braced.end'
   /** Fin de la posture avec la rencontre. */
@@ -658,6 +670,10 @@ export interface EffectApplication {
   on: 'use' | 'hit' | 'graze' | 'infuse';
   /** `origin` : la durée se compte sur les tours de qui utilise l'action. */
   turnOf?: 'self' | 'origin';
+  /** Seulement si qui utilise l'action a ce talent : son `system.id`, ou l'empreinte de celui-ci. */
+  talent?: string;
+  /** Seulement s'il n'a pas ce talent. */
+  withoutTalent?: string;
 }
 
 /**
@@ -730,6 +746,8 @@ export interface ActionRule {
   recovers?: boolean;
   /** Pour qui possède l'objet (un talent) : d'où il peut réinfuser et reprendre ses infusions. */
   infusionReach?: InfusionReach;
+  /** Pour qui possède l'objet (un talent) : la cadence de ses infusions, lue à la pose puis écrite dans l'infusion. */
+  infusionUpkeep?: InfusionUpkeepRule;
   /** Le coût réel, quand celui de l'objet ne le dit pas. */
   cost?: { type: 'act' | 'rea' | 'fre' | 'spe'; value?: number };
 }
@@ -781,6 +799,9 @@ export interface SceneApi {
  */
 export type Amount = number | { ranks: string };
 
+/** Des rangs qui ne comptent que pour qui a ce talent : son `system.id`, ou l'empreinte de celui-ci. */
+export type TalentAmount = Amount | { ranks: string; talent: string };
+
 /** Ce qu'une infusion occupe : son auteur, un autre personnage, un objet d'inventaire, ou un lieu dit par un texte. */
 export type InfusionTarget = 'self' | 'character' | 'item' | 'location';
 
@@ -792,7 +813,7 @@ export interface InfusionUpkeep {
   units?: 'rounds' | 'minutes';
   /**
    * Aucune dépense tant que l'auteur a 1 d'investiture, et : `always`, sans autre condition ; `held`, l'objet est tenu
-   * ou porté par l'auteur ; `ask`, une condition que le socle ne sait pas juger : la dépense est proposée (`due`),
+   * ou porté par l'auteur (l'infusion sur soi l'est toujours) ; `ask`, une condition que le socle ne sait pas juger : la dépense est proposée (`due`),
    * jamais jouée d'office.
    */
   free?: 'always' | 'held' | 'ask';
@@ -846,8 +867,19 @@ export interface InfusionRule {
   /** Ce qu'elle peut infuser. */
   into: InfusionTarget[];
   upkeep?: InfusionUpkeep;
-  /** Cibles en plus, liées à la première (`parent`), sans points propres. */
-  more?: Amount;
+  /** Cibles en plus, liées à la première (`parent`), sans points propres. Sans le talent nommé : aucune. */
+  more?: TalentAmount;
+  /** Les points au plus, à la pose ; ce qui est payé en trop est rendu. Sans le talent nommé : 1. Absent : sans limite. */
+  max?: TalentAmount;
+}
+
+/** Ce qu'un talent change à la cadence des infusions de qui le possède. */
+export interface InfusionUpkeepRule {
+  surges: string[];
+  /** Seulement ces cibles ; absent : toutes. */
+  into?: InfusionTarget[];
+  every?: Amount;
+  free?: 'always' | 'held' | 'ask';
 }
 
 /**
@@ -887,6 +919,7 @@ export interface InfuseOptions {
   /** Sans objet pour `self`. */
   points?: number;
   into: InfusionInto;
+  /** Absente : celle de l'action `origin`, avec ce qu'y changent les talents de l'auteur. */
   upkeep?: InfusionUpkeep;
   /** UUID de l'action. */
   origin?: string;
@@ -960,11 +993,12 @@ export interface InfusionsApi {
 }
 
 /**
- * Les deux règles des infusions, chacune en manuel ou en auto.
+ * Les règles des infusions, chacune en manuel ou en auto.
  * `infusion.place` : la pose à l'usage. Une action à test n'est jamais posée d'office, même en auto : elle est
  * annoncée `due`, et qui juge le test la pose (`rules.run`) ou la refuse (`infusions.refuse`, l'investiture est
  * rendue). En manuel, la pose sur le personnage d'un autre attend de même l'accord de son propriétaire ou du MJ.
  * `infusion.upkeep` : la dépense au début du tour de l'auteur, jamais de la cible.
+ * `infusion.heal` : le soin au début du tour du porteur.
  */
 export type InfusionRuleId = Extract<RuleId, `infusion.${string}`>;
 
@@ -1068,6 +1102,8 @@ export interface EffectFlags {
   apply?: EffectApplication;
   /** L'effet est une infusion. */
   infusion?: InfusionData;
+  /** Le dernier tour où cet effet a soigné son porteur : un retour en arrière ne soigne pas deux fois. */
+  healed?: { combat: string; round: number; speed: 'fast' | 'slow' | null };
 }
 
 /** Les drapeaux du socle sur un objet. */

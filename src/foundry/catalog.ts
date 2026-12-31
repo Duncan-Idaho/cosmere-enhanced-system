@@ -13,6 +13,7 @@ import { readContributions } from '../states/contributions';
 import { isValued } from '../states/values';
 import { logError, resolve } from './environment';
 import { changesOf, holder, readDuration, readInstance, statusesOf } from './read';
+import { standsFor } from './talents';
 import type { ActorDocument, EffectDocument, ItemDocument } from './types';
 
 const catalog = new Catalog(BUILTIN);
@@ -88,7 +89,12 @@ function fromText(item: ItemDocument, resolver: Resolver): ActionRule | null {
 /** Ce qui suit la règle et ce qui est seulement proposé, d'après le réglage du catalogue. */
 export function partsOf(rule: ActionRule & { from: RuleSource }, item: ItemDocument): Parts {
   const announce = choice('catalogApply') === 'announce';
-  return partition(rule, { from: rule.from, systemId: item.system.id, announce });
+  const parts = partition(rule, { from: rule.from, systemId: item.system.id, announce });
+  const actor = holder(item);
+  for (const part of Object.values(parts) as Parts[keyof Parts][]) {
+    part.applies = part.applies.filter((index) => standsFor(rule.applies![index]!, actor));
+  }
+  return parts;
 }
 
 /** Ce que le catalogue, la liste intégrée ou le texte disent de l'objet, sans ce qui est écrit sur lui. */

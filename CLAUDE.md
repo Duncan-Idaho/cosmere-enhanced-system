@@ -26,7 +26,12 @@ du travail est dans les issues GitHub.
 - **Durées des états en Foundry 14** : dans ce module, en deuxième jalon, après la 1.0.0 ; pas de module séparé. Le format
   des données leur laisse la place dès le premier jalon.
 - **Ajout des actions du pack** aux personnages et adversaires du monde : proposé au MJ, qui le lance lui-même ; rien n'est
-  ajouté sans son accord.
+  ajouté sans son accord. Exception (2026-12-30, #95) : les actions d'une surge sont ajoutées d'office à qui l'a, personnages
+  déjà en jeu compris (`src/foundry/surge-actions.ts`, réglage `surgeActions`).
+- **Pas d'action nouvelle** quand le livre en a déjà une : la relier par la liste intégrée. En créer une est un dernier recours,
+  pour un effet radicalement différent (2026-12-30, #95).
+- **Réinfuser au-delà de la portée normale** (2026-12-31, #95) : seulement en touchant de nouveau avec *Binding Shot* ou *Binding
+  Strike*, derrière un réglage. Le bouton est au module de cartes.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.

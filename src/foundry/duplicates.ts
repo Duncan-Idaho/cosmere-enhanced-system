@@ -6,9 +6,11 @@ import { MODULE_ID } from '../constants';
 import { ruleMode } from '../rules/automation';
 import type { RuleSource } from '../rules/action-use';
 import { duplicated, onlyBonuses } from '../rules/duplicates';
+import { type Bonus, outdone } from '../infusions/healing';
 import { automation } from '../settings/settings';
 import { catalogApi, partsOf } from './catalog';
 import { config, hooks, isAuthor, logError } from './environment';
+import { readInfusion } from './infusions/read';
 import { changesOf, holder } from './read';
 import type { ActorDocument, EffectDocument, ItemDocument } from './types';
 
@@ -86,6 +88,50 @@ export async function markReplaced(item: ItemDocument, actor: ActorDocument): Pr
   }
 }
 
+const DEFENSE = /^system\.defenses\.[^.]+\.bonus$/;
+/** `CONST.ACTIVE_EFFECT_MODES.ADD`. */
+const ADD = 2;
+
+/** L'infusion qui n'ajoute qu'à une défense, et combien ; `null` : elle fait autre chose. */
+function bonusOf(effect: EffectDocument): Bonus | null {
+  const infusion = effect.disabled ? null : readInfusion(effect);
+  const [change, ...others] = infusion ? changesOf(effect) : [];
+  if (!infusion || !change || others.length || !DEFENSE.test(change.key)) return null;
+  if (change.type !== 'add' && change.mode !== ADD) return null;
+  const { id, surge } = infusion;
+  return { id, surge, key: change.key, amount: Number(change.value) || 0 };
+}
+
+/**
+ * L'effet que le joueur active à la main dans l'action du livre, quand le personnage porte déjà une infusion : le bonus ne
+ * compte pas deux fois.
+ */
+function infusedInstead(effect: EffectDocument): boolean {
+  const item = effect.parent;
+  if (item?.documentName !== 'Item' || !effect.transfer || effect.disabled) return false;
+  const [change, ...others] = changesOf(effect);
+  if (!change || others.length || !DEFENSE.test(change.key)) return false;
+  const actor = holder(item);
+  return [...(actor?.effects ?? [])].some(
+    (each) =>
+      !!bonusOf(each) &&
+      (each.origin === item.uuid || !!each.origin?.startsWith(`${item.uuid}.Item.`)),
+  );
+}
+
+/** Une défense ne profite que d'une infusion par surge (issue #95) : la plus forte. */
+function weaker(effect: EffectDocument): boolean {
+  if (effect.parent?.documentName !== 'Actor') return false;
+  const own = bonusOf(effect);
+  return (
+    !!own &&
+    outdone(
+      own,
+      [...effect.parent.effects].flatMap((each) => bonusOf(each) ?? []),
+    )
+  );
+}
+
 export function suspendDuplicates(): void {
   const { prototype } = config().ActiveEffect.documentClass;
   let owner: object | null = prototype;
@@ -96,7 +142,7 @@ export function suspendDuplicates(): void {
     get(this: EffectDocument): boolean {
       if (inherited?.call(this)) return true;
       try {
-        return replaced(this);
+        return replaced(this) || infusedInstead(this) || weaker(this);
       } catch (error) {
         logError(`effect ${this.uuid}`, error);
         return false;

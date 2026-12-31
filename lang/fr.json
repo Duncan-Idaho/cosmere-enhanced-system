@@ -102,6 +102,13 @@
           "Done": "{name} : infusions dépensées ({infusions}).",
           "DeathDue": "{name} est mort : ce qui était maintenu gratuitement s'arrête ({infusions}).",
           "DeathDone": "{name} est mort : infusions arrêtées ({infusions})."
+        },
+        "heal": {
+          "Name": "Soin par une infusion",
+          "Hint": "Au début du tour du porteur, une infusion qui soigne (Régénération) lance son soin. En manuel, elle attend qu’on la déclenche.",
+          "Due": "{actor} : {effect} soigne au début du tour.",
+          "Done": "{actor} : soin par {effect}.",
+          "Unknown": "{actor} : le soin de {effect} est illisible."
         }
       },
       "braced": {
@@ -262,6 +269,26 @@
       "reinfuse": {
         "Name": "Réinfuser",
         "Description": "<p>Au début de votre tour, avant que vos infusions ne perdent un point, vous remettez de l’investiture dans l’une d’elles, à 5 pieds au plus, davantage avec certains talents. Sa fenêtre en prolonge une à la fois, pour une action. Les illusions se réinfusent toutes ensemble par une action gratuite, à la portée de votre lien de spren.</p>"
+      },
+      "flight": {
+        "Name": "Gravitation : vol",
+        "Description": "<p>Vous faites voler un personnage consentant que vous touchez, ou vous-même : 25 pieds, ou 40 si vous avez Flying Ace, tant que l’infusion dure. Une vitesse de vol déjà meilleure est gardée. Avec Group Flight, ciblez d’autres personnages consentants : ils partagent l’infusion du premier, au plus autant que vos rangs en Gravitation.</p>"
+      },
+      "lashOpponent": {
+        "Name": "Gravitation : projeter un adversaire",
+        "Description": "<p>Vous retournez la gravité contre un personnage non consentant que vous touchez, par un test de Gravitation contre sa défense physique. En cas de succès, il est Restrained jusqu’à la fin de l’infusion : 1 d’investiture, ou jusqu’à vos rangs en Gravitation avec Multiple Lashings. Le MJ décide de son déplacement.</p>"
+      },
+      "fullLashing": {
+        "Name": "Adhésion : fixation complète",
+        "Description": "<p>Vous collez au sol, à un mur ou à un objet quelque chose qu’un personnage porte ou tient, par un test d’Adhésion contre sa défense physique. En cas de succès, il est Immobilized jusqu’à la fin de l’infusion, ou Restrained si vous avez Living Adhesion. Ce qui est collé, et à quoi, peut s’écrire dans la description de l’effet.</p>"
+      },
+      "rigidClothing": {
+        "Name": "Tension : vêtements rigides",
+        "Description": "<p>Vous rendez les vêtements d’un personnage que vous touchez raides comme une planche, par un test de Tension contre sa défense physique. En cas de succès, il est Slowed et a un désavantage aux tests physiques jusqu’à la fin de l’infusion.</p>"
+      },
+      "disguisingAnother": {
+        "Name": "Illumination : déguiser quelqu’un",
+        "Description": "<p>Vous couvrez un autre personnage d’un déguisement illusoire, tant que l’infusion dure. Le MJ peut demander un test d’Illumination si quelqu’un regarde de près. Avec Lingering Lightweavings, une infusion mise dans un objet, comme une gemme, dépense 1 point tous les quelques rounds : autant que vos rangs en Illumination.</p>"
       }
     },
     "Requires": {
@@ -398,7 +425,9 @@
       },
       "KeptBy": "Entretenue par {name}, avec son investiture.",
       "Stopped": "Non poursuivie",
-      "NothingToReinfuse": "Aucune infusion à points à réinfuser."
+      "NothingToReinfuse": "Aucune infusion à points à réinfuser.",
+      "Excess": "{item} : {points} d’investiture au-delà de la limite est rendue.",
+      "GroupInCombat": "{item} : infuser plusieurs personnages en combat demande le talent Aerial Squadron. L’infusion est posée quand même."
     },
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",
@@ -463,7 +492,8 @@
         "mode": "Déplacement",
         "actionsLost": "Actions en moins",
         "reactionsLost": "Réactions en moins",
-        "noFastTurn": "pas de tour rapide"
+        "noFastTurn": "pas de tour rapide",
+        "formula": "Formule"
       },
       "Rank": "Exige le rang {min} en {skill}",
       "AddEntry": "Ajouter",
@@ -507,7 +537,8 @@
         "grants": "Qui l'attaque",
         "costs": "Coûts",
         "speed": "Vitesse",
-        "actions": "Actions"
+        "actions": "Actions",
+        "healing": "Soin à chaque tour"
       },
       "Kind": {
         "advantage": "avantage",
@@ -561,7 +592,20 @@
       },
       "Recovers": "Reprend des points de ses infusions",
       "InfusionReach": "Portée des infusions : {feet} pieds",
-      "InfusionBond": "Portée du lien de spren : {feet} pieds"
+      "InfusionBond": "Portée du lien de spren : {feet} pieds",
+      "InfusionEvery": "1 point tous les {rounds} rounds",
+      "InfusionUpkeep": "Dépense des infusions : {text}",
+      "InfusionFree": {
+        "always": "gratuit avec 1 investiture",
+        "held": "gratuit avec 1 investiture, tenu ou porté",
+        "ask": "gratuit avec 1 investiture, à juger par le MJ"
+      },
+      "WithTalent": "avec un talent",
+      "WithoutTalent": "sans un talent"
+    },
+    "SurgeActions": {
+      "Name": "Donner les actions des surges",
+      "Hint": "Un personnage qui a une surge reçoit les actions qui posent ses infusions (Gravitation : vol, Adhésion : fixation complète…), et les perd avec elle. Une action supprimée à la main ne revient pas. Coupé, celles que le module a données sont retirées."
     },
     "NoGM": {
       "Title": "Aucun MJ n'est connecté",

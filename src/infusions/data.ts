@@ -1,5 +1,12 @@
 // Les données d'une infusion (docs/api.md, § 11), sans Foundry : les lire, les calculer, les nommer.
-import type { Amount, InfusionData, InfusionTarget, InfusionUpkeep } from '../api/types';
+import type {
+  Amount,
+  InfusionData,
+  InfusionTarget,
+  InfusionUpkeep,
+  InfusionUpkeepRule,
+  TalentAmount,
+} from '../api/types';
 
 export const INFUSION_TARGETS: readonly InfusionTarget[] = [
   'self',
@@ -21,13 +28,70 @@ export const isPoints = (value: unknown): value is number =>
 export const isAmount = (value: unknown): value is Amount =>
   isPoints(value) || (isObject(value) && isText(value.ranks));
 
+/** Un nombre, des rangs, ou des rangs pour qui a un talent. */
+export function isTalentAmount(value: unknown): value is TalentAmount {
+  const { talent } = (isObject(value) ? value : {}) as Fields;
+  return isAmount(value) && (talent === undefined || isText(talent));
+}
+
+const FREE = ['ask', 'held', 'always'] as const;
+const isFree = (value: unknown) =>
+  value === undefined || (FREE as readonly unknown[]).includes(value);
+
+/** Ce qu'un talent change à la cadence : au moins `every` ou `free`. */
+export function isUpkeepRule(value: unknown): value is InfusionUpkeepRule {
+  if (!isObject(value)) return false;
+  const { surges, into, every, free } = value;
+  const list = (given: unknown, check: (entry: unknown) => boolean) =>
+    Array.isArray(given) && given.length > 0 && given.every(check);
+  return (
+    list(surges, isText) &&
+    (into === undefined ||
+      list(into, (target) => (INFUSION_TARGETS as readonly unknown[]).includes(target))) &&
+    (every === undefined || isAmount(every)) &&
+    isFree(free) &&
+    (every !== undefined || free !== undefined)
+  );
+}
+
+/** La cadence d'une pose, une fois les talents comptés : la plus lente, et la gratuité la plus large. */
+export function upkeepWith(
+  base: InfusionUpkeep,
+  surge: string,
+  target: InfusionTarget,
+  talents: readonly InfusionUpkeepRule[],
+  ranks: (skill: string) => number,
+): InfusionUpkeep {
+  const upkeep = { ...base };
+  for (const { surges, into, every, free } of talents) {
+    if (!surges.includes(surge) || (into && !into.includes(target))) continue;
+    if (every && resolveAmount(every, ranks) > resolveAmount(upkeep.every ?? 1, ranks)) {
+      upkeep.every = every;
+    }
+    const weight = (value: InfusionUpkeep['free']) => (value ? FREE.indexOf(value) : -1);
+    if (weight(free) > weight(upkeep.free)) upkeep.free = free;
+  }
+  return upkeep;
+}
+
+/** Un nombre tiré des rangs, ou `without` pour qui n'a pas le talent nommé. */
+export const talentAmount = (
+  amount: TalentAmount,
+  ranks: (skill: string) => number,
+  has: (talent: string) => boolean,
+  without: number,
+): number =>
+  typeof amount === 'object' && 'talent' in amount && !has(amount.talent)
+    ? without
+    : resolveAmount(amount, ranks);
+
 export function isUpkeep(value: unknown): value is InfusionUpkeep {
   if (!isObject(value)) return false;
   const { every, units, free } = value;
   return (
     (every === undefined || isAmount(every)) &&
     (units === undefined || ['rounds', 'minutes'].includes(units as string)) &&
-    (free === undefined || ['always', 'held', 'ask'].includes(free as string))
+    isFree(free)
   );
 }
 

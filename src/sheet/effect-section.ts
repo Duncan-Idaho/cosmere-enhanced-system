@@ -114,6 +114,7 @@ function fieldsOf(name: ContributionName, attributes: [string, string][]): HTMLE
       labelled(select('mode', optional(pairs(['walk', 'swim', 'fly'], 'Mode')))),
     ];
   }
+  if (name === 'healing') return [labelled(input('formula', 'text'))];
   return [
     labelled(input('actionsLost', 'number')),
     labelled(input('reactionsLost', 'number')),

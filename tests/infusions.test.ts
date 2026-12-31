@@ -11,7 +11,10 @@ import {
   renamed,
   resolveAmount,
   room,
+  talentAmount,
+  upkeepWith,
 } from '../src/infusions/data';
+import { healsAt, outdone, surgeDie } from '../src/infusions/healing';
 import { aim, paidInvestiture, placement } from '../src/infusions/placement';
 import { infusionReach, reinfuseCost } from '../src/infusions/terms';
 import { countRound, placedAt, roundsPerPoint, verdictOf } from '../src/infusions/upkeep';
@@ -107,6 +110,11 @@ describe('la pose à l’usage', () => {
       more: ['Actor.c'],
     });
     expect(aim(['self', 'character'], ['Actor.b'], 'Actor.a').into).toBe('Actor.b');
+    // S'être visé avec un autre : on est une cible en plus.
+    expect(aim(['self', 'character'], ['Actor.a', 'Actor.b'], 'Actor.a')).toEqual({
+      into: 'Actor.b',
+      more: ['Actor.a'],
+    });
   });
 
   it('va sur soi sans autre cible, ou quand on se vise', () => {
@@ -251,5 +259,113 @@ describe('la dépense', () => {
     expect(placedAt(2, true)).toBe(2);
     expect(placedAt(2, false)).toBe(1);
     expect(placedAt(2, null)).toBe(2);
+  });
+});
+
+describe('ce que les talents changent aux infusions', () => {
+  const ranks = () => 3;
+  const every = { ranks: 'adh' };
+
+  it('la cadence : seulement pour ses surges et ses cibles, la plus lente l’emporte', () => {
+    const extended = { surges: ['adh'], into: ['character' as const], every };
+    expect(upkeepWith({}, 'adh', 'character', [extended], ranks)).toEqual({ every });
+    expect(upkeepWith({}, 'adh', 'item', [extended], ranks)).toEqual({});
+    expect(upkeepWith({}, 'grv', 'character', [extended], ranks)).toEqual({});
+    expect(upkeepWith({ every: 5 }, 'adh', 'character', [extended], ranks)).toEqual({ every: 5 });
+  });
+
+  it('*Extended Adhesion*, 3 rangs et 2 points : 6 rounds', () => {
+    const upkeep = upkeepWith({}, 'adh', 'character', [{ surges: ['adh'], every }], ranks);
+    expect(2 * roundsPerPoint(upkeep, ranks)).toBe(6);
+  });
+
+  it('la gratuité la plus large l’emporte', () => {
+    const talents = [
+      { surges: ['ill'], free: 'ask' as const },
+      { surges: ['ill'], free: 'held' as const },
+    ];
+    expect(upkeepWith({}, 'ill', 'self', talents, ranks)).toEqual({ free: 'held' });
+    expect(upkeepWith({ free: 'always' }, 'ill', 'self', talents, ranks).free).toBe('always');
+  });
+
+  it('un nombre limité à un talent', () => {
+    const amount = { ranks: 'grv', talent: 'x' };
+    expect(talentAmount(amount, ranks, (id) => id === 'x', 1)).toBe(3);
+    expect(talentAmount(amount, ranks, () => false, 1)).toBe(1);
+    expect(talentAmount(2, ranks, () => false, 1)).toBe(2);
+  });
+
+  it('le catalogue refuse ce qui est mal écrit', () => {
+    const infuses = { surge: 'grv', into: ['character'] };
+    expect(() =>
+      checkRule(
+        {
+          infuses: { ...infuses, max: { ranks: 'grv', talent: 'x' }, more: { ranks: 'grv' } },
+          infusionUpkeep: { surges: ['adh'], every },
+          applies: [
+            { status: 'slowed', target: 'targets', on: 'infuse', talent: 'x' },
+            {
+              name: 'n',
+              target: 'targets',
+              on: 'infuse',
+              changes: { healing: [{ formula: '1d4' }] },
+            },
+          ],
+        },
+        'x',
+      ),
+    ).not.toThrow();
+    for (const bad of [
+      { infuses: { ...infuses, max: 0 } },
+      { infuses: { ...infuses, more: { ranks: 'grv', talent: '' } } },
+      { infusionUpkeep: { surges: ['adh'] } },
+      { infusionUpkeep: { surges: [], free: 'always' } },
+      { infusionUpkeep: { surges: ['adh'], into: ['door'], free: 'always' } },
+      { applies: [{ status: 'slowed', target: 'targets', on: 'infuse', withoutTalent: 3 }] },
+      { applies: [{ name: 'n', target: 'targets', on: 'infuse', changes: { healing: [{}] } }] },
+    ]) {
+      expect(() => checkRule(bad, 'x')).toThrow();
+    }
+  });
+});
+
+describe('le soin d’une infusion', () => {
+  const at = (round: number, speed: 'fast' | 'slow' | null = null, combat = 'c') => ({
+    combat,
+    round,
+    speed,
+  });
+
+  it('une fois par tour, jamais deux après un retour en arrière', () => {
+    expect(healsAt(undefined, at(1), false)).toBe(true);
+    expect(healsAt(at(1), at(2), false)).toBe(true);
+    expect(healsAt(at(2), at(2), false)).toBe(false);
+    expect(healsAt(at(2), at(1), false)).toBe(false);
+    expect(healsAt(at(2, 'fast'), at(2, 'slow'), false)).toBe(false);
+    expect(healsAt(at(9), at(1, null, 'd'), false)).toBe(true);
+  });
+
+  it('à chacun des deux tours d’un boss', () => {
+    expect(healsAt(at(2, 'fast'), at(2, 'slow'), true)).toBe(true);
+    expect(healsAt(at(2, 'slow'), at(2, 'fast'), true)).toBe(false);
+    expect(healsAt(at(2, 'slow'), at(2, 'slow'), true)).toBe(false);
+  });
+
+  it('le dé suit les rangs', () => {
+    const steps = [1, 2, 3].map((value) => ({ value, formula: `d${2 + 2 * value}` }));
+    expect([0, 1, 3, 5].map((rank) => surgeDie(steps, rank))).toEqual(['d4', 'd4', 'd8', 'd8']);
+  });
+
+  it('deux bonus d’une même surge : seul le plus fort agit', () => {
+    const bonus = (id: string, amount: number, surge = 'tsn') => ({
+      id,
+      surge,
+      key: 'phy',
+      amount,
+    });
+    const [a, b, c] = [bonus('a', 2), bonus('b', 4), bonus('c', 4)];
+    const all = [a, b, c];
+    expect(all.map((each) => outdone(each, all))).toEqual([true, false, true]);
+    expect(outdone(a, [bonus('z', 9, 'adh')])).toBe(false);
   });
 });

@@ -1,19 +1,15 @@
 // Les règles qu'une action propose à son usage (`offers`, docs/api.md, § 7) : `life.return`, pour chaque cible morte. Le
 // test de l'action n'est pas jugé ici : la règle est seulement proposée, même en auto.
 import type { ActionRule, RuleOffer } from '../api/types';
-import { fingerprint } from '../catalog/fingerprint';
 import { catalogApi } from './catalog';
 import { actorOf, hooks, translate } from './environment';
 import { summarize } from './read';
 import { propose } from './rules';
+import { hasTalent } from './talents';
 import type { ActorDocument, ItemDocument } from './types';
 
 const stands = ({ talent }: RuleOffer, actor: ActorDocument) =>
-  talent === undefined ||
-  [...actor.items].some(
-    ({ type, system: { id } }) =>
-      type === 'talent' && !!id && (id === talent || fingerprint(id) === talent),
-  );
+  talent === undefined || hasTalent(actor)(talent);
 
 export function registerLifeUse(): void {
   hooks().on('cosmere-rpg.useItem', (item: ItemDocument & { actor?: ActorDocument | null }) => {

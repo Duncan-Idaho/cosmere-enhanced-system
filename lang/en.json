@@ -102,6 +102,13 @@
           "Done": "{name}: infusions spent ({infusions}).",
           "DeathDue": "{name} is dead: what was maintained for free ends ({infusions}).",
           "DeathDone": "{name} is dead: infusions ended ({infusions})."
+        },
+        "heal": {
+          "Name": "Healing by an infusion",
+          "Hint": "At the start of the bearer's turn, an infusion that heals (Regrowth) rolls its healing. Manual: it waits for someone to trigger it.",
+          "Due": "{actor}: {effect} heals at the start of the turn.",
+          "Done": "{actor}: healed by {effect}.",
+          "Unknown": "{actor}: the healing of {effect} cannot be read."
         }
       },
       "braced": {
@@ -262,6 +269,26 @@
       "reinfuse": {
         "Name": "Reinfuse",
         "Description": "<p>At the start of your turn, before your infusions lose a point, add Investiture to one of your infusions within 5 feet, further with some talents. Its window extends one such infusion at a time, for one action. Illusions are all reinfused together with one free action, within the range of your spren bond.</p>"
+      },
+      "flight": {
+        "Name": "Gravitation: Flight",
+        "Description": "<p>Send yourself or a willing character you touch into the air: they fly 25 feet, or 40 if you have Flying Ace, for as long as the infusion lasts. A flying rate that is already better is kept. With Group Flight, target more willing characters: they share the first one’s infusion, up to your ranks in Gravitation.</p>"
+      },
+      "lashOpponent": {
+        "Name": "Gravitation: Lash Opponent",
+        "Description": "<p>Turn gravity against an unwilling character you touch, with a Gravitation test against their Physical defense. On a success, they are Restrained until the infusion ends: 1 Investiture, or up to your ranks in Gravitation with Multiple Lashings. Moving them is up to the GM.</p>"
+      },
+      "fullLashing": {
+        "Name": "Adhesion: Full Lashing",
+        "Description": "<p>Stick something a character wears or holds to the ground, a wall or an object, with an Adhesion test against their Physical defense. On a success, they are Immobilized until the infusion ends, or Restrained if you have Living Adhesion. What is stuck, and to what, can be written in the description of the effect.</p>"
+      },
+      "rigidClothing": {
+        "Name": "Tension: Rigid Clothing",
+        "Description": "<p>Make the clothes of a character you touch as rigid as a board, with a Tension test against their Physical defense. On a success, they are Slowed and have a disadvantage on physical tests until the infusion ends.</p>"
+      },
+      "disguisingAnother": {
+        "Name": "Illumination: Disguising Another",
+        "Description": "<p>Cover another character with an illusory disguise, for as long as the infusion lasts. The GM may ask for an Illumination test when someone looks closely. With Lingering Lightweavings, an infusion put into an object, such as a gemstone, spends 1 point every few rounds, as many as your ranks in Illumination.</p>"
       }
     },
     "Requires": {
@@ -398,7 +425,9 @@
       },
       "KeptBy": "Kept up by {name}, with their Investiture.",
       "Stopped": "Not continued",
-      "NothingToReinfuse": "No infusion with points to reinfuse."
+      "NothingToReinfuse": "No infusion with points to reinfuse.",
+      "Excess": "{item}: {points} Investiture beyond the limit is given back.",
+      "GroupInCombat": "{item}: infusing several characters in combat takes the Aerial Squadron talent. The infusion is placed anyway."
     },
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",
@@ -463,7 +492,8 @@
         "mode": "Movement",
         "actionsLost": "Actions lost",
         "reactionsLost": "Reactions lost",
-        "noFastTurn": "no fast turn"
+        "noFastTurn": "no fast turn",
+        "formula": "Formula"
       },
       "Rank": "Requires rank {min} in {skill}",
       "AddEntry": "Add",
@@ -507,7 +537,8 @@
         "grants": "Attackers",
         "costs": "Costs",
         "speed": "Speed",
-        "actions": "Actions"
+        "actions": "Actions",
+        "healing": "Healing each turn"
       },
       "Kind": {
         "advantage": "advantage",
@@ -561,7 +592,20 @@
       },
       "Recovers": "Reclaims points from one's infusions",
       "InfusionReach": "Infusion range: {feet} ft",
-      "InfusionBond": "Spren bond range: {feet} ft"
+      "InfusionBond": "Spren bond range: {feet} ft",
+      "InfusionEvery": "1 point every {rounds} rounds",
+      "InfusionUpkeep": "Infusion spending: {text}",
+      "InfusionFree": {
+        "always": "free with 1 Investiture",
+        "held": "free with 1 Investiture, held or worn",
+        "ask": "free with 1 Investiture, for the GM to judge"
+      },
+      "WithTalent": "with a talent",
+      "WithoutTalent": "without a talent"
+    },
+    "SurgeActions": {
+      "Name": "Give surge actions",
+      "Hint": "A character who has a surge gets the actions that place its infusions (Gravitation: Flight, Adhesion: Full Lashing…), and loses them with the surge. One you delete does not come back. Off, those the module gave are removed."
     },
     "NoGM": {
       "Title": "No GM is connected",

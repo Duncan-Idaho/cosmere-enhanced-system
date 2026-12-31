@@ -1,0 +1,106 @@
+{
+  "_id": "cesGravLashOppon",
+  "_key": "!items!cesGravLashOppon",
+  "name": "Gravitation: Lash Opponent",
+  "type": "action",
+  "img": "icons/svg/down.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-gravitation-lash-opponent",
+    "type": "basic",
+    "description": {
+      "value": "<p>Turn gravity against an unwilling character you touch, with a Gravitation test against their Physical defense. On a success, they are Restrained until the infusion ends: 1 Investiture, or up to your ranks in Gravitation with Multiple Lashings. Moving them is up to the GM.</p>",
+      "chat": "<p>Turn gravity against an unwilling character you touch, with a Gravitation test against their Physical defense. On a success, they are Restrained until the infusion ends: 1 Investiture, or up to your ranks in Gravitation with Multiple Lashings. Moving them is up to the GM.</p>",
+      "short": "<p>Turn gravity against an unwilling character you touch, with a Gravitation test against their Physical defense. On a success, they are Restrained until the infusion ends: 1 Investiture, or up to your ranks in Gravitation with Multiple Lashings. Moving them is up to the GM.</p>"
+    },
+    "activation": {
+      "type": "skill_test",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    },
+    "skillTest": {
+      "skill": "default",
+      "attribute": "default",
+      "plotDie": false,
+      "modifierFormula": "",
+      "opportunity": null,
+      "complication": null
+    }
+  },
+  "effects": [
+    {
+      "_id": "cesLashOpponent0",
+      "_key": "!items.effects!cesGravLashOppon.cesLashOpponent0",
+      "name": "Lashed",
+      "img": "icons/svg/down.svg",
+      "type": "base",
+      "transfer": false,
+      "disabled": false,
+      "statuses": ["restrained"],
+      "system": {},
+      "changes": [],
+      "description": "",
+      "flags": {
+        "cosmere-enhanced-system": {
+          "apply": {
+            "target": "targets",
+            "on": "infuse"
+          }
+        }
+      }
+    }
+  ],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "grv",
+          "into": ["character"],
+          "max": {
+            "ranks": "grv",
+            "talent": "0e7eeaefd8139256eddb1015ace1c585617162b68f9197825fa25962f5408047"
+          }
+        }
+      },
+      "surge": {
+        "power": "grv",
+        "action": "a6b661a266d63d6a28f2cc250b6b343ee485f6850adc93229829749ac2b67b4e"
+      }
+    }
+  }
+}

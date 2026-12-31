@@ -14,6 +14,7 @@ import { registerInjury } from './foundry/injury';
 import { registerInjurySurprised } from './foundry/injury-surprised';
 import { registerRest } from './foundry/rest';
 import { registerSceneEnd } from './foundry/scene-end';
+import { registerInfusionHeal } from './foundry/infusions/heal';
 import { registerInfusionPlace } from './foundry/infusions/place';
 import { registerLater } from './foundry/infusions/later';
 import { registerOfferQuery } from './foundry/infusions/offer';
@@ -31,6 +32,8 @@ import { registerQuery, renameWithValue } from './foundry/write';
 import { migrate } from './migration';
 import { registerChoices } from './settings/choices';
 import { registerActions, offerOnce } from './foundry/actions';
+import { registerSurgeActions, settleEveryone } from './foundry/surge-actions';
+import { registerInfusionPoints } from './foundry/infusions/points';
 import { registerActionUse } from './foundry/action-use';
 import { registerLifeUse } from './foundry/life-use';
 import { registerRequirements } from './foundry/requirements';
@@ -70,6 +73,7 @@ Hooks.once('init', () => {
   registerInjurySurprised();
   watchStates();
   registerActions();
+  registerSurgeActions();
   registerRequirements();
   registerActionUse();
   registerLifeUse();
@@ -79,7 +83,9 @@ Hooks.once('init', () => {
   registerSceneEnd();
   watchInfusions();
   registerInfusionPlace();
+  registerInfusionPoints();
   registerInfusionUpkeep();
+  registerInfusionHeal();
   registerInfusionRange();
   registerReinfuse();
   registerRecover();
@@ -102,5 +108,5 @@ Hooks.once('init', () => {
 
 Hooks.once('ready', () => {
   // La vision des jetons se lit après la reprise des drapeaux d'Advanced Encounters.
-  void migrate().finally(watchVision).then(offerOnce);
+  void migrate().finally(watchVision).then(settleEveryone).then(offerOnce);
 });

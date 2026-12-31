@@ -65,6 +65,7 @@ const LINES: { [N in ContributionName]: (words: Words, data: EffectContributions
     if (only) parts.push(words.t('CES.Actions.Only'));
     return parts.join(' · ');
   },
+  healing: (_words, { formula }) => formula,
 };
 
 export function contributionLine<N extends ContributionName>(
@@ -109,6 +110,8 @@ export function applyLine(words: Words, effect: EffectTemplate): string {
     parts.push(words.duration({ value: null, units: 'seconds', expiry: null, ...duration }));
     if (turnOf === 'origin') parts.push(words.t('CES.Item.TurnOfOrigin'));
   }
+  if (effect.talent) parts.push(words.t('CES.Item.WithTalent'));
+  if (effect.withoutTalent) parts.push(words.t('CES.Item.WithoutTalent'));
   if (changes) parts.push(...contributionLines(words, changes));
   return parts.join(' · ');
 }
@@ -134,7 +137,8 @@ function movementLine(words: Words, movement: NonNullable<ActionRule['movement']
 
 /** Tout ce qu'une règle dit hors des conditions exigées et retirées, qui ont leurs listes. */
 export function otherLines(words: Words, rule: ActionRule): string[] {
-  const { allowedWhile, offers, movement, infuses, recovers, infusionReach, cost } = rule;
+  const { allowedWhile, offers, movement, infuses, recovers, infusionReach, infusionUpkeep, cost } =
+    rule;
   const lines: string[] = [];
   if (allowedWhile?.length) {
     const statuses = list(allowedWhile.map((id) => words.status(id)));
@@ -155,6 +159,17 @@ export function otherLines(words: Words, rule: ActionRule): string[] {
       'feet' in infusionReach ? ['Reach', infusionReach.feet] : ['Bond', infusionReach.bond];
     const line = words.t(`CES.Item.Infusion${key}`, { feet: String(feet) });
     lines.push(surges ? `${line} (${list(surges.map((id) => words.skill(id)))})` : line);
+  }
+  if (infusionUpkeep) {
+    const { surges, into, every, free } = infusionUpkeep;
+    const parts = [list(surges.map((id) => words.skill(id)))];
+    if (into) parts.push(list(into.map((id) => words.t(`CES.Item.InfusionTarget.${id}`))));
+    if (every !== undefined) {
+      const rounds = typeof every === 'number' ? String(every) : words.skill(every.ranks);
+      parts.push(words.t('CES.Item.InfusionEvery', { rounds }));
+    }
+    if (free) parts.push(words.t(`CES.Item.InfusionFree.${free}`));
+    lines.push(words.t('CES.Item.InfusionUpkeep', { text: parts.join(' · ') }));
   }
   if (cost) {
     const value = cost.value === undefined ? '' : ` ${cost.value}`;
