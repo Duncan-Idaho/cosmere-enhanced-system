@@ -173,7 +173,9 @@ describe('liste intégrée', () => {
     for (const known of ['graze', 'infuse']) {
       expect(() => checkRule(on(known), 'essai')).not.toThrow();
     }
-    expect(() => checkRule(on('miss'), 'essai')).toThrow('on must be use, hit, graze or infuse');
+    expect(() => checkRule(on('miss'), 'essai')).toThrow(
+      'on must be use, hit, graze, infuse or enter',
+    );
   });
 
   it('dit l’état posé à la touche ou à l’effleurement (#66)', () => {

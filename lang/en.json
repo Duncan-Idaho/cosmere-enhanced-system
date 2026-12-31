@@ -109,6 +109,12 @@
           "Due": "{actor}: {effect} heals at the start of the turn.",
           "Done": "{actor}: healed by {effect}.",
           "Unknown": "{actor}: the healing of {effect} cannot be read."
+        },
+        "zone": {
+          "Name": "Zone of an infusion",
+          "Hint": "Foundry 14. What the zone of an infusion does to whoever enters it (a trap sticks). Manual: it waits for someone to trigger it; an effect that depends on a test always waits.",
+          "Due": "{actor} enters {zone}: {effect}.",
+          "Done": "{actor}: {effect} ({zone})."
         }
       },
       "braced": {

@@ -109,6 +109,12 @@
           "Due": "{actor} : {effect} soigne au début du tour.",
           "Done": "{actor} : soin par {effect}.",
           "Unknown": "{actor} : le soin de {effect} est illisible."
+        },
+        "zone": {
+          "Name": "Zone d’une infusion",
+          "Hint": "Foundry 14. Ce que la zone d’une infusion fait à qui y entre (un piège colle). En manuel, elle attend qu’on la déclenche ; un effet soumis à un test attend toujours.",
+          "Due": "{actor} entre dans {zone} : {effect}.",
+          "Done": "{actor} : {effect} ({zone})."
         }
       },
       "braced": {
