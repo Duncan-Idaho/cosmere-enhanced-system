@@ -170,3 +170,39 @@
 .ces-later p {
   margin: 0 0 0.5em;
 }
+
+/* Le choix de l'image d'une illusion simple. */
+.ces-objects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin-bottom: 0.5em;
+}
+
+.ces-objects label {
+  padding: 0.25em;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ces-objects input {
+  position: absolute;
+  opacity: 0;
+}
+
+.ces-objects img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border: none;
+  object-fit: contain;
+}
+
+.ces-objects label:has(:checked) {
+  border-color: var(--cosmere-color-highlight, currentColor);
+}
+
+.ces-objects label:has(:focus-visible) {
+  outline: 2px solid currentColor;
+}

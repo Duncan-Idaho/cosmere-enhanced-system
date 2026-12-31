@@ -105,6 +105,10 @@ export function readInfusionData(value: unknown): InfusionData | null {
   if (!isUpkeep(upkeep)) return null;
   // La zone est celle d'un lieu.
   if (value.zone !== undefined && !(isText(value.zone) && target === 'location')) return null;
+  // De même la tuile, qui ne va pas avec une zone.
+  if (value.tile !== undefined) {
+    if (!isText(value.tile) || target !== 'location' || value.zone !== undefined) return null;
+  }
   return structuredClone(value) as unknown as InfusionData;
 }
 

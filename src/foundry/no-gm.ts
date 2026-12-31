@@ -17,6 +17,8 @@ export interface Alert {
   key: string;
   /** Les personnages touchés. */
   actors: (ActorDocument | null)[];
+  /** La clé du texte, quand celui de la cause ne dit pas ce qui se passe. */
+  text?: string;
   /** De quoi remplir `CES.NoGM.<cause>` ; `names` est donné : les personnages touchés. */
   data?: Record<string, string>;
   /** Une ligne par chose à régler. */
@@ -54,7 +56,7 @@ async function post(alert: Alert): Promise<void> {
     ...new Map(alert.actors.flatMap((actor) => (actor ? [[actor.uuid, actor]] : []))).values(),
   ];
   const names = actors.map(({ name }) => name).join(', ');
-  const text = translate(`CES.NoGM.${alert.cause}`, { names, ...alert.data });
+  const text = translate(`CES.NoGM.${alert.text ?? alert.cause}`, { names, ...alert.data });
   const lines = alert.lines ?? [];
   await ChatMessage.create({
     author: game.user!.id,

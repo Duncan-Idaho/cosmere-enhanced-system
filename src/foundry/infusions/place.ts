@@ -25,6 +25,7 @@ import { hasTalent } from '../talents';
 import type { ActorDocument, ItemDocument } from '../types';
 import { pendingOf, ranksOf } from './read';
 import { placeRegion, sideFor } from './region';
+import { offerTile } from './tiles';
 import { exclusive, hostOf, infuse, owns, refund, refunded, takePending, userAt } from './write';
 
 const RULE = 'infusion.place';
@@ -132,7 +133,10 @@ async function place(request: RuleRequest) {
     else if (other) left.push(other.actor);
   }
   if (left.length) await alertPlacement('more', id, author, left);
-  const { carrier, location } = main.change.after!;
+  const placed = main.change.after!;
+  const { carrier, location } = placed;
+  // Sans l'attendre : l'infusion est posée, son image se choisit ensuite.
+  if (rule.tile && placed.target === 'location' && !placed.zone) offerTile(author, placed);
   return {
     label: translate('CES.Infusions.Done', {
       name: author.name,
@@ -215,7 +219,9 @@ async function begin(
       : null;
   const placed: InfusionInto | undefined = region
     ? { location: item.name, zone: region.uuid }
-    : into;
+    : !into && rule.tile
+      ? { location: item.name }
+      : into;
   const data: PlaceData = {
     request,
     item: item.uuid,

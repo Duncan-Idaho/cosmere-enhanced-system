@@ -296,6 +296,10 @@
         "Name": "Illumination: Disguising Another",
         "Description": "<p>Cover another character with an illusory disguise, for as long as the infusion lasts. The GM may ask for an Illumination test when someone looks closely. With Lingering Lightweavings, an infusion put into an object, such as a gemstone, spends 1 point every few rounds, as many as your ranks in Illumination.</p>"
       },
+      "simpleIllusion": {
+        "Name": "Illumination: Simple Illusion",
+        "Description": "<p>Lightweave a simple, motionless and silent object: a crate, a boulder, a piece of wall. Choose its picture and its size, as large as your ranks in Illumination allow, then place it on the map, where it looks like part of the scenery. It spends 1 point every 10 minutes. It blocks neither movement nor sight on the map: that is up to the GM. End the infusion from your sheet, and the object disappears.</p>"
+      },
       "adhesiveTrap": {
         "Name": "Adhesion: Adhesive Trap",
         "Description": "<p>Infuse a portion of a surface instead of objects, as large as your ranks in Adhesion allow. In Foundry 14, you place the zone on the map: any other character who is in it, enters it or is pushed into it is stuck, Immobilized until the infusion ends, or Restrained if you have Living Adhesion. Removing the effect frees that character only; they are caught again if they come back in.</p>"
@@ -456,6 +460,24 @@
         "Gone": "Its zone was removed",
         "Behavior": "Infusion zone border",
         "Mark": "Place on the map"
+      },
+      "Tile": {
+        "Place": "{name}: click on the map to place it, Escape to give up. Hold Shift to ignore the grid.",
+        "Choose": "Choose, then place",
+        "File": "Another picture",
+        "width": "Width (feet)",
+        "height": "Height (feet)",
+        "Most": "At most {feet} feet, from your ranks.",
+        "Unreadable": "This picture cannot be read.",
+        "Gone": "Its picture was removed from the map",
+        "Object": {
+          "crate": "Crate",
+          "barrel": "Barrel",
+          "chest": "Chest",
+          "boulder": "Boulder",
+          "bush": "Bush",
+          "wall": "Wall"
+        }
       }
     },
     "RefuseForbidden": {
@@ -665,11 +687,16 @@
         "recover": "reclaim Investiture",
         "move": "move the infusion",
         "end": "end the infusion",
-        "refuse": "refuse the placement"
+        "refuse": "refuse the placement",
+        "show": "show the infusion on the map"
       },
       "Placement": {
         "refused": "The placement of {name} is cancelled and the Investiture given back. Do it again once a GM is there.",
         "more": "{name} infused the main target, not the others. A GM can add them."
+      },
+      "Tile": {
+        "absent": "The infusion of {name} is placed, but only a GM can show its picture on the map. Once a GM is there, its sheet places it (“Place on the map”).",
+        "left": "The picture of an infusion that ended remains on the map: ignore it. It goes away when a GM connects."
       }
     }
   }

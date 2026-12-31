@@ -17,6 +17,7 @@ import { holder } from '../read';
 import type { ActorDocument, ItemDocument } from '../types';
 import { childrenOf } from './read';
 import { regionAt, regionBox } from './region';
+import { tileAt, tileBox } from './tile';
 
 const BLOCK = 'infusionsInReach';
 const ILLUSIONS = 'illusionRecovery';
@@ -28,17 +29,21 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   }
 }
 
-/** De l'auteur à la région qui dit où est le lieu ; `null` : il n'est pas sur sa scène. */
-function distanceToZone(author: ActorDocument, zone: string | undefined): number | null {
+/** De l'auteur à la région ou à la tuile qui dit où est le lieu ; `null` : il n'est pas sur sa scène. */
+function distanceToPlace(author: ActorDocument, { zone, tile }: Infusion): number | null {
   const region = regionAt(zone);
-  const from = region && tokenOf(author.uuid);
-  if (!region?.parent || !from || from.parent !== (region.parent as unknown)) return null;
-  return squares(boxOf(from), regionBox(region)) * region.parent.grid.distance;
+  const picture = tileAt(tile);
+  const scene = (region ?? picture)?.parent;
+  const from = scene && tokenOf(author.uuid);
+  if (!from || from.parent !== (scene as unknown)) return null;
+  const to = region ? regionBox(region) : tileBox(picture!);
+  return squares(boxOf(from), to) * scene.grid.distance;
 }
 
-/** En pieds ; `null` : un lieu sans zone, ou un jeton absent de la scène. */
-function distanceTo(author: ActorDocument, { carrier, target, zone }: Infusion): number | null {
-  if (target === 'location') return distanceToZone(author, zone);
+/** En pieds ; `null` : un lieu absent de la carte, ou un jeton absent de la scène. */
+function distanceTo(author: ActorDocument, infusion: Infusion): number | null {
+  const { carrier, target } = infusion;
+  if (target === 'location') return distanceToPlace(author, infusion);
   const found = resolve(carrier.uuid) as unknown as ActorDocument | ItemDocument | null;
   const bearer = found?.documentName === 'Item' ? holder(found) : found;
   if (!bearer) return null;

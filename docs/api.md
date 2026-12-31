@@ -991,7 +991,8 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
 ## 11. Infusions
 
 **Statut : format et API validés par l'humain le 2026-12-30 (issue #87, ses mots y sont cités). Le moteur (issue #88) et la
-dépense au tour (issue #89) sont en place. Les zones (issue #96) : ajout au format validé par l'humain le 2026-12-31.** Les types sont dans `src/api/types.ts`.
+dépense au tour (issue #89) sont en place. Les zones (issue #96) et la tuile (issue #97) :
+ajouts au format validés par l'humain le 2026-12-31.** Les types sont dans `src/api/types.ts`.
 
 Vocabulaire : une **infusion** est l'effet durable créé par une surge ; l'**investiture infusée**, les points qu'elle
 contient ; l'**auteur**, le Radiant qui l'a faite ; le **porteur**, le personnage ou l'objet sur lequel vit l'effet.
@@ -1015,6 +1016,7 @@ interface InfusionData {
   parent?: string; // cible en plus : l'infusion d'origine
   location?: string; // le texte du lieu
   zone?: string; // Foundry 14 : UUID de la région qui dit où est le lieu (zone, ou repère d'une case)
+  tile?: string; // UUID de la tuile qui montre l'infusion (illusion simple) ; jamais avec `zone`
   madeCarrier?: true; // l'objet a été créé pour elle
   orphan?: { name: string; ranks: Record<string, number> };
 }
@@ -1058,7 +1060,8 @@ cible.
 
 ```ts
 infuses?: { surge: string; into: ('self' | 'character' | 'item' | 'location')[]; upkeep?: …; more?: TalentAmount; max?: TalentAmount;
-  zone?: { feet?: number; scale?: number } } // Foundry 14 : l'action pose une zone (ci-dessous)
+  zone?: { feet?: number; scale?: number }; // Foundry 14 : l'action pose une zone (ci-dessous)
+  tile?: { img?: string } } // l'action montre l'infusion par une tuile (ci-dessous)
 // TalentAmount : un Amount, ou { ranks: 'grv', talent: '…' }, des rangs qui ne comptent que pour qui a ce talent
 ```
 
@@ -1316,7 +1319,7 @@ les cartes de jet et de dégâts du système. L'annulation est celle du système
 
 ### Les actions des surges (#95)
 
-Cinq actions du compendium posent une infusion ; chacune porte ce qu'elle fait (`infuses`, effets rangés `on: 'infuse'`), à lire
+Les actions suivantes du compendium posent une infusion ; chacune porte ce qu'elle fait (`infuses`, effets rangés `on: 'infuse'`), à lire
 et à changer sur l'objet.
 
 | `system.id` | Surge | Ce que porte la cible | Test |
@@ -1326,6 +1329,7 @@ et à changer sur l'objet.
 | `ces-adhesion-full-lashing` | `adh` | Immobilized, ou Restrained avec un talent | oui |
 | `ces-tension-rigid-clothing` | `tsn` | Slowed, désavantage aux tests de Strength et de Speed | oui |
 | `ces-illumination-disguising-another` | `ill` | rien de chiffré ; dans un objet, la cadence longue du talent | non |
+| `ces-illumination-simple-illusion` | `ill` | un lieu, montré par une tuile ; 1 point par 10 minutes | non |
 | `ces-adhesion-adhesive-trap` | `adh` | un lieu, avec sa zone : Immobilized à qui entre, Restrained avec un talent | non |
 | `ces-abrasion-reverse-abrasion` | `abr` | un lieu, avec sa zone ; aucun état | non |
 | `ces-tension-surface-tension` | `tsn` | un lieu, avec une zone deux fois plus grande ; aucun état | non |
@@ -1430,6 +1434,38 @@ test?: { skill: string; versus: string }; // posé seulement si ce test échoue
 Essayé au banc en Foundry 14, en MJ et en joueur (`tests/e2e/infusions-zones.spec.ts`) : un joueur place une région qu'il
 possède et la met à jour, monde hors pause ; `_priorRegions` arrive bien dans `updateToken` ; `token.stopMovement()` arrête le
 jeton juste passé le bord ; la zone d'un PNJ est invisible au joueur (`visible` faux sur son canevas) et active.
+
+### L'illusion simple : une tuile (#97)
+
+Un objet immobile et muet que les joueurs voient comme s'il faisait partie de la carte : une **tuile** de Foundry, en 13 et en 14.
+L'infusion vit chez l'auteur (`target: 'location'`), et les deux se désignent : `InfusionData.tile`, et sur la tuile le drapeau
+`infusion`. L'une part avec l'autre.
+
+```ts
+interface TileFlags { infusion?: string } // sur la tuile : l'identifiant de l'infusion
+infuses: { surge: 'ill', into: ['location'], upkeep: { every: 10, units: 'minutes' }, tile: {} } // l'action du compendium
+```
+
+- **À l'usage**, l'infusion est posée aussitôt, avec le nom de l'action pour lieu. Une fenêtre demande ensuite l'image et la
+  taille, puis l'image suit la souris : un clic la place, à la demi-case (Maj ignore la grille), Échap y renonce. `location`
+  devient alors le nom de l'objet choisi. `infusionChange` (`infused`) part donc avant la tuile, dont l'arrivée n'est pas annoncée.
+- **Images** : six objets du module, vus de dessus et sans fond ; `tile.img` en propose une autre d'abord. Qui a le droit de
+  parcourir les fichiers peut prendre la sienne.
+- **Taille** : largeur et hauteur, chacune au plus ce que la surge touche aux rangs de l'auteur. Le MJ retouche ensuite la tuile avec
+  les outils de Foundry.
+- **Qui la crée** : le client du MJ actif ; un joueur n'en a pas le droit. Sans MJ, l'infusion est posée sans image, avec la carte
+  d'alerte (`placement`, § 6). Comme après Échap, le bouton « Placer sur la carte » de la fiche la montre ensuite.
+- **Rien ne la trahit** : ni le nom de la tuile (celui du fichier, en Foundry 14), ni une icône. La tuile d'un auteur sans joueur
+  propriétaire est visible de tous comme les autres, mais la carte de chat de l'action ne va qu'aux MJ. Les annonces, elles, partent chez
+  tous les clients : un module qui en fait une carte doit la réserver au MJ.
+- **Ce qu'une tuile ne fait pas** : elle n'arrête ni la vue, ni la lumière, ni les déplacements (au MJ d'ajouter un mur), et un
+  joueur ne peut ni la sélectionner, ni la déplacer.
+- **Distances** (réinfuser, reprendre) : de l'auteur à la tuile.
+- **Le ménage**, comme pour une zone : tuile ou scène supprimée, l'infusion finit ; infusion finie, la tuile part ; la copie d'une
+  tuile ou d'une scène perd la tuile copiée. Sans MJ, la tuile d'une infusion finie reste, une carte le dit (`orphans`), et le MJ
+  la retire en revenant.
+
+Essayé au banc en Foundry 13 et 14, en MJ et en joueur (`tests/e2e/infusions-tiles.spec.ts`, `no-gm.spec.ts`).
 
 ### Une seule infusion par surge sur une défense (#95)
 

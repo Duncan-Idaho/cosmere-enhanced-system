@@ -667,3 +667,65 @@ test('sans MJ, une rencontre qui avance prévient une fois, et nomme qui attend'
     await expectAlerts([player.page, second], [[WORLD.character]]);
   });
 });
+
+test('sans MJ, une illusion simple est posée sans image, et tous le savent ; l’image d’une illusion finie s’en va au retour du MJ', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await automate(gm.page);
+  // Une illusion déjà montrée, dont la tuile restera sans MJ pour la retirer.
+  const { item, shown } = await gm.page.evaluate(
+    async ([id, name]) => {
+      const actor = game.actors.getName(name);
+      const infuses = { surge: 'ath', into: ['location'], tile: {} };
+      const [item] = await actor.createEmbeddedDocuments('Item', [
+        {
+          name: 'Illusion (essai)',
+          type: 'action',
+          system: { id: 'essai-illusion' },
+          flags: { [id]: { action: { infuses } } },
+        },
+      ]);
+      const { api } = game.modules.get(id);
+      const into = { location: 'Caisse' };
+      const options = { surge: 'ath', points: 1, into, origin: item.uuid };
+      const { change } = await api.infusions.infuse(actor, options);
+      const [tile] = await game.scenes.active.createEmbeddedDocuments('Tile', [
+        { texture: { src: 'icons/svg/barrel.svg' }, x: 500, y: 500, width: 100, height: 100 },
+      ]);
+      await fromUuidSync(change.after.effect).update({
+        [`flags.${id}.infusion.tile`]: tile.uuid,
+      });
+      await tile.update({ [`flags.${id}.infusion`]: change.after.id });
+      await actor.update({ [`flags.${id}.pending.essai`]: { points: 1, item: item.uuid } });
+      return { item: item.uuid as string, shown: change.after.id as string };
+    },
+    [MODULE_ID, WORLD.character] as const,
+  );
+  const cards = (page: Page) => page.locator('.ces-no-gm');
+  const tiles = (page: Page) => page.evaluate(() => game.scenes.active.tiles.size as number);
+
+  await withoutGM({ browser, gm, player }, async (second) => {
+    await player.page.evaluate(
+      ([id, item, name]) => {
+        const { api } = game.modules.get(id);
+        const into = { location: 'Tonneau' };
+        return api.rules.run({
+          rule: 'infusion.place',
+          actor: game.actors.getName(name).uuid,
+          data: { request: 'essai', item, points: 1, surge: 'ath', into, more: [], targets: [] },
+        });
+      },
+      [MODULE_ID, item, WORLD.character] as const,
+    );
+    await expect(cards(second).filter({ hasText: 'only a GM can show' }).first()).toBeAttached();
+    await player.page.evaluate(([id, shown]) => game.modules.get(id).api.infusions.end(shown), [
+      MODULE_ID,
+      shown,
+    ] as const);
+    await expect(cards(second).filter({ hasText: 'It goes away when' }).first()).toBeAttached();
+    expect(await tiles(second)).toBe(1);
+  });
+  await expect.poll(() => tiles(gm.page)).toBe(0);
+});

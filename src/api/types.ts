@@ -868,6 +868,11 @@ export interface InfusionData {
    * région porte le drapeau `infusion` (`RegionFlags`). L'une part avec l'autre.
    */
   zone?: string;
+  /**
+   * Avec `location`, jamais avec `zone` : UUID de la tuile qui montre l'infusion sur la carte (une illusion simple). La tuile
+   * porte le drapeau `infusion` (`TileFlags`). L'une part avec l'autre.
+   */
+  tile?: string;
   /** L'objet qui porte l'effet a été créé pour elle (type `loot`) : il est retiré à sa fin. */
   madeCarrier?: true;
   /** Copie de secours, écrite seulement quand l'auteur n'existe plus. */
@@ -889,6 +894,11 @@ export interface InfusionRule {
    * taille de la surge aux rangs de l'auteur (2,5 pieds au rang 1, puis 5, 10, 15, 20). `scale` la multiplie.
    */
   zone?: { feet?: number; scale?: number };
+  /**
+   * Posée sur un lieu, l'infusion se montre par une tuile que l'auteur choisit et place, au plus de la taille de la surge à
+   * ses rangs. `img` : l'image proposée d'abord ; absente : une caisse. Jamais avec `zone`.
+   */
+  tile?: { img?: string };
 }
 
 /** Ce qu'un talent change à la cadence des infusions de qui le possède. */
@@ -1163,6 +1173,12 @@ export interface RegionFlags {
   infusion?: string;
   /** Avant la pose : la demande qui l'attend (`request.data.request`) et l'UUID de son auteur. */
   pending?: { request: string; author: string };
+}
+
+/** Les drapeaux du socle sur une tuile de scène. */
+export interface TileFlags {
+  /** L'identifiant de l'infusion que montre la tuile. */
+  infusion?: string;
 }
 
 /** Les drapeaux du socle sur un objet. */

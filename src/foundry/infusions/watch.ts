@@ -4,9 +4,10 @@
 import type { Infusion, Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
 import { following } from '../../infusions/data';
-import { hooks, isAuthor, logError, translate } from '../environment';
+import { hooks, logError, translate } from '../environment';
 import { alertNoGM, noGM } from '../no-gm';
 import type { ActorDocument, EffectDocument, ItemDocument, TokenDocument } from '../types';
+import { guard, keeps } from './keeper';
 import { announce, announced, markOf } from './operation';
 import {
   actorAt,
@@ -36,11 +37,6 @@ import {
  */
 const EXCHANGE = 1500;
 const leaving = new Map<string, ReturnType<typeof setTimeout>>();
-
-const keeps = (user: string): boolean => {
-  const gm = game.users!.activeGM;
-  return gm ? gm.isSelf : isAuthor(user);
-};
 
 const background = (task: () => Promise<unknown>) =>
   void exclusive(task).catch((error: unknown) => logError('infusions', error));
@@ -89,6 +85,7 @@ async function adopt(effect: EffectDocument, infusion: Infusion, copied: boolean
           ...(copied && infusion.zone
             ? { ...without(flag, 'zone'), name: unzoned(effect.name) }
             : {}),
+          ...(copied && infusion.tile ? without(flag, 'tile') : {}),
         },
         operation,
       ),
@@ -244,16 +241,7 @@ function onTokenCopied(token: Unlinked, options: object, user: string): void {
   }
 }
 
-/** Une greffe d'écoute qui échoue ne doit pas arrêter les autres modules. */
-const guarded =
-  <T extends unknown[]>(task: (...args: T) => void) =>
-  (...args: T): void => {
-    try {
-      task(...args);
-    } catch (error) {
-      logError('infusions', error);
-    }
-  };
+const guarded = guard('infusions');
 
 export function watchInfusions(): void {
   const { on } = hooks();

@@ -25,6 +25,8 @@ export const ACTIONS = {
   'ces-adhesion-full-lashing': 'fullLashing',
   'ces-tension-rigid-clothing': 'rigidClothing',
   'ces-illumination-disguising-another': 'disguisingAnother',
+  // Une tuile sur la carte (infusions/tiles.ts).
+  'ces-illumination-simple-illusion': 'simpleIllusion',
   // Données par un talent d'une surge : une zone (infusions/zones.ts).
   'ces-adhesion-adhesive-trap': 'adhesiveTrap',
   'ces-abrasion-reverse-abrasion': 'reverseAbrasion',
