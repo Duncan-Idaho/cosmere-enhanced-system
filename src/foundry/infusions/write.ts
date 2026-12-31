@@ -39,6 +39,7 @@ import { idFor } from '../action-apply';
 import { infusionBody } from './body';
 import { startOf } from './clock';
 import { hasZones, regionAt, zoneFlags } from './region';
+import { createTile, type Picture } from './tile';
 import { announced } from './operation';
 import {
   actorAt,
@@ -52,6 +53,7 @@ import {
   originOf,
   pendingOf,
   ranksOf,
+  readInfusion,
 } from './read';
 
 export type InfusionRequest =
@@ -61,6 +63,7 @@ export type InfusionRequest =
   | { type: 'recover'; id: string; points?: number; reason?: Reason }
   | { type: 'move'; id: string; into: InfusionInto; reason?: Reason }
   | { type: 'end'; id: string; reason?: Reason }
+  | { type: 'show'; id: string; picture: Picture }
   | { type: 'refuse'; request: RuleRequest };
 
 const QUERY = `${MODULE_ID}.infusions`;
@@ -477,6 +480,7 @@ async function move(
   delete data.madeCarrier;
   // L'ancienne zone part avec le lieu qu'elle disait (zones.ts).
   delete data.zone;
+  delete data.tile;
   // Un lieu n'a pas ce que l'infusion fait à une cible : il se relit sur l'action en venant d'un lieu, ou en y allant.
   const placed = infusion.target === 'location' || host.target === 'location';
   const fresh = placed ? await contentFor(effect.origin, infusion.points, host, author) : null;
@@ -503,6 +507,26 @@ async function move(
   const silent = { change: null, id, before: infusion, delta: 0 };
   await announced(reason, silent, (operation) => discard(infusion, operation));
   return { ok: true, change };
+}
+
+/** Montre par une tuile une infusion de lieu : seul un MJ peut en créer une. Sans annonce, l'infusion ne change pas. */
+async function show(infusion: Infusion, picture: Picture): Promise<InfusionResult> {
+  const effect = effectOf(infusion);
+  if (!effect || infusion.target !== 'location' || infusion.zone || infusion.tile) {
+    return refuse('invalid');
+  }
+  const tile = await createTile(picture, infusion.id);
+  if (!tile) return refuse('invalid');
+  await effect.update({
+    [`${FLAGS}.infusion.tile`]: tile.uuid,
+    ...(isText(picture.label) ? { [`${FLAGS}.infusion.location`]: picture.label.trim() } : {}),
+  });
+  const after = readInfusion(effect);
+  const user = game.user!.id!;
+  return {
+    ok: true,
+    change: { change: 'moved', before: infusion, after, delta: 0, reason: MANUAL, user },
+  };
 }
 
 /** Efface la trace d'une demande ; `null` : déjà réglée. Les points sont ceux de la trace, jamais ceux de la carte. */
@@ -624,7 +648,7 @@ function prepare(
   if (!infusion || !effect) return { refused: 'absent' };
   const author = actorAt(infusion.author);
   const carrier = hostActor(effect);
-  const reason = request.reason ?? MANUAL;
+  const reason = ('reason' in request && request.reason) || MANUAL;
   // Relue au moment d'écrire : une autre écriture a pu passer avant celle-ci.
   const fresh = (play: (now: Infusion) => Promise<InfusionResult>) => async () => {
     const now = findInfusion(infusion.id);
@@ -634,6 +658,13 @@ function prepare(
   if (request.type !== 'drain' && !owns(user, author)) return { refused: 'noRight' };
   if (request.type === 'end') {
     return { writes: [carrier], play: fresh((now) => finish(now, reason)) };
+  }
+  if (request.type === 'show') {
+    return {
+      writes: [author, carrier],
+      reachable: game.user!.isGM,
+      play: fresh((now) => show(now, request.picture)),
+    };
   }
   if (request.type === 'move') {
     if (!author) return { refused: 'absent' };

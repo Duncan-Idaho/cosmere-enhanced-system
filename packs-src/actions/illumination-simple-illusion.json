@@ -1,0 +1,77 @@
+{
+  "_id": "cesIllSimpleIllu",
+  "_key": "!items!cesIllSimpleIllu",
+  "name": "Illumination: Simple Illusion",
+  "type": "action",
+  "img": "modules/cosmere-enhanced-system/assets/object-crate.svg",
+  "folder": null,
+  "system": {
+    "id": "ces-illumination-simple-illusion",
+    "type": "basic",
+    "description": {
+      "value": "<p>Lightweave a simple, motionless and silent object: a crate, a boulder, a piece of wall. Choose its picture and its size, as large as your ranks in Illumination allow, then place it on the map, where it looks like part of the scenery. It spends 1 point every 10 minutes. It blocks neither movement nor sight on the map: that is up to the GM. End the infusion from your sheet, and the object disappears.</p>",
+      "chat": "<p>Lightweave a simple, motionless and silent object: a crate, a boulder, a piece of wall. Choose its picture and its size, as large as your ranks in Illumination allow, then place it on the map, where it looks like part of the scenery. It spends 1 point every 10 minutes. It blocks neither movement nor sight on the map: that is up to the GM. End the infusion from your sheet, and the object disappears.</p>",
+      "short": "<p>Lightweave a simple, motionless and silent object: a crate, a boulder, a piece of wall. Choose its picture and its size, as large as your ranks in Illumination allow, then place it on the map, where it looks like part of the scenery. It spends 1 point every 10 minutes. It blocks neither movement nor sight on the map: that is up to the GM. End the infusion from your sheet, and the object disappears.</p>"
+    },
+    "activation": {
+      "type": "utility",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "inv",
+          "value": {
+            "min": 1,
+            "max": -1,
+            "actual": 1
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "cosmere-enhanced-system": {
+      "action": {
+        "infuses": {
+          "surge": "ill",
+          "into": ["location"],
+          "upkeep": {
+            "every": 10,
+            "units": "minutes"
+          },
+          "tile": {}
+        }
+      },
+      "surge": {
+        "power": "ill",
+        "action": "00731e6ff58328db572e606c07206e6f8c66464d415e15df3bdb38b62af13e0d"
+      }
+    }
+  }
+}

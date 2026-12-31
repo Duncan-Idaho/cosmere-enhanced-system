@@ -5,6 +5,7 @@ import { translate } from '../foundry/environment';
 import { infusionsApi } from '../foundry/infusions/api';
 import { actorAt, infusionsBy, pointsOf, readInfusion } from '../foundry/infusions/read';
 import { hasZones } from '../foundry/infusions/region';
+import { showsAsTile } from '../foundry/infusions/tiles';
 import { placeMark } from '../foundry/infusions/zones';
 import { placedName, reinfuseBy } from '../foundry/infusions/reinfuse';
 import { report } from '../foundry/infusions/report';
@@ -33,7 +34,8 @@ function row(infusion: Infusion, author: ActorDocument): HTMLElement {
     line.append(button(text('End'), 'xmark', end, fail));
     return line;
   }
-  if (infusion.target === 'location' && !infusion.zone && hasZones()) {
+  const placed = infusion.target !== 'location' || infusion.zone || infusion.tile;
+  if (!placed && (hasZones() || showsAsTile(infusion))) {
     const mark = async () => {
       const result = await placeMark(author, infusion);
       if (result) report(result);

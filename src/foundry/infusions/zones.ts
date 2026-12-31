@@ -35,6 +35,7 @@ import { propose, registerRule, trigger } from '../rules';
 import { standsFor } from '../talents';
 import type { ActorDocument, EffectDocument, ItemDocument } from '../types';
 import { bodyOf, described } from './body';
+import { guard, keeps } from './keeper';
 import {
   actorAt,
   allInfusions,
@@ -55,6 +56,7 @@ import {
   type ZoneScene,
   type ZoneToken,
 } from './region';
+import { showsAsTile, showTile } from './tiles';
 import { exclusive, finish, owns, request as ask, userAt } from './write';
 
 const RULE = 'infusion.zone';
@@ -229,11 +231,6 @@ function onTokenMoved(
 // Le ménage
 // ---------------------------------------------------------------------------------------------------------------------
 
-const keeps = (user: string): boolean => {
-  const gm = game.users!.activeGM;
-  return gm ? gm.isSelf : isAuthor(user);
-};
-
 const scenes = () => [...(game.scenes as unknown as Iterable<ZoneScene>)];
 
 /** Les personnages qui peuvent porter l'effet d'une zone : ceux du monde, et les jetons non liés qui ont leurs propres effets. */
@@ -328,15 +325,7 @@ async function sweep(): Promise<void> {
 const tidy = () =>
   void exclusive(sweep).catch((error: unknown) => logError('infusion zones', error));
 
-const guarded =
-  <T extends unknown[]>(task: (...args: T) => void) =>
-  (...args: T): void => {
-    try {
-      task(...args);
-    } catch (error) {
-      logError('infusion zones', error);
-    }
-  };
+const guarded = guard('infusion zones');
 
 const marked = (region: RegionDocument): boolean => {
   const { infusion, pending } = zoneFlags(region);
@@ -391,13 +380,14 @@ export function registerInfusionZones(): void {
 }
 
 /**
- * L'auteur dit sur la carte où est une infusion de lieu qui n'a pas de région : sa zone si l'action en a une, sinon un
- * repère d'une case. `null` : il y a renoncé.
+ * L'auteur dit sur la carte où est une infusion de lieu qui n'y est pas : sa tuile ou sa zone si l'action en a une, sinon
+ * un repère d'une case. `null` : il y a renoncé.
  */
 export async function placeMark(
   author: ActorDocument,
   infusion: Infusion,
 ): Promise<InfusionResult | null> {
+  if (showsAsTile(infusion)) return showTile(author, infusion);
   const source = sourceOf(infusion);
   const zone = source?.rule.infuses?.zone;
   const region = await placeRegion({
