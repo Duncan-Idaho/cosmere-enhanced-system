@@ -61,6 +61,11 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   character with Investiture), added along with the system's
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
   that). A catalogue of what other actions and talents do, which modules can extend.
+- **Surge actions:** a character who has a surge gets, without asking, the actions that place its infusions: *Gravitation:
+  Flight* and *Lash Opponent*, *Adhesion: Full Lashing*, *Tension: Rigid Clothing*, *Illumination: Disguising Another*. Characters
+  already in play get them too, and lose them with the surge. One you delete does not come back. The world setting "Give surge
+  actions" (**on by default**) turns this off and removes them. The book's own actions for healing, disguising yourself and
+  hardening a defense place their infusion too, and the talents that change its cost, length or effect are applied.
 - When an action of a book carries its own switched bonus, the conditions of this module replace it instead
   of adding to it: one bonus, with its duration, and using the action again extends it. With the rule manual, this happens
   when the rule is applied; until then the action works as in the book's module. On Foundry 13, remove the condition by hand

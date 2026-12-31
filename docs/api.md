@@ -823,7 +823,7 @@ Précisions de l'implémentation du catalogue (#9) :
 Précisions de l'implémentation des actions (#10) :
 
 - Actions du socle (compendium `cosmere-enhanced-system.actions`) : `ces-stand-up`, `ces-regain-consciousness`,
-  `ces-treat-medicine`, `ces-reinfuse` (§ 11 ; donnée seulement à qui a un maximum d'investiture). Données avec « Basic Actions Pack » du système, ou à tous les personnages et adversaires par le MJ
+  `ces-treat-medicine`, `ces-reinfuse` (§ 11 ; donnée seulement à qui a un maximum d'investiture). Celles des surges sont à part (§ 11). Données avec « Basic Actions Pack » du système, ou à tous les personnages et adversaires par le MJ
   (proposé une fois, puis menu des réglages).
 - En auto, ce qui suit la règle est joué (`done`), et le reste annoncé à part (`due`) : effets `on: 'hit'` ou `'graze'`, montant
   illisible, texte, et, sous le réglage `catalogApply` (`rule` par défaut, `announce`), les entrées du catalogue et de la
@@ -1257,6 +1257,33 @@ les cartes de jet et de dégâts du système. L'annulation est celle du système
   pas deux fois. Un boss est soigné à chacun de ses deux tours.
 - Un mort n'est pas soigné. Hors rencontre, rien ne se passe.
 - `request.data` : `{ effect, round, speed, boss }`.
+
+### Les actions des surges (#95)
+
+Cinq actions du compendium posent une infusion ; chacune porte ce qu'elle fait (`infuses`, effets rangés `on: 'infuse'`), à lire
+et à changer sur l'objet.
+
+| `system.id` | Surge | Ce que porte la cible | Test |
+| --- | --- | --- | --- |
+| `ces-gravitation-flight` | `grv` | vol de 25 pieds, 40 avec un talent ; un vol déjà meilleur reste | non |
+| `ces-gravitation-lash-opponent` | `grv` | Restrained ; 1 point, ou les rangs avec un talent | oui |
+| `ces-adhesion-full-lashing` | `adh` | Immobilized, ou Restrained avec un talent | oui |
+| `ces-tension-rigid-clothing` | `tsn` | Slowed, désavantage aux tests de Strength et de Speed | oui |
+| `ces-illumination-disguising-another` | `ill` | rien de chiffré ; dans un objet, la cadence longue du talent | non |
+
+- **Ajoutées d'office** à qui a le pouvoir de la surge (`type: 'power'`, `system.id` de la surge), personnages déjà en jeu compris
+  (décision de l'humain du 2026-12-30), et retirées avec lui. Un adversaire sans pouvoir les reçoit s'il a l'action du livre.
+  Réglage du monde `surgeActions`, actif par défaut ; coupé, celles que le socle a données sont retirées.
+- **Une action supprimée à la main ne revient pas**, sauf si la surge est perdue puis reprise. Drapeaux internes, qui peuvent
+  changer sans préavis : `surge` et `granted` sur l'action, `surgeActions` sur le personnage.
+- **Le test** prend la compétence de la surge quand l'action arrive sur un personnage : elle n'existe qu'avec le Handbook, et le
+  compendium ne la nomme pas.
+- **Les actions du livre qui infusent déjà** (soigner, se déguiser, durcir une défense) sont dans la liste intégrée, sans double.
+  Quand l'entrée ne dit pas ce que fait l'infusion, c'est l'effet coupé et transféré que l'action, ou le talent qui la contient,
+  range déjà. Quand l'action ne demande pas d'investiture, son usage passe par une copie en mémoire qui en demande : le
+  système ouvre sa fenêtre de dépense, et rien n'est écrit sur l'objet.
+- **Sur soi**, seul 1 point se paie à la pose ; le reste est rendu. **Se viser avec d'autres** : on est une des cibles en plus.
+- **Vol de groupe** en combat sans le talent qui le permet : un avertissement, sans blocage.
 
 ### Une seule infusion par surge sur une défense (#95)
 
