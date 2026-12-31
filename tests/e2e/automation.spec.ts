@@ -29,7 +29,7 @@ test('le choix général règle toutes les règles, puis chacune se change', asy
   const { page } = gm;
   expect(await read(page)).toEqual({
     automation: { default: 'manual', rules: {} },
-    format: 9,
+    format: 10,
     bossTurns: 'slow',
     messages: 0,
   });
@@ -124,7 +124,7 @@ test(
           'disoriented.vision': 'auto',
         },
       };
-      await expect.poll(async () => (await read(page)).format).toBe(9);
+      await expect.poll(async () => (await read(page)).format).toBe(10);
       expect((await read(page)).automation).toEqual(expected);
       expect((await read(page)).bossTurns).toBe('both');
       expect((await read(player.page)).bossTurns).toBe('both');
