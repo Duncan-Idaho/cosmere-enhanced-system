@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TurnStep } from '../src/api/types';
-import { closes, readCard, type Waiting } from '../src/infusions/later';
+import { closes, readCard, reported, type Waiting } from '../src/infusions/later';
 
 const waiting: Waiting = {
   request: {
@@ -44,5 +44,13 @@ describe('décider plus tard', () => {
     ]) {
       expect(readCard(bad)).toBeNull();
     }
+  });
+});
+
+describe('reported', () => {
+  it('copie la demande avec `data.reported`, sans toucher à celle de la carte', () => {
+    const request = { rule: 'infusion.upkeep' as const, actor: 'a', data: { round: 2 } };
+    expect(reported(request)).toEqual({ ...request, data: { round: 2, reported: true } });
+    expect(request.data).toEqual({ round: 2 });
   });
 });

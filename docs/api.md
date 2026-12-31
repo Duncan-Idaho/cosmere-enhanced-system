@@ -1267,9 +1267,14 @@ Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres rè
 - **`free: 'ask'`** : annoncée `due` à part, même en auto. Dès que l'auteur n'a plus d'investiture ou meurt, elle dépense comme
   les autres.
 - **Mort de l'auteur** : ce qu'il maintenait gratuitement (`always`, ou `held` et tenu) finit aussitôt, en rencontre ou non.
-- **`request.data`** : `{ round, infusions, ask?, death? }`. `infusions` liste les identifiants, `ask` dit que la gratuité est à
+- **`request.data`** : `{ round, infusions, ask?, death?, reported? }`. `infusions` liste les identifiants, `ask` dit que la gratuité est à
   juger, `death` que l'auteur vient de mourir. Une demande vaut pour toutes les infusions d'un auteur, sauf `ask`, une par
   infusion. Tout est relu au clic : un round déjà compté, un round à venir ou une rencontre finie ne paient rien (`null`).
+- **`request.data.reported: true`** (#111, décision de l'humain) : présent sur l'annonce `done` quand une carte « Décider plus
+  tard » du socle, toujours dans le journal, montre le résultat de cette dépense : validée depuis la carte, ou réglée à la fin du
+  tour (ou au rattrapage), aussi après un rechargement du MJ. Un module de cartes n'en fait pas un second compte rendu.
+  Absent quand la dépense est validée dans la fenêtre du début du tour, ou quand la carte n'a pas été postée ou a été
+  supprimée.
 - **`request.actor`** est l'auteur, ou le porteur quand l'auteur n'existe plus (le MJ seul peut alors jouer la demande).
 - **Chaque point dépensé** s'annonce aussi par `infusionChange` (`points` ou `ended`), avec la raison `infusion.upkeep`.
 

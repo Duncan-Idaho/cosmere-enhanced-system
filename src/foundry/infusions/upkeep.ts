@@ -39,6 +39,8 @@ interface UpkeepData extends Record<string, unknown> {
   ask?: true;
   /** L'auteur est mort : ce qu'il maintenait gratuitement s'arrête. */
   death?: true;
+  /** Une carte du socle montre le résultat de cette dépense (« Décider plus tard »). */
+  reported?: true;
 }
 
 const dataIn = ({ data }: RuleRequest) => data as UpkeepData;
