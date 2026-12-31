@@ -6,7 +6,7 @@
 ou ce format est une décision de l'humain. Les types sont dans
 `src/api/types.ts` ; les exemples de ce document sont compilés par `tests/api-examples.test.ts`.
 
-Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.1.2, Foundry 14.371 avec le système porté que sert le banc
+Versions essayées : Foundry 13.351 avec `cosmere-rpg` 3.2.1, Foundry 14.371 avec le système porté que sert le banc
 (3.2.0.1), fork d'Advanced Encounters 1.3.1.20.
 
 ## 1. Ce que les essais ont montré
@@ -44,10 +44,10 @@ Conséquence : un effet d'objet peut contribuer à une donnée du socle par un c
 
 | Lecteur de `system.movement.<mode>.rate.value`  | Ce qu'il en fait                                                      |
 | ----------------------------------------------- | --------------------------------------------------------------------- |
-| Fiche du système (3.1.2)                        | l'affiche, avec son infobulle par mode                                |
+| Fiche du système (3.2.1)                        | l'affiche, avec son infobulle par mode                                |
 | Fenêtre « vitesse » de la fiche                 | la propose comme valeur de départ d'une vitesse fixée à la main       |
 | Foundry 13 et 14                                | rien : la règle de déplacement de Foundry ne connaît aucune vitesse   |
-| Système 3.2.0                                   | pas de règle de déplacement à lui (lu dans son paquet)                |
+| Système 3.2.1                                   | pas de règle de déplacement à lui (lu dans le code)                   |
 | Encounter HUD, Advanced Encounters              | grille de déplacement, budget ; aujourd'hui ils y appliquent eux-mêmes les états |
 
 Je n'ai pas trouvé, dans Foundry 14 ni dans le système, ce qui affiche la case la plus lointaine au glisser : cela vient
@@ -81,7 +81,7 @@ Mêmes séquences en Foundry 13 et 14.
 - Round suivant, chez qui clique : `cosmere-rpg.combatRoundEnd`, `combatRound`, puis chez tous la remise à zéro,
   `updateCombat`, et chez qui clique `cosmere-rpg.combatRoundStart`.
 - Boss : une seule ligne de données pour ses deux tours. Le clic sur son tour rapide écrit `activated`, comme pour le
-  tour lent : les deux tours ne se distinguent pas (défaut du système 3.1.2).
+  tour lent : les deux tours ne se distinguent pas (défaut du système 3.2.1).
 
 **Avec Advanced Encounters.** `combat.turn` vaut `null` entre deux tours et `combatTurnChange` (chez tous) dit chaque
 changement, avec le combattant d'avant et celui d'après :
@@ -582,7 +582,7 @@ Précisions de l'implémentation (#6) :
 - Un travail inscrit qui ne finit pas est abandonné après 30 s, avec une erreur en console : la file continue.
 - `turns.settled` et `turns.signal` appelés ailleurs que chez le MJ actif lui sont transmis. `turns.current` se lit chez
   tous.
-- **Système seul, boss** : le système 3.1.2 écrit le même drapeau pour ses deux tours ; un seul tour par round est vu,
+- **Système seul, boss** : le système 3.2.1 écrit le même drapeau pour ses deux tours ; un seul tour par round est vu,
   avec `speed: null`, et Afflicted agit à la fin de ce tour, quel que soit `afflictedBossTurns`. Si le système distingue
   le tour rapide (`bossFastActivated`), `speed` vaut `fast` puis `slow` et le réglage s'applique.
 - **Système seul, MJ rechargé pendant un tour** : rien ne dit de qui c'était le tour ; la fin de ce tour n'est pas vue.
@@ -1119,11 +1119,28 @@ await ces.infusions.move(id, other); // vers un autre porteur, points gardés
 await ces.infusions.end(id); // arrêt, sans rien reprendre
 await ces.infusions.refuse(request); // refuse une pose en attente et rend l'investiture
 
+ces.infusions.range(id, 'reinfuse'); // { distance, blocked }, ou null
+await ces.infusions.openReinfuse(id); // la fenêtre « Réinfuser », cette infusion choisie
+await ces.infusions.openRecover(id); // la fenêtre « Reprendre » de cette infusion
+
 Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
   // chez tous : change.change ('infused', 'points', 'moved', 'ended', 'refused'), before, after, delta, reason, user
 });
 ```
 
+- **`range(id, geste)`**, `geste` valant `reinfuse` ou `recover` : ce que les fenêtres affichent, sans rien écrire.
+  `distance` est en pieds, de l'auteur (lu dans l'infusion) au porteur de l'infusion nommée ; `null` pour un lieu ou un jeton
+  absent de la scène. `blocked` tient compte de la portée, des talents et des réglages `infusionsInReach` et
+  `illusionRecovery` ; une distance inconnue ne bloque jamais.
+  - **Infusion partagée** : l'identifiant d'une cible, origine comprise, vaut pour son porteur, comme le bouton de sa ligne sur
+    la fiche et les fenêtres ouvertes avec cet identifiant. La fenêtre de l'action et celle du début du tour, qui n'ont qu'une
+    ligne par infusion, prennent la cible la plus proche : qui veut la même chose interroge chaque cible (`parent`) et garde la
+    meilleure.
+  - **`null`** : identifiant inconnu, auteur disparu, ou infusion sans points (sur soi).
+- **`openReinfuse(id)`** fait ce que fait le bouton « Réinfuser » de la fiche : la fenêtre liste les infusions de l'auteur,
+  celle-ci choisie, puis utilise l'action. **`openRecover(id)`** ouvre la fenêtre de reprise de cette seule infusion. La
+  promesse est résolue à la fermeture. Identifiant inconnu, infusion sans points ou auteur que l'appelant ne possède pas : une
+  notification, et aucune fenêtre.
 - **`drain`** ne crédite personne : `change.delta` dit les points réellement retirés, et l'appelant les rend à qui
   draine. Une créature ne draine que ce qu'elle peut garder (décision de l'humain, #89) : c'est l'appelant qui limite sa
   demande. Un larkin à 4 sur 5 devant une infusion de 2 points n'en retire qu'un ; plein, il ne draine pas.
@@ -1137,7 +1154,9 @@ Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
 
 - **`recover`** ne prend que ce que l'auteur peut recevoir ; le reste demeure dans l'infusion, qui continue (décision de
   l'humain, #89). Plein, il est refusé (`full`).
-- **La fenêtre de reprise** s'ouvre à l'usage d'une action `recovers`, ou par le bouton de la fiche. Elle liste les infusions
+- **La fenêtre de reprise** s'ouvre à l'usage d'une action ou d'un talent `recovers`, par le bouton de la fiche, ou par
+  `openRecover`. Un talent n'est pas une action pour le système, qui n'émet alors pas `cosmere-rpg.useItem` : le socle le voit à
+  l'appel de `actor.useItem`. Elle liste les infusions
   de l'auteur qui ont des points, et combien en reprendre. Seule, une infusion est prise en entier par défaut ; à plusieurs, on
   choisit. Sans infusion, l'usage de l'action n'ouvre rien.
   - **Distance** : à côté de chaque infusion, celle de l'auteur au porteur (celui de l'objet, si elle est dans un objet), et
@@ -1335,6 +1354,29 @@ et à changer sur l'objet.
 - **Sur soi**, seul 1 point se paie à la pose ; le reste est rendu. **Se viser avec d'autres** : on est une des cibles en plus.
 - **Vol de groupe** en combat sans le talent qui le permet : un avertissement, sans blocage.
 
+### Les actions générales des surges (#120)
+
+Les actions du livre *Adhesion*, *Cohesion*, *Gravitation* et *Tension* infusent un **objet** ou un **lieu**
+(`into: ['item', 'location']`), par la liste intégrée ; celle d'*Abrasion* le faisait déjà, et soi en plus. Aucune action nouvelle.
+
+| Action | Surge | Infuse | Cadence |
+| --- | --- | --- | --- |
+| *Adhesion* | `adh` | un des deux objets collés, ou la surface | 1 point par round ; les rangs avec *Extended Adhesion* |
+| *Cohesion* | `chs` | une pierre ou une portion de surface | 1 point par round |
+| *Gravitation* | `grv` | un objet (un personnage a ses deux actions) | 1 point par round |
+| *Tension* | `tsn` | un objet souple | 1 point par round ; les rangs avec *Extended Tension*, gratuit s'il est tenu |
+
+- **Un lieu** désigne ce qui n'a pas de fiche : un sol, un mur, mais aussi une chose posée sur la scène. Son repère d'une case se
+  place comme pour toute infusion de lieu (ci-dessous). *Adhesion* n'a qu'une infusion pour les deux choses qu'elle colle.
+- **Jamais un personnage**, même visé : la cible reste à dire. La demande part sans `into`, avec les visés dans `targets`, et
+  attend qu'un module de cartes, ou le MJ par `rules.run`, choisisse l'objet ou le lieu.
+- **Sans module de cartes**, le jeu ne change pas : le système prend l'investiture comme avant, rien ne s'affiche. La demande
+  reste en trace sur l'auteur (`infusions.pending`), sans effet, jusqu'à ce qu'on l'accepte ou la refuse
+  (`infusions.refuse` rend l'investiture) ; elle ne finit pas seule.
+- *Gravitation* chez les adversaires du World Guide qui les fait voler : même identifiant, reconnue à son texte, rien n'est infusé.
+- *Progression: Plant Growth* fait pousser une plante d'un coup : rien à maintenir, pas d'infusion. *Illumination* : #98.
+- Réglage `surgeActions` coupé : aucune de ces actions n'infuse (#113).
+
 ### Les zones (#96, Foundry 14)
 
 Une infusion posée sur un lieu peut dire où elle est sur la carte : une **région de scène** de Foundry 14, reliée dans les
@@ -1432,7 +1474,7 @@ suspendue en mémoire (`isSuppressed`, § 7), sans rien écrire. Elle reprend qu
 
 ### Ce que les essais ont montré
 
-Essais joués par le banc, en MJ et en joueur, en Foundry 13 (système 3.1.2) et 14 (`tests/e2e/infusions.spec.ts`). Comme
+Essais joués par le banc, en MJ et en joueur, en Foundry 13 (système 3.2.1) et 14 (`tests/e2e/infusions.spec.ts`). Comme
 ceux du § 1, ils ne touchent pas au socle : ils disent ce que Foundry, le système et Item Piles font.
 
 #### Payer à la pose
@@ -1445,7 +1487,7 @@ ceux du § 1, ils ne touchent pas au socle : ils disent ce que Foundry, le syst�
 | Rendre après un test raté                        | Possible : attendre la mise à jour de la dépense (`updateActor`), puis rendre le montant   |
 | Annuler puis relancer avec `shouldConsume: false` | Marche : le jet et la carte se font, rien n'est dépensé. Mais la fenêtre de dépense ne se montre plus (donc plus de montant choisi), `preUseItem` part deux fois pour les autres modules, et qui attendait le résultat du premier appel reçoit `null` |
 
-Lu dans le système (3.1.2 et 3.2.0), sans essai : le système ne juge pas le test, rien ne dit s'il est réussi.
+Lu dans le système (3.2.1), sans essai : le système ne juge pas le test, rien ne dit s'il est réussi.
 
 #### Lire une infusion que l'on ne possède pas
 

@@ -658,7 +658,7 @@
     },
     "SurgeActions": {
       "Name": "Give surge actions",
-      "Hint": "A character who has a surge gets the actions that place its infusions (Gravitation: Flight, Adhesion: Full Lashing…), and loses them with the surge. One you delete does not come back. Off, those the module gave are removed, and the book's actions that place an infusion (healing, disguising yourself, hardening a defense) work as without the module; infusions already placed go on."
+      "Hint": "A character who has a surge gets the actions that place its infusions (Gravitation: Flight, Adhesion: Full Lashing…), and loses them with the surge. One you delete does not come back. Off, those the module gave are removed, and the book's actions that place an infusion (Adhesion, Cohesion, Gravitation, Tension, healing, disguising yourself, hardening a defense) work as without the module; infusions already placed go on."
     },
     "NoGM": {
       "Title": "No GM is connected",

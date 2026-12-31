@@ -5,6 +5,9 @@
 import type { Entries } from './catalog';
 
 export const BUILTIN: Entries = {
+  '0087c8b2ff240c7c861aa60f83eb81daad086190b9fceecd2272eb061e1592b5': {
+    infuses: { surge: 'adh', into: ['item', 'location'] },
+  },
   '03c6353008cabf0f89172b0f63d946bae13fe651a2bcc93fdfb4e551b3235924': {
     applies: [
       {
@@ -255,6 +258,9 @@ export const BUILTIN: Entries = {
       },
     ],
   },
+  '3d34025b93d0dca03f260368811ca89606892242238c648a84077e7844b5a537': {
+    infuses: { surge: 'tsn', into: ['item', 'location'] },
+  },
   '403c42e33f19b96bacf625c5b31d8ad1695c86484a8e3539af35e55ad9db3101': {
     applies: [{ status: 'determined', target: 'targets', on: 'use' }],
   },
@@ -367,6 +373,9 @@ export const BUILTIN: Entries = {
   },
   '4b81a53604f271806f6e2e8ad875f53845c2e8bbcd47a932ab8b8283b6e30033': {
     applies: [{ status: 'prone', target: 'targets', on: 'hit' }],
+  },
+  '4e1f11675e8da9741aee312a9d9d766c419563378d170147a33afaad3ce715a2': {
+    infuses: { surge: 'chs', into: ['item', 'location'] },
   },
   '4eed6976b77d23163e16360fe2705d6e3d389574d9af9bddc1e982df4a2485df': {
     infuses: { surge: 'prg', into: ['character'] },
@@ -622,6 +631,10 @@ export const BUILTIN: Entries = {
       movement: { distance: { rate: 1 } },
     },
     { texts: ['4aa0274304ce', '09f0f03a5e20'], movement: { distance: { feet: 40 } } },
+  ],
+  a6b661a266d63d6a28f2cc250b6b343ee485f6850adc93229829749ac2b67b4e: [
+    { infuses: { surge: 'grv', into: ['item', 'location'] } },
+    { texts: ['bb10c963a9e0'] },
   ],
   a77363523e968d70e034956498ae4d57de54355ba12e0dc9342277680185bd33: {
     cost: { type: 'rea', value: 1 },

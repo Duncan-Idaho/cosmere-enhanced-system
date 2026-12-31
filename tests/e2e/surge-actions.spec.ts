@@ -511,7 +511,7 @@ for (const [title, items, bonus] of [
       await prepare(gm.page, player.page, items, { tsn: 1 });
       const before = [await defense(gm.page, ALLY), await defense(gm.page, HERO)];
       const origin = await gm.page.evaluate(
-        ([id, hero]) => {
+        ([id, hero, general]) => {
           const nested = (list: any[]): any[] =>
             list.flatMap((item) => [item, ...nested([...(item.items ?? [])])]);
           const { catalog } = game.modules.get(id).api;
@@ -519,10 +519,12 @@ for (const [title, items, bonus] of [
             (item) =>
               item.type === 'action' &&
               catalog.find(item)?.infuses?.surge === 'tsn' &&
-              !item.system.id.startsWith('ces-'),
+              !item.system.id.startsWith('ces-') &&
+              // L'action générale de Tension infuse aussi (#120).
+              catalog.fingerprint(item.system.id) !== general,
           ).system.id as string;
         },
-        [MODULE_ID, HERO] as const,
+        [MODULE_ID, HERO, BOOK.tension] as const,
       );
       const harden = { action: origin, points: 1, targets: [ALLY] };
       await use(player.page, [gm.page], harden);
@@ -919,3 +921,139 @@ test('les vrais talents de portée et l’action de reprise sont reconnus', tagg
   for (const rule of [{ feet: 20 }, { bond: 100 }, { recovers: true }])
     expect(rules).toContainEqual(rule);
 });
+
+// Les actions générales des surges (issue #120), sans module de cartes : l'essai accepte la pose à sa place, avec l'objet ou le
+// lieu choisi.
+const GENERAL = [
+  { surge: 'adh', action: BOOK.adhesion, roll: false },
+  { surge: 'chs', action: BOOK.cohesion, roll: true },
+  { surge: 'grv', action: BOOK.gravitation, roll: true },
+  { surge: 'tsn', action: BOOK.tension, roll: true },
+] as const;
+
+/** Un objet inanimé dans l'inventaire du héros. */
+const thing = (page: Page) =>
+  page.evaluate(async (name) => {
+    const items = [{ name: 'Caisse (essai)', type: 'loot' }];
+    return (await game.actors.getName(name).createEmbeddedDocuments('Item', items))[0]
+      .uuid as string;
+  }, HERO);
+
+/** La demande annoncée au joueur, acceptée par lui sur ce qu'il a choisi. */
+const accept = (player: Page, into: string | { location: string }) =>
+  player.evaluate(
+    async ([id, into]) => {
+      const g = globalThis as any;
+      const request = g.__asked;
+      delete g.__asked;
+      if (!request) throw new Error('rien n’attend');
+      request.data.into = into;
+      await game.modules.get(id).api.rules.run(request);
+    },
+    [MODULE_ID, into] as const,
+  );
+
+const made = (page: Page) =>
+  page.evaluate(
+    ([id, hero]) =>
+      game.modules
+        .get(id)
+        .api.infusions.by(game.actors.getName(hero))
+        .map(({ surge, target, points, upkeep, location }: any) => ({
+          surge,
+          target,
+          points,
+          every: upkeep.every,
+          free: upkeep.free,
+          location,
+        })),
+    [MODULE_ID, HERO] as const,
+  );
+
+for (const { surge, action, roll } of GENERAL) {
+  test(
+    `action générale ${surge} : un personnage visé ne reçoit rien ; l’objet choisi porte les points, qui s’épuisent`,
+    tagged,
+    async ({ gm, player }) => {
+      await prepare(gm.page, player.page, [surge], { [surge]: 2 });
+      const combat = await seat(gm.page, player.page);
+      await combat.start();
+      await combat.activate(player.page, HERO);
+      const item = await thing(gm.page);
+      await settled(gm.page, player.page);
+      await use(player.page, [gm.page], { action, points: 2, targets: [ALLY], roll });
+      // La demande attend : sans module de cartes, rien ne se passe de plus.
+      await expect.poll(async () => Object.values(await traces(gm.page)).length).toBe(1);
+      expect(await carried(gm.page, ALLY)).toEqual([]);
+      expect(await carried(gm.page, HERO)).toEqual([]);
+      expect(await invested(gm.page)).toBe(3);
+
+      await accept(player.page, item);
+      await expect
+        .poll(() => made(gm.page))
+        .toEqual([{ surge, target: 'item', points: 2, every: undefined, free: undefined }]);
+      expect(await traces(gm.page)).toEqual({});
+      expect(await carried(gm.page, ALLY)).toEqual([]);
+
+      await nextTurn(player.page, combat);
+      await expect.poll(() => left(gm.page)).toEqual([1]);
+      await nextTurn(player.page, combat);
+      await expect.poll(() => left(gm.page)).toEqual([]);
+    },
+  );
+}
+
+for (const [surge, talent, action, roll, paced] of [
+  ['adh', 'extendedAdhesion', BOOK.adhesion, false, { every: { ranks: 'adh' }, free: undefined }],
+  ['tsn', 'extendedTension', BOOK.tension, true, { every: { ranks: 'tsn' }, free: 'held' }],
+] as const) {
+  test(`action générale ${surge} : la cadence du talent`, tagged, async ({ gm, player }) => {
+    await prepare(gm.page, player.page, [surge, talent], { [surge]: 2 });
+    const item = await thing(gm.page);
+    await settled(gm.page, player.page);
+    await use(player.page, [gm.page], { action, points: 1, targets: [], roll });
+    await accept(player.page, item);
+    await expect
+      .poll(() => made(gm.page))
+      .toEqual([{ surge, target: 'item', points: 1, ...paced }]);
+  });
+}
+
+test(
+  'action générale sur un lieu : sans cible, sans message ; la demande attend, puis le lieu la porte',
+  tagged,
+  async ({ gm, player }) => {
+    await prepare(gm.page, player.page, ['chs'], { chs: 1 });
+    await spyNotifications(player.page);
+    try {
+      await use(player.page, [gm.page], {
+        action: BOOK.cohesion,
+        points: 1,
+        targets: [],
+        roll: true,
+      });
+      await expect.poll(async () => Object.values(await traces(gm.page)).length).toBe(1);
+      expect(await made(gm.page)).toEqual([]);
+      expect(await notified(player.page)).toEqual([]);
+    } finally {
+      await restoreNotifications(player.page);
+    }
+    await accept(player.page, { location: 'le muret (essai)' });
+    await expect
+      .poll(() => made(gm.page))
+      .toMatchObject([{ surge: 'chs', target: 'location', points: 1 }]);
+  },
+);
+
+test(
+  'action générale, réglage des surges coupé : rien n’est demandé',
+  tagged,
+  async ({ gm, player }) => {
+    await prepare(gm.page, player.page, ['adh'], { adh: 1 });
+    await setGiven(gm.page, false);
+    await settled(gm.page, player.page);
+    await use(player.page, [gm.page], { action: BOOK.adhesion, points: 1, targets: [] });
+    expect(await traces(gm.page)).toEqual({});
+    expect(await made(gm.page)).toEqual([]);
+  },
+);
