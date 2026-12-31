@@ -48,8 +48,9 @@ const hostOf = (infusion: Infusion): ActorDocument | null => {
   return effect && hostActor(effect);
 };
 
-/** Tenu ou porté par l'auteur : dans son inventaire, et équipé s'il peut l'être. */
-function holds({ carrier }: Infusion, author: ActorDocument): boolean {
+/** Tenu ou porté par l'auteur : dans son inventaire, et équipé s'il peut l'être. Sur soi : ce qu'il porte. */
+function holds({ carrier, target }: Infusion, author: ActorDocument): boolean {
+  if (target === 'self') return true;
   if (carrier.type !== 'item') return false;
   const item = resolve(carrier.uuid) as unknown as ItemDocument | null;
   return !!item && holder(item)?.uuid === author.uuid && item.system.equipped !== false;

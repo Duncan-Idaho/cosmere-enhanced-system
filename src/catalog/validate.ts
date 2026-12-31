@@ -1,7 +1,7 @@
 // Une entrée du catalogue est-elle bien écrite ? Une erreur dit où, pour l'auteur du module qui l'inscrit.
 import type { ActionRule, EffectTemplate } from '../api/types';
 import { contributionChanges, readContributions } from '../states/contributions';
-import { INFUSION_TARGETS, isAmount as isInfusionAmount, isUpkeep } from '../infusions/data';
+import { INFUSION_TARGETS, isTalentAmount, isUpkeep, isUpkeepRule } from '../infusions/data';
 import { isStatusId } from '../states/definitions';
 import { validDuration, wholeDuration } from '../states/expiry';
 
@@ -31,7 +31,10 @@ function checkEffect(effect: unknown, fail: (what: string) => never): void {
     fail('needs a known status, or a name');
   }
   if (value !== undefined && value !== null && !isObject(value)) fail('value must be an object');
-  const { partialValue } = effect as unknown as EffectTemplate;
+  const { partialValue, talent, withoutTalent } = effect as unknown as EffectTemplate;
+  for (const [key, id] of Object.entries({ talent, withoutTalent })) {
+    if (id !== undefined && (typeof id !== 'string' || !id)) fail(`${key} must be a talent`);
+  }
   if (partialValue !== undefined && !isObject(partialValue)) fail('partialValue must be an object');
   if (duration !== undefined && !(isObject(duration) && validDuration(wholeDuration(duration)))) {
     fail('invalid duration');
@@ -60,7 +63,7 @@ const isOffer = (entry: unknown) =>
 
 function checkInfusion(rule: unknown, fail: (what: string) => never): void {
   if (!isObject(rule)) return fail('infuses must be an object');
-  const { surge, into, upkeep, more } = rule;
+  const { surge, into, upkeep } = rule;
   if (typeof surge !== 'string' || !surge) fail('infuses.surge must be a surge');
   const known = (target: unknown) => (INFUSION_TARGETS as readonly unknown[]).includes(target);
   if (!isList(into, known) || !(into as unknown[]).length) {
@@ -69,8 +72,10 @@ function checkInfusion(rule: unknown, fail: (what: string) => never): void {
   if (upkeep !== undefined && !isUpkeep(upkeep)) {
     fail('infuses.upkeep must be { every?, units?: rounds | minutes, free?: always | held | ask }');
   }
-  if (more !== undefined && !isInfusionAmount(more)) {
-    fail('infuses.more must be a number >= 1 or { ranks }');
+  for (const key of ['more', 'max']) {
+    if (rule[key] !== undefined && !isTalentAmount(rule[key])) {
+      fail(`infuses.${key} must be a number >= 1 or { ranks, talent? }`);
+    }
   }
 }
 
@@ -103,6 +108,7 @@ export function checkRule(rule: unknown, path: string): asserts rule is ActionRu
     infuses,
     recovers,
     infusionReach,
+    infusionUpkeep,
     cost,
   } = rule;
   if (texts !== undefined && !isList(texts, isPrint)) {
@@ -159,6 +165,9 @@ export function checkRule(rule: unknown, path: string): asserts rule is ActionRu
   if (infuses !== undefined) checkInfusion(infuses, fail);
   if (recovers !== undefined && typeof recovers !== 'boolean') fail('recovers must be a boolean');
   if (infusionReach !== undefined) checkReach(infusionReach, fail);
+  if (infusionUpkeep !== undefined && !isUpkeepRule(infusionUpkeep)) {
+    fail('infusionUpkeep must be { surges, into?, every?, free? }, with every or free');
+  }
   if (cost !== undefined) {
     if (!isObject(cost) || !['act', 'rea', 'fre', 'spe'].includes(cost.type as string)) {
       return fail('cost.type must be act, rea, fre or spe');

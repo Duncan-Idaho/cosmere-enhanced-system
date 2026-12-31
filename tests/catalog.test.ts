@@ -109,7 +109,8 @@ describe('liste intégrée', () => {
   it('ne contient que des empreintes : aucun identifiant ni texte d’un livre', () => {
     expect(Object.keys(BUILTIN).filter((key) => !/^[0-9a-f]{64}$/.test(key))).toEqual([]);
     const named = rules.flatMap(({ applies = [] }) => applies).filter((effect) => effect.name);
-    expect(named).toEqual([]);
+    // « Infusion » : le mot du socle, pas celui d’un livre.
+    expect(named.filter(({ name }) => name !== 'Infusion')).toEqual([]);
     const talents = rules
       .flatMap(({ offers = [] }) => offers)
       .flatMap((offer) => offer.talent ?? []);

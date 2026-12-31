@@ -43,6 +43,7 @@ const BUILD: Record<ContributionName, (given: Fields) => Record<string, unknown>
       reactionsLost: number(given.reactionsLost),
       fastTurn: given.noFastTurn === 'true' ? false : undefined,
     }),
+  healing: (given) => clean({ formula: given.formula?.trim() || undefined }),
 };
 
 /** La donnée d'un changement, ou `null` si ce qui est saisi n'en fait pas une que le socle lit. */

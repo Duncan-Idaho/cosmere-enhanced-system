@@ -7,9 +7,10 @@ import type {
   InfusionRule,
   PendingInfusion,
   RuleRequest,
+  TalentAmount,
 } from '../../api/types';
 import { MODULE_ID } from '../../constants';
-import { resolveAmount } from '../../infusions/data';
+import { talentAmount } from '../../infusions/data';
 import { aim, paidInvestiture, placement } from '../../infusions/placement';
 import { ruleMode } from '../../rules/automation';
 import type { RuleCall } from '../../rules/engine';
@@ -17,9 +18,20 @@ import { automation } from '../../settings/settings';
 import { catalogApi } from '../catalog';
 import { actorOf, hooks, logError, resolve, translate } from '../environment';
 import { play, propose, registerRule } from '../rules';
+import { hasTalent } from '../talents';
 import type { ActorDocument, ItemDocument } from '../types';
 import { pendingOf, ranksOf } from './read';
-import { exclusive, hostOf, infuse, owns, refund, takePending, userAt, warnNoGM } from './write';
+import {
+  exclusive,
+  hostOf,
+  infuse,
+  owns,
+  refund,
+  refunded,
+  takePending,
+  userAt,
+  warnNoGM,
+} from './write';
 
 const RULE = 'infusion.place';
 
@@ -81,6 +93,9 @@ async function giveBack(author: ActorDocument, trace: PendingInfusion) {
   return null;
 }
 
+const amountFor = (author: ActorDocument, amount: TalentAmount, without: number) =>
+  talentAmount(amount, ranksOf(author), hasTalent(author), without);
+
 async function place(request: RuleRequest) {
   const author = actorOf(request.actor);
   const { request: id, into, more, surge } = dataIn(request);
@@ -92,7 +107,7 @@ async function place(request: RuleRequest) {
   const item = itemAt(trace.item);
   const rule = infusesOf(item) ?? { surge, into: [] };
   const reason = { rule: RULE, label: item?.name, item: trace.item } as const;
-  const common = { surge: rule.surge, upkeep: rule.upkeep, origin: trace.item, reason };
+  const common = { surge: rule.surge, origin: trace.item, reason };
   const main = await infuse(author, host, { ...common, points: trace.points, into: into! }).catch(
     (error: unknown) => {
       logError('infusion', error);
@@ -101,7 +116,7 @@ async function place(request: RuleRequest) {
   );
   if (!main?.ok) return giveBack(author, trace);
   const parent = main.change.after!.id;
-  const allowed = rule.more ? resolveAmount(rule.more, ranksOf(author)) : 0;
+  const allowed = rule.more ? amountFor(author, rule.more, 0) : 0;
   for (const uuid of (Array.isArray(more) ? more : []).slice(0, allowed)) {
     const other = hostOf(uuid, author);
     if (other?.actor.isOwner) await infuse(author, other, { ...common, into: uuid, parent });
@@ -143,14 +158,24 @@ async function begin(
   targets: string[],
 ): Promise<void> {
   const { into, more } = aim(rule.into, targets, author.uuid);
-  const points = paid.points && (await paid.done) ? paid.points : 0;
+  const spent = paid.points && (await paid.done) ? paid.points : 0;
+  const limit = rule.max === undefined ? Infinity : amountFor(author, rule.max, 1);
+  const points = Math.min(spent, Math.max(1, limit));
   if (!points && into !== 'self') {
     ui.notifications!.warn(translate('CES.Infusions.NothingPaid', { item: item.name }));
     return;
   }
   const request = foundry.utils.randomID();
   const trace: PendingInfusion = { points, item: item.uuid };
-  await author.update({ [`flags.${MODULE_ID}.pending.${request}`]: trace });
+  const excess = spent - points;
+  await author.update({
+    [`flags.${MODULE_ID}.pending.${request}`]: trace,
+    ...(excess ? refunded(author, excess) : {}),
+  });
+  if (excess) {
+    const data = { item: item.name, points: String(excess) };
+    ui.notifications!.info(translate('CES.Infusions.Excess', data));
+  }
   const data: PlaceData = {
     request,
     item: item.uuid,

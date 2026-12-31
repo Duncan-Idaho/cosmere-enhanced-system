@@ -5,7 +5,14 @@ import { MODULE_ID } from '../constants';
 export type ContributionName = keyof EffectContributions;
 
 const PREFIX = `flags.${MODULE_ID}.`;
-export const CONTRIBUTION_NAMES = ['rolls', 'grants', 'costs', 'speed', 'actions'] as const;
+export const CONTRIBUTION_NAMES = [
+  'rolls',
+  'grants',
+  'costs',
+  'speed',
+  'actions',
+  'healing',
+] as const;
 
 /** Un changement tel que Foundry le range : `mode` en V13, `type` en V14. */
 export interface EffectChange {
@@ -101,6 +108,7 @@ const RULES: Record<
     },
     valid: (data) => Object.keys(data).length > 0,
   },
+  healing: { fields: { formula: isText }, valid: (data) => data.formula !== undefined },
 };
 
 /** L'entrée, ses champs connus seulement ; `null` si l'un d'eux est invalide ou s'il en manque un. */

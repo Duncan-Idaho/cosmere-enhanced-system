@@ -1,12 +1,14 @@
 // Créer, réinfuser, drainer, reprendre, déplacer, finir une infusion, et refuser une pose en attente. Ici quand ce client a
 // les droits sur tout ce qu'il faut écrire ; sinon chez le MJ actif, qui vérifie qui demande.
 import type {
+  ActionRule,
   Infusion,
   InfusionData,
   InfusionInto,
   InfusionRefusal,
   InfusionResult,
   InfusionTarget,
+  InfusionUpkeep,
   InfuseOptions,
   PendingInfusion,
   Reason,
@@ -25,7 +27,9 @@ import {
   readInfusionData,
   renamed,
   room,
+  upkeepWith,
 } from '../../infusions/data';
+import { catalogApi } from '../catalog';
 import { actorOf, config, generation, logError, resolve, translate } from '../environment';
 import { holder } from '../read';
 import { senderOf } from '../sender';
@@ -141,7 +145,7 @@ function without(path: string, key: string): Record<string, unknown> {
 const FLAGS = `flags.${MODULE_ID}`;
 const INVESTITURE = 'system.resources.inv.value';
 
-const refunded = (author: ActorDocument, points: number) => {
+export const refunded = (author: ActorDocument, points: number) => {
   const { value, max } = investitureOf(author);
   return { [INVESTITURE]: credited(value, max, points) };
 };
@@ -203,11 +207,12 @@ async function contentFor(
   origin: string | null | undefined,
   points: number | null,
   { target, actor }: Host,
+  author: ActorDocument,
 ): Promise<Content> {
   const found = origin ? (resolve(origin) as unknown as ItemDocument | null) : null;
   const item = found?.documentName === 'Item' ? found : null;
   const { statuses, changes, description, flags } =
-    (target === 'location' ? null : await infusionBody(item)) ?? {};
+    (target === 'location' ? null : await infusionBody(item, author)) ?? {};
   return {
     name: infusionName(item?.name ?? translate('CES.Infusions.Name'), points),
     img: item?.img ?? 'icons/svg/aura.svg',
@@ -227,11 +232,26 @@ const immune = ({ target, actor }: Host, { statuses }: Content): boolean =>
   target !== 'item' &&
   ((statuses ?? []) as string[]).some((id) => actor.system.immunities?.condition?.[id]);
 
+/** La cadence que dit l'action, avec ce qu'y changent les talents de l'auteur. */
+function upkeepOf(
+  author: ActorDocument,
+  surge: string,
+  target: InfusionTarget,
+  origin: string | undefined,
+): InfusionUpkeep {
+  const ruleOf = (item: unknown) => catalogApi.find(item as never) as ActionRule | null;
+  const base = origin && resolve(origin) ? ruleOf(origin)?.infuses?.upkeep : undefined;
+  const talents = [...author.items].flatMap((item) => ruleOf(item)?.infusionUpkeep ?? []);
+  return upkeepWith(base ?? {}, surge, target, talents, ranksOf(author));
+}
+
 export async function infuse(
   author: ActorDocument,
   host: Host,
-  { surge, points: given, upkeep = {}, origin, parent, reason = MANUAL }: InfuseOptions,
+  options: InfuseOptions,
 ): Promise<InfusionResult> {
+  const { surge, points: given, origin, parent, reason = MANUAL } = options;
+  const upkeep = options.upkeep ?? upkeepOf(author, surge, host.target, origin);
   const points = host.target === 'self' || parent ? null : (given ?? null);
   if (points === null && host.target !== 'self' && !parent) return refuse('invalid');
   const linked = parent ? findInfusion(parent) : null;
@@ -252,7 +272,7 @@ export async function infuse(
   });
   if (!data) return refuse('invalid');
   const mark = { change: 'infused', id: data.id, before: null, delta: points ?? 0 } as const;
-  const content = await contentFor(origin, source ? source.points : points, host);
+  const content = await contentFor(origin, source ? source.points : points, host, author);
   if (source && source.points === null) {
     const kept = translate('CES.Infusions.KeptBy', { name: foundry.utils.escapeHTML(author.name) });
     content.description = `${(content.description as string | undefined) ?? ''}<p>${kept}</p>`;
@@ -421,7 +441,7 @@ async function move(
   // Un lieu n'a pas ce que l'infusion fait à une cible : il se relit sur l'action en venant d'un lieu, ou en y allant.
   const placed = infusion.target === 'location' || host.target === 'location';
   const content = placed
-    ? { ...(await contentFor(effect.origin, infusion.points, host)), name: effect.name }
+    ? { ...(await contentFor(effect.origin, infusion.points, host, author)), name: effect.name }
     : (effect.toObject() as Content);
   if (!placed) delete content._id;
   const [status, ...others] = (content.statuses ?? []) as StatusId[];

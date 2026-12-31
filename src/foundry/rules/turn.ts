@@ -3,6 +3,7 @@
 import { endBracedWithCombat } from '../braced-end';
 import { expireInCombat } from '../expiry';
 import { settleWaiting } from '../infusions/later';
+import { healAtTurnStart } from '../infusions/heal';
 import { forgetUpkeep, upkeepAtRoundEnd, upkeepAtTurnStart } from '../infusions/upkeep';
 import { restInjured, restInjuredAtTurnEnd, surpriseInjured } from '../injury-surprised';
 import { endStanceWithCombat } from '../stance-end';
@@ -32,6 +33,7 @@ export function registerTurnRules(): void {
   // Une dépense que le tour d'avant a laissée en attente (fin de tour non vue), d'abord.
   // Le malus de vitesse d'après s'être relevé finit ici, avant que le tour ne soit compté.
   // Les infusions dépensent après Empowered : son investiture pleine paie celles qui puisent en lui.
+  // Le soin vient après : une infusion que la dépense vient de finir ne soigne plus.
   onStep(
     'turnStart',
     settleWaiting,
@@ -39,6 +41,7 @@ export function registerTurnRules(): void {
     noteSurprised,
     refillAtTurnStart,
     upkeepAtTurnStart,
+    healAtTurnStart,
   );
   // Afflicted agit encore au dernier tour d'un effet qui finit avec lui.
   onStep(

@@ -102,6 +102,13 @@
           "Done": "{name} : infusions dépensées ({infusions}).",
           "DeathDue": "{name} est mort : ce qui était maintenu gratuitement s'arrête ({infusions}).",
           "DeathDone": "{name} est mort : infusions arrêtées ({infusions})."
+        },
+        "heal": {
+          "Name": "Soin par une infusion",
+          "Hint": "Au début du tour du porteur, une infusion qui soigne (Régénération) lance son soin. En manuel, elle attend qu’on la déclenche.",
+          "Due": "{actor} : {effect} soigne au début du tour.",
+          "Done": "{actor} : soin par {effect}.",
+          "Unknown": "{actor} : le soin de {effect} est illisible."
         }
       },
       "braced": {
@@ -400,7 +407,8 @@
       },
       "KeptBy": "Entretenue par {name}, avec son investiture.",
       "Stopped": "Non poursuivie",
-      "NothingToReinfuse": "Aucune infusion à points à réinfuser."
+      "NothingToReinfuse": "Aucune infusion à points à réinfuser.",
+      "Excess": "{item} : {points} d’investiture au-delà de la limite est rendue."
     },
     "RefuseForbidden": {
       "Name": "Refuser les actions interdites par un état",
@@ -465,7 +473,8 @@
         "mode": "Déplacement",
         "actionsLost": "Actions en moins",
         "reactionsLost": "Réactions en moins",
-        "noFastTurn": "pas de tour rapide"
+        "noFastTurn": "pas de tour rapide",
+        "formula": "Formule"
       },
       "Rank": "Exige le rang {min} en {skill}",
       "AddEntry": "Ajouter",
@@ -509,7 +518,8 @@
         "grants": "Qui l'attaque",
         "costs": "Coûts",
         "speed": "Vitesse",
-        "actions": "Actions"
+        "actions": "Actions",
+        "healing": "Soin à chaque tour"
       },
       "Kind": {
         "advantage": "avantage",
@@ -563,7 +573,16 @@
       },
       "Recovers": "Reprend des points de ses infusions",
       "InfusionReach": "Portée des infusions : {feet} pieds",
-      "InfusionBond": "Portée du lien de spren : {feet} pieds"
+      "InfusionBond": "Portée du lien de spren : {feet} pieds",
+      "InfusionEvery": "1 point tous les {rounds} rounds",
+      "InfusionUpkeep": "Dépense des infusions : {text}",
+      "InfusionFree": {
+        "always": "gratuit avec 1 investiture",
+        "held": "gratuit avec 1 investiture, tenu ou porté",
+        "ask": "gratuit avec 1 investiture, à juger par le MJ"
+      },
+      "WithTalent": "avec un talent",
+      "WithoutTalent": "sans un talent"
     }
   }
 }

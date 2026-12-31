@@ -2,27 +2,15 @@
 // système (le jet, puis les dégâts subis avec leur annulation).
 import { bossActs } from '../../rules/boss';
 import { choice } from '../../settings/choices';
-import { actorOf, hooks, resolve, translate } from '../environment';
+import { actorOf, resolve, translate } from '../environment';
 import { readInstance, summarize } from '../read';
 import { registerRule, trigger } from '../rules';
+import { collectMessages, systemRoll } from '../system-roll';
 import type { StepContext } from '../turns';
 import type { ActorDocument, EffectDocument } from '../types';
 
 const RULE = 'afflicted.turnEnd';
 const STATUS = 'afflicted';
-
-interface Rolled {
-  total: number | undefined;
-  evaluate(): Promise<unknown>;
-}
-type RollClass = (new (formula: string, data: object, options: object) => Rolled) & {
-  name: string;
-  validate(formula: string): boolean;
-};
-
-/** Le jet de dégâts du système. */
-const damageRoll = () =>
-  (CONFIG.Dice.rolls as unknown as RollClass[]).find(({ name }) => name === 'DamageRoll');
 
 /** Fin du tour : une règle par effet, ceux des objets compris. */
 export async function afflictedAtTurnEnd({ event, actor, combatant }: StepContext): Promise<void> {
@@ -54,23 +42,6 @@ function afflicting(actor: ActorDocument, uuid: unknown): EffectDocument | null 
   return effect && applies && effect.active && effect.statuses.has(STATUS) ? effect : null;
 }
 
-/** Joue une écriture et rend les messages de chat que cet utilisateur a créés pendant ce temps. */
-async function collectMessages(task: () => Promise<void>): Promise<string[]> {
-  const ids: string[] = [];
-  const hook = hooks().on(
-    'createChatMessage',
-    (message: { id: string }, _o: object, user: string) => {
-      if (user === game.user!.id) ids.push(message.id);
-    },
-  );
-  try {
-    await task();
-  } finally {
-    Hooks.off('createChatMessage', hook);
-  }
-  return ids;
-}
-
 export function registerAfflicted(): void {
   registerRule(RULE, {
     applies: ({ actor, data }) => afflicting(actorOf(actor), data.effect) !== null,
@@ -83,20 +54,13 @@ export function registerAfflicted(): void {
         damageType: string;
       };
       const names = { actor: actor.name, effect: effect.name };
-      const Roll = damageRoll();
-      if (!Roll || !formula || !damageType || !Roll.validate(formula)) {
+      const roll = systemRoll(formula, actor.getRollData(), damageType);
+      if (!roll) {
         return { label: translate('CES.Rules.afflicted.turnEnd.Unknown', names), due: true };
       }
       const messages = await collectMessages(async () => {
-        const roll = new Roll(formula, actor.getRollData(), { damageType });
-        await roll.evaluate();
-        await ChatMessage.create({
-          author: game.user!.id,
-          speaker: ChatMessage.getSpeaker({ actor: actor as never }),
-          rolls: [roll],
-          flags: { 'cosmere-rpg': { message: { type: 'action' } } },
-        } as never);
-        await actor.applyDamage([{ amount: roll.total ?? 0, type: damageType }]);
+        await roll.show(actor);
+        await actor.applyDamage([{ amount: roll.total(), type: damageType }]);
       });
       return { label: translate('CES.Rules.afflicted.turnEnd.Done', names), messages };
     },

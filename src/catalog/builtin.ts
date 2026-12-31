@@ -88,6 +88,12 @@ export const BUILTIN: Entries = {
       texts: ['6a0b4056e5d1'],
     },
   ],
+  '0cf40cc591bb6cc965fdd6b28deebef66de5627f6b5e0501e63d7b2afbae5874': {
+    infusionUpkeep: { surges: ['grv'], into: ['self'], free: 'always' },
+  },
+  '0d2661c78ab21737a064f234af0614874fa026c112d9a20aa36fcee5e3fccd90': {
+    infusionUpkeep: { surges: ['ill'], free: 'ask' },
+  },
   '0df9965c9370e39a57ff768ec5018471c556368b26f45896ed4e96081f0c0905': {
     texts: ['ec0f50a7b3f5'],
     movement: { distance: { rate: 1 } },
@@ -187,6 +193,9 @@ export const BUILTIN: Entries = {
         turnOf: 'origin',
       },
     ],
+  },
+  '248335efd75cc34b3cc97a8de3034030b69e8708d4f3e918eb65e8c3ff19d2bb': {
+    infusionUpkeep: { surges: ['adh'], every: { ranks: 'adh' } },
   },
   '29a933f774e6a0b50a897b08104d6ec44616c1a684a1ab6e4ded7df97ae28718': {
     texts: ['9cd69233b41d'],
@@ -359,8 +368,22 @@ export const BUILTIN: Entries = {
   '4b81a53604f271806f6e2e8ad875f53845c2e8bbcd47a932ab8b8283b6e30033': {
     applies: [{ status: 'prone', target: 'targets', on: 'hit' }],
   },
+  '4eed6976b77d23163e16360fe2705d6e3d389574d9af9bddc1e982df4a2485df': {
+    infuses: { surge: 'prg', into: ['character'] },
+    applies: [
+      {
+        name: 'Infusion',
+        target: 'targets',
+        on: 'infuse',
+        changes: { healing: [{ formula: '1@scalar.power.prg.die + @skills.prg.mod' }] },
+      },
+    ],
+  },
   '4f47e2827085bd2d0461bcfc444c3fab0cc671f0aedb0daac37336455aa99731': {
     cost: { type: 'rea', value: 1 },
+  },
+  '4fbfc0e54f984b8426c8f504000d8344e5cc068b08af210a69e2bb984b475cb5': {
+    infusionUpkeep: { surges: ['abr'], into: ['self'], free: 'always' },
   },
   '55bdafc0f4d523f76336503c786d076a4ce53723b5aa79f83cec0d873ace92c2': {
     applies: [
@@ -466,6 +489,9 @@ export const BUILTIN: Entries = {
       },
     ],
   },
+  '798e3a13c2463ceef39b4461f39b4c90f2f17f740f9c7cc772a695a6e1fb7a39': {
+    infusionUpkeep: { surges: ['tsn'], every: { ranks: 'tsn' }, free: 'held' },
+  },
   '7b25fe302169ad20ce490c03db2add0ca5635d02fa4ea0b104d0c36e3e2ce587': {
     applies: [
       { status: 'diminished', target: 'self', on: 'use', value: { attribute: 'str', amount: 1 } },
@@ -547,6 +573,9 @@ export const BUILTIN: Entries = {
   '98dcdd1760c87fb3dfda4440ad62d3f8c829c12f935fcb4956efe9971782f647': {
     applies: [{ status: 'restrained', target: 'targets', on: 'hit' }],
   },
+  '9a991095a5b08768a7040ffa00827cdc87001afe507dfcf7e8ffcb8ffd091d59': {
+    infuses: { surge: 'ill', into: ['self'], upkeep: { free: 'always' } },
+  },
   '9ad9e902222059e831ca9c03cd168d2ea53629098724e6e3d0907b8126b199f3': {
     cost: { type: 'act', value: 2 },
   },
@@ -590,6 +619,9 @@ export const BUILTIN: Entries = {
   ],
   a77363523e968d70e034956498ae4d57de54355ba12e0dc9342277680185bd33: {
     cost: { type: 'rea', value: 1 },
+  },
+  a7f445b678269cc4938f210a2a6af11e57da557799b941fe7ab6b9d87cf9dd39: {
+    infusionUpkeep: { surges: ['prg'], every: { ranks: 'prg' }, into: ['character'] },
   },
   a93aba94720f27a15062209709e6e046cbdca85f7378fc241386ef295b793792: {
     applies: [
@@ -712,6 +744,9 @@ export const BUILTIN: Entries = {
   c101dd127ffb8379beb450314a28f355dcc4be15c9a44c48bc1de77204eca510: {
     texts: ['f9f126eb9c38', 'df263329cb25'],
     movement: { distance: { feet: 10 } },
+  },
+  c313420c7524080be59831a076b333ce20f4188b5cc786715bca47c252f5df7e: {
+    infusionUpkeep: { surges: ['ill'], every: { ranks: 'ill' }, into: ['item'] },
   },
   c3ae1806434914361dd6231eb1453f4955f324e772d0a88eae9eb4b31efc4a85: {
     applies: [

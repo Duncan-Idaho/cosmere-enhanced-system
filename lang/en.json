@@ -102,6 +102,13 @@
           "Done": "{name}: infusions spent ({infusions}).",
           "DeathDue": "{name} is dead: what was maintained for free ends ({infusions}).",
           "DeathDone": "{name} is dead: infusions ended ({infusions})."
+        },
+        "heal": {
+          "Name": "Healing by an infusion",
+          "Hint": "At the start of the bearer's turn, an infusion that heals (Regrowth) rolls its healing. Manual: it waits for someone to trigger it.",
+          "Due": "{actor}: {effect} heals at the start of the turn.",
+          "Done": "{actor}: healed by {effect}.",
+          "Unknown": "{actor}: the healing of {effect} cannot be read."
         }
       },
       "braced": {
@@ -400,7 +407,8 @@
       },
       "KeptBy": "Kept up by {name}, with their Investiture.",
       "Stopped": "Not continued",
-      "NothingToReinfuse": "No infusion with points to reinfuse."
+      "NothingToReinfuse": "No infusion with points to reinfuse.",
+      "Excess": "{item}: {points} Investiture beyond the limit is given back."
     },
     "RefuseForbidden": {
       "Name": "Refuse actions forbidden by a condition",
@@ -465,7 +473,8 @@
         "mode": "Movement",
         "actionsLost": "Actions lost",
         "reactionsLost": "Reactions lost",
-        "noFastTurn": "no fast turn"
+        "noFastTurn": "no fast turn",
+        "formula": "Formula"
       },
       "Rank": "Requires rank {min} in {skill}",
       "AddEntry": "Add",
@@ -509,7 +518,8 @@
         "grants": "Attackers",
         "costs": "Costs",
         "speed": "Speed",
-        "actions": "Actions"
+        "actions": "Actions",
+        "healing": "Healing each turn"
       },
       "Kind": {
         "advantage": "advantage",
@@ -563,7 +573,16 @@
       },
       "Recovers": "Reclaims points from one's infusions",
       "InfusionReach": "Infusion range: {feet} ft",
-      "InfusionBond": "Spren bond range: {feet} ft"
+      "InfusionBond": "Spren bond range: {feet} ft",
+      "InfusionEvery": "1 point every {rounds} rounds",
+      "InfusionUpkeep": "Infusion spending: {text}",
+      "InfusionFree": {
+        "always": "free with 1 Investiture",
+        "held": "free with 1 Investiture, held or worn",
+        "ask": "free with 1 Investiture, for the GM to judge"
+      },
+      "WithTalent": "with a talent",
+      "WithoutTalent": "without a talent"
     }
   }
 }
