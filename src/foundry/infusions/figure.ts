@@ -5,7 +5,7 @@ import { sideWithin } from '../../infusions/tiles';
 import { countWithin, figureSide } from '../../infusions/tokens';
 import { surgeSize } from '../../infusions/zones';
 import { translate } from '../environment';
-import type { ActorDocument, ItemDocument, TokenDocument } from '../types';
+import type { ActorDocument, ItemDocument } from '../types';
 import { canBrowse, canvasNow, filePicker, follow, node, objectPath, OBJECTS } from './pointer';
 import { ranksOf } from './read';
 
@@ -14,7 +14,14 @@ const text = (key: string, data?: Record<string, string>) =>
 
 const NEUTRAL = 'icons/svg/mystery-man.svg';
 
-type Model = TokenDocument & { name: string; texture: { src: string } };
+/** Ses données enregistrées : pendant une animation, celles du document sont encore en route. */
+interface Model {
+  uuid: string;
+  name: string;
+  img: string;
+  /** Le plus grand côté, en cases. */
+  squares: number;
+}
 
 interface Design {
   name: string;
@@ -30,7 +37,17 @@ interface Dialog {
 /** Le premier jeton visé. */
 function targeted(): Model | null {
   const [token] = [...game.user!.targets];
-  return (token?.document as unknown as Model | undefined) ?? null;
+  if (!token) return null;
+  const { uuid, _source: data } = token.document as unknown as {
+    uuid: string;
+    _source: { name: string; width: number; height: number; texture: { src: string } };
+  };
+  return {
+    uuid,
+    name: data.name,
+    img: data.texture.src,
+    squares: Math.max(data.width, data.height),
+  };
 }
 
 function field(name: string, label: string, attributes: Record<string, string>): HTMLElement {
@@ -114,11 +131,10 @@ export async function designFigures(
   if (!view.ready || !view.scene) return givenUp();
   const model = targeted();
   const limit = surgeSize(ranksOf(author)(rule.surge));
-  const squares = model && Math.max(model.width, model.height);
   const first: Design = {
     name: model?.name || text('Figure'),
-    img: model?.texture.src ?? rule.token?.img ?? NEUTRAL,
-    size: figureSide(squares && squares * view.scene.grid.distance, limit),
+    img: model?.img ?? rule.token?.img ?? NEUTRAL,
+    size: figureSide(model && model.squares * view.scene.grid.distance, limit),
     count: 1,
   };
   const answer = await (foundry.applications.api.DialogV2 as unknown as Dialog).wait({

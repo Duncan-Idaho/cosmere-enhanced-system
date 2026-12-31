@@ -178,15 +178,19 @@ async function tidy(gm: { page: Page }, player: { page: Page }) {
     if (await previewing(page)) await page.keyboard.press('Escape');
   }
   await gm.page.evaluate(
-    async ([name, id]) => {
+    async ([name, id, foe]) => {
       for (const actor of game.actors.filter((each: any) => each.flags[id]?.infusion)) {
         await actor.delete();
       }
       for (const scene of game.scenes.contents) if (scene.name !== name) await scene.delete();
       const scene = game.scenes.getName(name);
       if (!scene.active) await scene.activate();
+      // Le banc ne remet pas l'apparence d'un jeton.
+      await scene.tokens
+        .getName(foe)
+        .update({ 'texture.src': 'icons/svg/mystery-man.svg', displayName: 0 });
     },
-    [WORLD.scene, MODULE_ID] as const,
+    [WORLD.scene, MODULE_ID, FOE] as const,
   );
   for (const { page } of [gm, player]) {
     await page.waitForFunction((name) => canvas.ready && canvas.scene?.name === name, WORLD.scene);
@@ -204,6 +208,7 @@ test('un joueur copie un garde : même jeton, qu’il possède et déplace ; l�
   await prepare(gm.page, HERO);
   await settled(gm.page, player.page);
   await use(player.page, HERO, LIGHT, FOE);
+  await expect(dialog(player.page).locator('[name="look"]:checked')).toHaveValue(LOOK);
   await compose(player.page);
   await click(player.page, 1050, 350);
   await expect
@@ -376,7 +381,9 @@ test('trois jetons d’un seul usage : la fin du premier finit les autres', asyn
   await player.page.keyboard.press('Escape');
   await expect.poll(() => made(gm.page)).toHaveLength(3);
   await expect
-    .poll(async () => (await infusions(gm.page, HERO)).map(({ linked }) => linked).sort())
+    .poll(async () =>
+      (await infusions(gm.page, HERO)).map(({ linked }: { linked: boolean }) => linked).sort(),
+    )
     .toEqual([false, true, true]);
   // Une cible en plus finit seule.
   const drop = (linked: boolean) =>
@@ -455,7 +462,9 @@ test('rechargement, copies du jeton, du personnage et de la scène, suppressions
   for (const copy of ['copyToken', 'copyActor', 'scene'] as const) {
     await act(copy);
     await expect
-      .poll(async () => (await made(gm.page)).map(({ tokens }) => tokens.length))
+      .poll(async () =>
+        (await made(gm.page)).map(({ tokens }: { tokens: object[] }) => tokens.length),
+      )
       .toEqual([1]);
     expect(await made(gm.page)).toMatchObject(one);
     expect(await infusions(gm.page, HERO)).toMatchObject([{ points: 2 }]);
@@ -472,7 +481,8 @@ test('rechargement, copies du jeton, du personnage et de la scène, suppressions
     await act(gone);
     await expect.poll(() => made(gm.page), gone).toEqual([]);
     await expect.poll(() => infusions(gm.page, HERO), gone).toEqual([]);
-    expect(await gm.page.evaluate(() => game.scenes.active.tokens.size), gone).toBe(3);
+    // Le personnage supprimé, son jeton suit.
+    await expect.poll(() => gm.page.evaluate(() => game.scenes.active.tokens.size), gone).toBe(3);
   }
 
   // Sur une autre scène, qui est ensuite supprimée.

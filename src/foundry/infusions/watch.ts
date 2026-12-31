@@ -214,7 +214,9 @@ function onActorGone(
   inherited: ReadonlySet<string> = new Set(),
 ): void {
   const authored = infusionsBy(actor);
-  const carried = carriedBy(actor).filter(({ id }) => !inherited.has(id));
+  // La copie d'un personnage créé pour un jeton porte l'identifiant de l'original, qui continue.
+  const copied = ({ id }: Infusion) => createdFor(actor) === id && !!findInfusion(id);
+  const carried = carriedBy(actor).filter((each) => !inherited.has(each.id) && !copied(each));
   for (const infusion of carried) ended(infusion, options, user);
   if (!keeps(user)) return;
   for (const infusion of authored) {
