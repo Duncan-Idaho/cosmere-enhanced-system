@@ -25,6 +25,20 @@ export function inherited(rule: ActionRule | null): Pick<ActionRule, 'allowedWhi
   return { ...(allowedWhile ? { allowedWhile } : {}), ...(offers ? { offers } : {}) };
 }
 
+/**
+ * L'entrée sans son infusion, ni le corps de celle-ci (réglage `surgeActions` coupé, #113) : l'action fait alors ce qu'elle
+ * fait sans le module. `null` : l'entrée ne disait rien d'autre.
+ */
+export function unlinked<T extends ActionRule>(rule: T & { from?: string }): T | null {
+  if (!rule.infuses) return rule;
+  const { applies, ...rest } = rule;
+  delete rest.infuses;
+  const others = applies?.filter(({ on }) => on !== 'infuse');
+  const left = { ...rest, ...(others?.length ? { applies: others } : {}) };
+  const silent = Object.keys(left).every((key) => key === 'texts' || key === 'from');
+  return silent ? null : (left as T);
+}
+
 export class Catalog {
   /** Par identifiant : le module qui l'a inscrit, et ses règles. */
   private readonly modules = new Map<string, readonly ActionRule[]>();
