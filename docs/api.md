@@ -619,7 +619,8 @@ Hooks.on('cosmere-enhanced-system.rule', (event) => {
 - En manuel sans module de cartes : rien ne se passe, c'est l'expérience d'origine.
 - En auto sans module de cartes : l'automatisation ne se voit que par Foundry et le système (texte flottant, carte de
   dégâts, jets).
-- Le socle ne crée aucune carte de chat.
+- Le socle ne crée que deux cartes de chat, visibles de tous : « Décider plus tard » (§ 11) et, quand cette décision ne peut pas être
+  prise faute de MJ, l'alerte qui le dit.
 
 Précisions de l'implémentation (#6) :
 
@@ -1188,15 +1189,22 @@ Choisies sans l'humain, faciles à changer :
 Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres règles de l'étape.
 
 - **Au début du tour de l'auteur**, chaque infusion compte un round. Le premier des deux tours d'un boss compte seul.
-- **En auto, une fenêtre s'ouvre d'abord** (décisions de l'humain, #89), et la dépense part quand elle se referme. Deux sections :
+- **En auto, une fenêtre s'ouvre d'abord** (décisions de l'humain, #89), et la dépense part quand elle est validée. Deux sections :
   les infusions sur soi, une case « continuer » cochée par infusion (décochée, elle finit sans rien coûter) ; les autres, avec
   une infusion à prolonger et les illusions (ci-dessus). Ce qui est coché se paie d'abord : les points à remettre se limitent au reste.
-  - Elle s'ouvre chez le joueur de l'auteur ; sans joueur connecté, chez le MJ actif. Fermée sans valider : dépense seule.
+  - Elle s'ouvre chez le joueur de l'auteur ; sans joueur connecté, chez le MJ actif. « Valider » fait
+    ce qui est choisi, puis la dépense.
   - Seulement s'il y a un point à payer pour une infusion sur soi ou à dépenser sur une autre, 1 d'investiture, et un auteur ni
     mort ni Unconscious. Sinon la dépense est immédiate. Même quand tout est hors de portée : elle dit alors pourquoi rien ne
     se réinfuse (décision de l'humain, #89).
   - La file des tours ne l'attend pas : l'annonce `turnStart` peut donc partir avant la dépense. Sans réponse, elle se ferme à
     la fin du tour, et la dépense a lieu avant l'annonce `turnEnd`.
+  - **« Décider plus tard »** (décisions de l'humain, #106), comme la croix ou Échap : ni dépense, ni fin, ni investiture prise. Une
+    carte de chat, une seule par tour, nomme le personnage et les infusions ; son bouton rouvre la fenêtre, pour qui possède l'auteur
+    et pour le MJ, aussi après un rechargement. Une seule fenêtre à la fois : ouverte chez quelqu'un de connecté, elle est refusée aux autres.
+  - **Rien de décidé à la fin du tour** : la dépense a lieu sans réinfuser. Si cette fin n'est pas vue (MJ rechargé, système seul), au
+    tour suivant ou à la fin du round. Rencontre finie : rien ne se dépense. La carte dit ce qui s'est passé, et son bouton est inactif.
+  - La carte garde l'attente dans son drapeau `later`, interne : il peut changer sans préavis. Seule compte celle d'un MJ.
   - En manuel, aucune fenêtre : la dépense attend le clic.
 - **À la fin du round**, celles d'un auteur qui n'y a pas eu de tour : mort, vaincu, passé, retiré du suivi, absent ou
   supprimé. Une infusion posée à N points dure donc toujours N rounds.

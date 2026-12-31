@@ -5,6 +5,7 @@ import type { Browser, Page } from '@playwright/test';
 import { expect, moduleErrors, test } from './fixtures';
 import { settled } from './foundry';
 import { attendrePret, connecter, quitter, type SessionBanc } from './kit/foundry.mjs';
+import { begin, BEFORE, button, later, points, tab, windowOf } from './upkeep';
 import { MODULE_ID, WORLD } from './world';
 
 const names = { id: MODULE_ID, ...WORLD };
@@ -509,4 +510,27 @@ test('avec un MJ, une action qui vise le personnage d’un autre passe par lui, 
   } finally {
     for (const page of pages) await unlisten(page);
   }
+});
+
+test('sans MJ, « Décider maintenant » n’ouvre rien et une seule carte alerte les joueurs', async ({
+  browser,
+  gm,
+  player,
+}) => {
+  await begin(gm.page, player.page);
+  await later(player.page);
+  await tab(player.page, 'chat');
+  await expect(button(player.page)).toBeEnabled();
+  await withoutGM({ browser, gm, player }, async (second) => {
+    const alerts = second.locator('#chat .chat-message').filter({ hasText: /No GM|Aucun MJ/ });
+    await tab(second, 'chat');
+    await button(player.page).click();
+    await expect(alerts).toHaveCount(1);
+    await expect(alerts).toContainText(WORLD.character);
+    await button(player.page).click();
+    await settled(player.page, second);
+    await expect(alerts).toHaveCount(1);
+    expect(await windowOf(player.page).count()).toBe(0);
+    expect(await points(second)).toEqual(BEFORE);
+  });
 });
