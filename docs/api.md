@@ -1116,11 +1116,28 @@ await ces.infusions.move(id, other); // vers un autre porteur, points gardés
 await ces.infusions.end(id); // arrêt, sans rien reprendre
 await ces.infusions.refuse(request); // refuse une pose en attente et rend l'investiture
 
+ces.infusions.range(id, 'reinfuse'); // { distance, blocked }, ou null
+await ces.infusions.openReinfuse(id); // la fenêtre « Réinfuser », cette infusion choisie
+await ces.infusions.openRecover(id); // la fenêtre « Reprendre » de cette infusion
+
 Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
   // chez tous : change.change ('infused', 'points', 'moved', 'ended', 'refused'), before, after, delta, reason, user
 });
 ```
 
+- **`range(id, geste)`**, `geste` valant `reinfuse` ou `recover` : ce que les fenêtres affichent, sans rien écrire.
+  `distance` est en pieds, de l'auteur (lu dans l'infusion) au porteur de l'infusion nommée ; `null` pour un lieu ou un jeton
+  absent de la scène. `blocked` tient compte de la portée, des talents et des réglages `infusionsInReach` et
+  `illusionRecovery` ; une distance inconnue ne bloque jamais.
+  - **Infusion partagée** : l'identifiant d'une cible, origine comprise, vaut pour son porteur, comme le bouton de sa ligne sur
+    la fiche et les fenêtres ouvertes avec cet identifiant. La fenêtre de l'action et celle du début du tour, qui n'ont qu'une
+    ligne par infusion, prennent la cible la plus proche : qui veut la même chose interroge chaque cible (`parent`) et garde la
+    meilleure.
+  - **`null`** : identifiant inconnu, auteur disparu, ou infusion sans points (sur soi).
+- **`openReinfuse(id)`** fait ce que fait le bouton « Réinfuser » de la fiche : la fenêtre liste les infusions de l'auteur,
+  celle-ci choisie, puis utilise l'action. **`openRecover(id)`** ouvre la fenêtre de reprise de cette seule infusion. La
+  promesse est résolue à la fermeture. Identifiant inconnu, infusion sans points ou auteur que l'appelant ne possède pas : une
+  notification, et aucune fenêtre.
 - **`drain`** ne crédite personne : `change.delta` dit les points réellement retirés, et l'appelant les rend à qui
   draine. Une créature ne draine que ce qu'elle peut garder (décision de l'humain, #89) : c'est l'appelant qui limite sa
   demande. Un larkin à 4 sur 5 devant une infusion de 2 points n'en retire qu'un ; plein, il ne draine pas.
@@ -1134,7 +1151,9 @@ Hooks.on('cosmere-enhanced-system.infusionChange', (change) => {
 
 - **`recover`** ne prend que ce que l'auteur peut recevoir ; le reste demeure dans l'infusion, qui continue (décision de
   l'humain, #89). Plein, il est refusé (`full`).
-- **La fenêtre de reprise** s'ouvre à l'usage d'une action `recovers`, ou par le bouton de la fiche. Elle liste les infusions
+- **La fenêtre de reprise** s'ouvre à l'usage d'une action ou d'un talent `recovers`, par le bouton de la fiche, ou par
+  `openRecover`. Un talent n'est pas une action pour le système, qui n'émet alors pas `cosmere-rpg.useItem` : le socle le voit à
+  l'appel de `actor.useItem`. Elle liste les infusions
   de l'auteur qui ont des points, et combien en reprendre. Seule, une infusion est prise en entier par défaut ; à plusieurs, on
   choisit. Sans infusion, l'usage de l'action n'ouvre rien.
   - **Distance** : à côté de chaque infusion, celle de l'auteur au porteur (celui de l'objet, si elle est dans un objet), et

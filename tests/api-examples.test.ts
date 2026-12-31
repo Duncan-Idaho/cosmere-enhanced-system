@@ -46,6 +46,9 @@ export const examples = {
     await infusions.recover(id, 1);
     await infusions.recover(id);
     await infusions.refuse(request);
+    infusions.range(id, 'reinfuse');
+    await infusions.openReinfuse(id);
+    await infusions.openRecover(id);
     return [
       infusions.by(author).length,
       infusions.on(guard).length,
