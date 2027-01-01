@@ -3,7 +3,16 @@
 import { fileLabel, sideWithin, usualSide } from '../../infusions/tiles';
 import { translate } from '../environment';
 import type { ActorDocument } from '../types';
-import { canBrowse, canvasNow, filePicker, follow, node, objectPath, OBJECTS } from './pointer';
+import {
+  canBrowse,
+  canvasNow,
+  filePicker,
+  follow,
+  listClearsFile,
+  node,
+  objectPath,
+  OBJECTS,
+} from './pointer';
 import type { Picture } from './tile';
 
 const text = (key: string, data?: Record<string, string>) =>
@@ -96,6 +105,7 @@ async function choose(name: string, img: string | undefined, most: number): Prom
       },
       { action: 'cancel', label: translate('CES.Infusions.Cancel'), callback: () => 'cancel' },
     ],
+    render: (_: Event, dialog: { element: HTMLElement }) => listClearsFile(dialog.element),
     rejectClose: false,
   });
   return answer && typeof answer === 'object' ? answer : null;

@@ -339,6 +339,18 @@ test('une autre image prise dans les fichiers propose son nom', async ({ gm, pla
   await file.fill('');
   await file.blur();
   await expect(name).toHaveValue(FOE);
+  // Une image de la liste écarte le fichier, et le nom la suit.
+  await file.fill('icons/svg/ice-aura.svg');
+  await file.blur();
+  await dialog(gm.page).locator('label:has([aria-label="Crate"]) img').click();
+  await expect(file).toHaveValue('');
+  await expect(name).toHaveValue('Crate');
+  // La même, déjà cochée.
+  await file.fill('icons/svg/ice-aura.svg');
+  await file.blur();
+  await dialog(gm.page).locator('label:has([aria-label="Crate"]) img').click();
+  await expect(file).toHaveValue('');
+  await expect(name).toHaveValue('Crate');
   await dialog(gm.page).locator('[data-action="cancel"]').click();
   await expect(dialog(gm.page)).toHaveCount(0);
 });

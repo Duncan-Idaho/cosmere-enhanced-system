@@ -328,6 +328,28 @@ test('rechargement, copie de la tuile et de la scène, changement de scène : ri
   expect(await infusions(gm.page, HERO)).toHaveLength(1);
 });
 
+test('cliquer une image de la liste, même déjà cochée, écarte le fichier choisi', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'auto');
+  await give(gm.page, FOE);
+  await settled(gm.page, player.page);
+  await use(gm.page, FOE);
+  const file = dialog(gm.page).locator('file-picker input[type="text"]');
+  await file.fill('icons/svg/barrel.svg');
+  await file.blur();
+  // La caisse est cochée d'office.
+  await dialog(gm.page).locator('label:has([aria-label="Crate"]) img').click();
+  await expect(file).toHaveValue('');
+  await dialog(gm.page).locator('[data-action="ok"]').click();
+  await expect(dialog(gm.page)).toHaveCount(0);
+  await click(gm.page, CENTER);
+  await expect
+    .poll(() => infusions(gm.page, FOE))
+    .toMatchObject([{ tile: true, location: 'Crate' }]);
+});
+
 test('qui peut parcourir les fichiers montre l’image de son choix', async ({ gm, player }) => {
   await automate(gm.page, 'auto');
   await give(gm.page, FOE);
