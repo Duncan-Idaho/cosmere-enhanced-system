@@ -80,6 +80,13 @@ async function use(page: Page, author: string, id: string, target?: string) {
   await expect(dialog(page)).toHaveCount(1);
 }
 
+/** Ce que le jeton créé a ou non de sa cible. */
+const looks = (page: Page) =>
+  page.evaluate((id) => {
+    const token = game.scenes.active.tokens.find((each: any) => each.actor?.flags[id]?.infusion);
+    return { disposition: token.disposition, displayName: token.displayName };
+  }, MODULE_ID);
+
 const investiture = (page: Page, author: string) =>
   page.evaluate((name) => game.actors.getName(name).system.resources.inv.value as number, author);
 
@@ -297,6 +304,14 @@ test('le nom suit l’image choisie, tant que le joueur n’a pas tapé le sien'
   player,
 }) => {
   await prepare(gm.page, HERO);
+  await gm.page.evaluate(
+    async ([hero, foe]) => {
+      const { tokens } = game.scenes.active;
+      await tokens.getName(hero).update({ disposition: 1 });
+      await tokens.getName(foe).update({ disposition: -1, displayName: 50 });
+    },
+    [HERO, FOE] as const,
+  );
   await settled(gm.page, player.page);
   await use(player.page, HERO, LIGHT, FOE);
   const window = dialog(player.page);
@@ -324,6 +339,8 @@ test('le nom suit l’image choisie, tant que le joueur n’a pas tapé le sien'
   await expect
     .poll(() => made(gm.page))
     .toMatchObject([{ name: boxed, tokens: [{ name: boxed, img: crate }] }]);
+  // Une autre image que la cible : rien d'elle, et la disposition de l'auteur.
+  expect(await looks(gm.page)).toEqual({ disposition: 1, displayName: 0 });
 });
 
 test('une autre image prise dans les fichiers propose son nom', async ({ gm, player }) => {
