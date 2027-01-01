@@ -93,6 +93,14 @@ export interface StateDuration {
   expiry: ExpiryEvent | null;
 }
 
+/**
+ * Une durée écrite dans une action : son nombre peut venir des rangs de qui l'utilise (`{ ranks: 'fer' }`, au moins 1),
+ * lus à la pose. L'effet posé reçoit un nombre ordinaire.
+ */
+export type ActionDuration = Partial<Omit<StateDuration, 'value'>> & {
+  value?: StateDuration['value'] | { ranks: string };
+};
+
 /** Le moment de la pose, au format de Foundry 14 (`start`) : d'où la durée se compte. */
 export interface StateStart {
   combat: string | null;
@@ -601,6 +609,8 @@ export type RuleId =
   | 'life.return'
   /** Ce qu'une action dit faire à son usage : effets posés, conditions retirées (Se relever, Brace, catalogue). */
   | 'action.use'
+  /** Maintenir, avant sa fin, ce qu'une action a posé (`maintain`) : au dernier tour du porteur. */
+  | 'action.maintain'
   /** La pose de l'infusion que dit une action, à son usage. */
   | 'infusion.place'
   /** La dépense des infusions, au début du tour de leur auteur. */
@@ -680,6 +690,11 @@ export interface EffectApplication {
   test?: { skill: string; versus: string };
   /** `origin` : la durée se compte sur les tours de qui utilise l'action. */
   turnOf?: 'self' | 'origin';
+  /**
+   * La durée. Dans le drapeau d'un effet rangé, elle l'emporte sur son champ natif, qui n'accepte qu'un nombre ; à n'y
+   * écrire que pour des rangs.
+   */
+  duration?: ActionDuration;
   /** Seulement si qui utilise l'action a ce talent : son `system.id`, ou l'empreinte de celui-ci. */
   talent?: string;
   /** Seulement s'il n'a pas ce talent. */
@@ -701,7 +716,6 @@ export interface EffectTemplate extends EffectApplication {
   partialValue?: Partial<StateValues['afflicted']>;
   /** Nom de l'effet, s'il n'a pas d'état. */
   name?: string;
-  duration?: Partial<StateDuration>;
   /** En plus de ceux de la définition de l'état. */
   changes?: Contributions;
 }
@@ -741,7 +755,12 @@ export interface ActionRule {
   /** Les règles que l'usage propose. Absent de l'objet ou du module : ce qu'en dit la source suivante (`[]` : aucune). */
   offers?: RuleOffer[];
   /** Les états retirés à l'usage. */
-  removes?: { status: StatusId; from: 'self' | 'targets' }[];
+  removes?: {
+    status: StatusId;
+    from: 'self' | 'targets';
+    /** Seulement l'état posé par cette action : son `system.id`, ou l'empreinte de celui-ci. */
+    by?: string;
+  }[];
   /** Les effets posés à l'usage (contenu que l'on ne peut pas modifier). */
   applies?: EffectTemplate[];
   movement?: {
@@ -759,7 +778,17 @@ export interface ActionRule {
   /** Pour qui possède l'objet (un talent) : la cadence de ses infusions, lue à la pose puis écrite dans l'infusion. */
   infusionUpkeep?: InfusionUpkeepRule;
   /** Le coût réel, quand celui de l'objet ne le dit pas. */
-  cost?: { type: 'act' | 'rea' | 'fre' | 'spe'; value?: number };
+  cost?: ActionCost;
+  /**
+   * Ce qu'elle pose sur soi pour une durée comptée se maintient : réutilisée avant la fin, elle ajoute la durée à la fin
+   * prévue, à ce coût. Tant que l'effet dure, c'est le `cost` que rend `find`.
+   */
+  maintain?: { cost?: ActionCost };
+}
+
+export interface ActionCost {
+  type: 'act' | 'rea' | 'fre' | 'spe';
+  value?: number;
 }
 
 export interface CatalogApi {
@@ -767,7 +796,8 @@ export interface CatalogApi {
   register(module: string, entries: Record<string, ActionRule | ActionRule[]>): void;
   /**
    * Ce que fait un objet : ce qui est écrit sur lui d'abord (drapeau `action` et effets rangés dedans), puis le
-   * catalogue des modules, puis la liste intégrée (par empreinte), puis le repli sur le texte.
+   * catalogue des modules, puis la liste intégrée (par empreinte), puis le repli sur le texte. D'un objet de personnage,
+   * une durée tirée des rangs est rendue calculée.
    */
   find(item: Ref): (ActionRule & { from: 'item' | 'module' | 'builtin' | 'text' }) | null;
   /** L'empreinte d'un identifiant : SHA-256 de `cosmere-enhanced-system/catalog:<system.id>`, en hexadécimal. */
@@ -1186,6 +1216,8 @@ export interface EffectFlags {
   definition?: number;
   /** Sur un effet rangé dans un objet, non transféré : à poser à l'usage de l'objet. */
   apply?: EffectApplication;
+  /** Posé par une action qui se maintient (`maintain`) : sa fin attend le tour du porteur, où il peut la repousser. */
+  maintain?: true;
   /** L'effet est une infusion. */
   infusion?: InfusionData;
   /**

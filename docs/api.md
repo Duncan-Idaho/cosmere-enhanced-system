@@ -380,6 +380,10 @@ Précisions de la V14 (#44) :
 - **Durée saisie dans la fenêtre d'effet de Foundry** (#49), ou écrite par une macro ou un autre module sans `start` : les tours
   comptés sont ceux du combattant qui joue à ce moment, sinon ceux du porteur. Donnée à un effet qui n'en avait pas, ou
   redonnée en tours, elle se compte à partir de la saisie, pas de la pose. Des tours sans événement finissent à la fin du tour.
+- **Un effet qui se maintient** (#55, § 7, drapeau d'effet `maintain: true`) : ses « N rounds » finissent au tour de son porteur, où
+  celui-ci peut les prolonger, et non dès le début de la phase (décision de l'humain du 2027-01-01). Il dure donc un peu plus que le
+  livre ne le dit : le temps que les autres jouent avant lui. Sans tour dans ce round, mort ou Unconscious, ou si l'action n'existe
+  plus, la règle générale s'applique.
 
 Ce que le premier jalon applique, sans changer le jeu en V13 : les fins déjà automatisées par les modules d'origine.
 
@@ -631,7 +635,7 @@ Précisions de l'implémentation (#6) :
     s'il a des droits sur le personnage et sur ceux que la règle écrirait. Sinon, chez le MJ actif.
   - **Ce qui n'est pas un geste** (étapes de tour du § 5, vision de Disoriented) : chez le MJ actif.
   - **`rules.run`**, quel que soit le mode : chez le MJ actif, qui peut mettre à jour la carte d'où vient le clic, sauf
-    `injury.state`, jouée chez qui clique et lance le dé. Une règle qui n'a plus lieu d'être (l'état est déjà parti)
+    `injury.state`, jouée chez qui clique et lance le dé, et `action.maintain`, qui utilise l'action chez qui clique. Une règle qui n'a plus lieu d'être (l'état est déjà parti)
     n'annonce rien et rend `null`.
   - **Sans MJ actif** : tout geste et `rules.run` se jouent chez ce client, s'il a des droits sur le personnage ; sinon rien,
     et `rules.run` rend `null`. Une action laisse alors les cibles que ce joueur ne possède pas.
@@ -708,6 +712,7 @@ Une action se décrit avec ces briques :
 | Ce qu'il faut pour l'utiliser            | drapeau `action` de l'objet : `requires` (conditions exigées, interdites, rang de compétence ; `targets` : conditions de chaque cible) |
 | Permise malgré un état                   | drapeau `action` de l'objet : `allowedWhile`                           |
 | Une règle proposée à l'usage             | drapeau `action` de l'objet : `offers` (`life.return`, au besoin avec un talent) |
+| Ce qu'elle pose se maintient             | drapeau `action` de l'objet : `maintain` (#55, plus bas)               |
 
 « Se relever », action du socle, sans code :
 
@@ -798,6 +803,37 @@ Hooks.once('cosmere-enhanced-system.init', (ces) => {
 `hit` et `graze` sont toujours proposés (`due`), jamais joués d'office : le socle ne connaît pas l'issue de l'attaque. Un
 module qui lit `on` traite une valeur qu'il ne connaît pas comme une condition à laisser juger au joueur, sans dire que
 l'état ne s'applique pas.
+
+### Une durée tirée des rangs, et le maintien (#55)
+
+Décisions de l'humain du 2027-01-01.
+
+```ts
+'mon-puiser': {
+  applies: [{ status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'str', amount: 1 },
+              duration: { value: { ranks: 'ath' }, units: 'rounds' } }],
+  maintain: { cost: { type: 'fre' } },
+},
+'mon-stocker': { removes: [{ status: 'enhanced', from: 'self', by: 'mon-puiser' }] },
+```
+
+- **`duration.value: { ranks }`** : autant que les rangs de qui utilise l'action, au moins 1, lus **à la pose**. L'effet posé porte
+  un nombre ordinaire, visible et modifiable dans sa fenêtre ; des rangs gagnés ensuite n'y changent rien. Sur un effet rangé dans
+  un objet, le champ de Foundry n'accepte qu'un nombre : la durée s'écrit dans le drapeau `apply` (`apply.duration`), qui l'emporte.
+  `catalog.find` d'un objet de personnage rend la durée **déjà calculée** ; d'un objet sans personnage, telle qu'écrite.
+- **`maintain`** : réutiliser l'action pendant que dure ce qu'elle a posé sur soi **ajoute la durée à la fin prévue**, rangs relus,
+  au lieu de refaire l'effet. Le système fait payer l'usage comme d'habitude. Un effet posé hors de la rencontre en cours n'est
+  pas compté sur elle : il est refait.
+- **Le coût** : `maintain.cost` est celui du maintien. `catalog.find` le rend dans `cost` tant que l'effet dure. Un module qui
+  compte les actions lit donc `cost` **au moment de l'usage** (`cosmere-rpg.preUseItem`), avant que la pose ne le change.
+- **Règle `action.maintain`** : au tour où l'effet finit. En auto, la fenêtre du début du tour (§ 11) le propose, case décochée ;
+  cocher puis valider utilise l'action elle-même. Non maintenu, l'effet finit à la validation. En manuel, une annonce `due` par
+  action, `data: { item }`, et l'effet dure jusqu'à la fin de ce tour ; `rules.run` utilise l'action, chez qui clique. L'annonce
+  `done` suit le maintien, demandé par la fenêtre ou par `rules.run`. Un usage refusé ou non payé ne maintient rien (`null`).
+- **Un tour plus tôt dans le round que celui de la pose** (rapide au lieu de lent) : la fenêtre s'ouvre à ce tour. Refusé, l'effet
+  dure encore jusqu'à sa phase (§ 3). Un boss décide à chacun de ses deux tours tant que l'effet n'est pas fini.
+- **`removes[].by`** : ne retire que l'état posé par cette action, dite par son `system.id` ou l'empreinte de celui-ci. L'origine de
+  l'effet fait foi. Un même état venu d'ailleurs reste.
 
 ### La chaîne, de l'usage à la fin
 
@@ -987,6 +1023,8 @@ Validé (2026-12-24, mots de l'humain dans l'issue #3) :
     § 6).
 14. Trois champs de plus dans la description d'une action (2026-12-26, issue #50, § 7) : condition de la cible, action
     permise malgré un état, retour à la vie.
+15. Durée tirée des rangs, maintien en réutilisant l'action, retrait de ce qu'une autre action a posé (2027-01-01, issue #55,
+    § 7). La fin attend le tour du porteur, et la fenêtre du début du tour le propose avant toute fin.
 
 ## 11. Infusions
 
@@ -1279,6 +1317,9 @@ Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres rè
     et pour le MJ, aussi après un rechargement. Une seule fenêtre à la fois : ouverte chez quelqu'un de connecté, elle est refusée aux autres.
   - **Rien de décidé à la fin du tour** : la dépense a lieu sans réinfuser. Si cette fin n'est pas vue (MJ rechargé, système seul), au
     tour suivant ou à la fin du round. Rencontre finie : rien ne se dépense. La carte dit ce qui s'est passé, et son bouton est inactif.
+  - **Effets à maintenir** (#55, § 7) : une section de plus, une case décochée par action dont l'effet finit ce tour-ci. Elle peut
+    être seule : la fenêtre s'ouvre alors sans infusion ni investiture. Tout se décide avant toute fin et toute dépense : ce
+    qui est coché est maintenu, le reste finit, puis les infusions dépensent. « Décider plus tard » suspend le tout.
   - La carte garde l'attente dans son drapeau `later`, interne : il peut changer sans préavis. Seule compte celle d'un MJ.
   - En manuel, aucune fenêtre : la dépense attend le clic.
 - **À la fin du round**, celles d'un auteur qui n'y a pas eu de tour : mort, vaincu, passé, retiré du suivi, absent ou

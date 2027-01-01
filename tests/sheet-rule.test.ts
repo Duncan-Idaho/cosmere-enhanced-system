@@ -10,7 +10,7 @@ const words: Words = {
   skill: (id) => id,
   attribute: (id) => id,
   damage: (id) => id,
-  duration: ({ expiry }) => `fin ${expiry}`,
+  duration: ({ value, expiry }) => `fin ${value === null ? '' : `${value} `}${expiry}`,
 };
 
 describe('les conditions saisies', () => {
@@ -58,6 +58,14 @@ describe('les conditions saisies', () => {
     ]);
   });
 
+  it('gardent l’action dont un retrait dépend, sans la confondre avec un autre', () => {
+    const flag = { removes: [{ status: 'enhanced' as const, from: 'self' as const, by: 'autre' }] };
+    const both = addEntry(flag, { kind: 'removeSelf', status: 'enhanced' });
+    expect(both.removes).toEqual([...flag.removes, { status: 'enhanced', from: 'self' }]);
+    expect(removeEntry(both, { kind: 'removeSelf', status: 'enhanced' })).toEqual(flag);
+    expect(removeEntry(flag, { kind: 'removeSelf', status: 'enhanced', by: 'autre' })).toEqual({});
+  });
+
   it('la copie d’une règle héritée ne reprend ni les effets ni ce qui s’hérite', () => {
     expect(
       flagOf({
@@ -71,6 +79,7 @@ describe('les conditions saisies', () => {
       infuses: { surge: 'grv', into: ['self' as const] },
       recovers: true,
       infusionReach: { feet: 20 },
+      maintain: { cost: { type: 'fre' as const } },
     };
     expect(flagOf(infusions)).toEqual(infusions);
   });
@@ -125,6 +134,21 @@ describe('les phrases', () => {
     ).toBe(
       'afflicted [1d4 vital] · Item.Target.targets · Item.On.graze · fin turnEnd · Item.TurnOfOrigin',
     );
+  });
+
+  it('disent une durée tirée des rangs, et le maintien', () => {
+    expect(
+      applyLine(words, {
+        status: 'determined',
+        target: 'self',
+        on: 'use',
+        duration: { value: { ranks: 'ath' }, units: 'rounds' },
+      }),
+    ).toContain('fin Item.Ranks{"skill":"ath"} null');
+    expect(otherLines(words, { maintain: { cost: { type: 'fre' } } })).toEqual([
+      'Item.MaintainCost{"cost":"Item.CostType.fre"}',
+    ]);
+    expect(otherLines(words, { maintain: {} })).toEqual(['Item.Maintain']);
   });
 
   it('disent les changements et le reste de la règle', () => {

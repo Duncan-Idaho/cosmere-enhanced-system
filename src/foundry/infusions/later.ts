@@ -3,13 +3,24 @@
 // Avec l'alerte sans MJ, ce sont les seules cartes de chat du socle (décisions de l'humain du 2026-12-30).
 import type { Infusion } from '../../api/types';
 import { MODULE_ID } from '../../constants';
-import { type CardData, closes, readCard, reported, type Waiting } from '../../infusions/later';
-import { config, hooks, logError, translate } from '../environment';
+import {
+  type CardData,
+  closes,
+  readCard,
+  reported,
+  spends,
+  type Waiting,
+} from '../../infusions/later';
+import { config, hooks, logError, resolve, translate } from '../environment';
+import { finish } from '../expiry';
+import { maintainedName } from '../maintain';
+import { canDecide, endingIn } from '../maintained';
 import { alertNoGM } from '../no-gm';
 import { play } from '../rules';
 import { senderOf } from '../sender';
 import type { StepContext } from '../turns';
-import type { ActorDocument } from '../types';
+import { readPhase } from '../read';
+import type { ActorDocument, EffectDocument, ItemDocument } from '../types';
 import { type Offer, offer, type UserDocument } from './offer';
 import { actorAt, findInfusion } from './read';
 import { nameOf } from './reinfuse';
@@ -52,8 +63,8 @@ function waitOf(message: Message | undefined): Wait | null {
   if (!message || !data || data.settled) return null;
   let wait = byCard.get(message.id);
   if (!wait) {
-    const { request, label, own, external } = data;
-    wait = { request, label, own, external, card: Promise.resolve(message.id) };
+    const { request, label, own, external, maintained, phase } = data;
+    wait = { request, label, own, external, maintained, phase, card: Promise.resolve(message.id) };
     waits.add(wait);
     byCard.set(message.id, wait);
   }
@@ -91,15 +102,28 @@ const post = (author: ActorDocument | null, content: string, flags: object = {})
 
 const nameIn = (actor: string) => ({ name: actorAt(actor)?.name ?? '' });
 
+const actionsOf = (actor: ActorDocument | null, uuids: string[] = []): string =>
+  uuids
+    .flatMap((uuid) => {
+      const item = resolve(uuid) as unknown as ItemDocument | null;
+      return item && actor ? [maintainedName(actor, item)] : [];
+    })
+    .join(', ');
+
 async function postCard(wait: Wait): Promise<string | null> {
-  const { request, label, own, external } = wait;
+  const { request, label, own, external, maintained, phase } = wait;
   const infusions = [...own, ...external].flatMap((id): Infusion[] => {
     const found = findInfusion(id);
     return found ? [found] : [];
   });
   const names = { ...nameIn(request.actor), infusions: infusions.map(nameOf).join(', ') };
-  const later: CardData = { request, label, own, external, settled: false };
-  const content = contentOf([text('Waiting', names), text('Deadline')], false);
+  const later: CardData = { request, label, own, external, maintained, phase, settled: false };
+  const effects = actionsOf(actorAt(request.actor), maintained);
+  const lines = [
+    ...(infusions.length ? [text('Waiting', names), text('Deadline')] : []),
+    ...(effects ? [text('WaitingMaintain', { ...names, effects }), text('DeadlineMaintain')] : []),
+  ];
+  const content = contentOf(lines, false);
   const message = await post(actorAt(request.actor), content, { [MODULE_ID]: { later } });
   return message?.id ?? null;
 }
@@ -107,6 +131,29 @@ async function postCard(wait: Wait): Promise<string | null> {
 // ---------------------------------------------------------------------------------------------------------------------
 // L'attente, chez le MJ actif
 // ---------------------------------------------------------------------------------------------------------------------
+
+/** Les effets de cette attente qui n'ont pas été maintenus, et dont la fin est venue. */
+function unkept({ request, maintained = [] }: Waiting): EffectDocument[] {
+  const actor = actorAt(request.actor);
+  const combat = game.combats!.get(request.combat!);
+  if (!actor || !combat?.started || !maintained.length) return [];
+  return endingIn(actor, combat.id!, request.data.round as number).filter(({ origin }) =>
+    maintained.includes(origin!),
+  );
+}
+
+/** Ils finissent, avant que les infusions ne dépensent ; ce qui s'en dit sur la carte. */
+async function endUnkept(wait: Waiting): Promise<string | null> {
+  const { phase = null, request } = wait;
+  const over = unkept(wait).filter((effect) => {
+    const from = readPhase(effect);
+    return from === null || phase === null || phase >= from;
+  });
+  if (!over.length) return null;
+  const effects = over.map(({ name }) => name).join(', ');
+  await finish(over);
+  return text('Ended', { ...nameIn(request.actor), effects });
+}
 
 /** La dépense, une seule fois ; une fenêtre encore ouverte se ferme. */
 function settle(wait: Wait): Promise<void> {
@@ -117,14 +164,18 @@ function settle(wait: Wait): Promise<void> {
     const id = await wait.card;
     const shown = !!id && !!messages().get(id);
     // Décidée en auto : elle a lieu même si le MJ est repassé en manuel depuis.
-    const event = await play(shown ? reported(request) : request, label);
+    const ended = await endUnkept(wait);
+    const event = spends(wait) ? await play(shown ? reported(request) : request, label) : null;
     if (id) {
       const over = !game.combats!.get(request.combat!)?.started;
       const nothing = () => text(over ? 'CombatOver' : 'Nothing', nameIn(request.actor));
       await messages()
         .get(id)
         ?.update({
-          content: contentOf([event?.label ?? nothing()], true),
+          content: contentOf(
+            ended || event ? [ended, event?.label].flatMap((line) => line ?? []) : [nothing()],
+            true,
+          ),
           [`flags.${MODULE_ID}.later.settled`]: true,
         });
       byCard.delete(id);
@@ -137,7 +188,7 @@ function settle(wait: Wait): Promise<void> {
 
 /** Ouvre la fenêtre ; validée, elle dépense ; fermée, elle laisse une carte, une seule par attente. */
 function openFor(wait: Wait, author: ActorDocument, user?: UserDocument): void {
-  const opened = offer(author, wait.own, wait.external, user);
+  const opened = offer(author, wait, user);
   wait.offer = opened;
   void opened.done.then((decided) => {
     // Réglée entre-temps, ou rouverte ailleurs.
@@ -181,10 +232,6 @@ export async function settleWaiting({ event }: StepContext): Promise<void> {
   for (const wait of [...waits]) if (closes(event, wait)) await settle(wait);
 }
 
-/** Mort ou Unconscious, il ne décide rien. */
-export const canDecide = (actor: ActorDocument): boolean =>
-  ['dead', 'unconscious'].every((status) => !actor.statuses.has(status));
-
 interface Refusal {
   refused: 'noRight' | 'settled' | 'unable' | 'busy';
   name?: string;
@@ -200,7 +247,8 @@ function reopen(id: string, user: UserDocument | undefined): Refusal | null {
   if (!wait) return { refused: 'settled' };
   const combat = game.combats!.get(wait.request.combat!);
   // Plus rien à décider : la carte le dit.
-  const left = [...wait.own, ...wait.external].some((each) => findInfusion(each));
+  const left =
+    unkept(wait).length > 0 || [...wait.own, ...wait.external].some((each) => findInfusion(each));
   if (!author || !combat?.started || !left) {
     void settle(wait);
     return { refused: 'settled' };

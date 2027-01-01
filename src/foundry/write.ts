@@ -24,11 +24,15 @@ import { healthOf, NO_START, readInstance, readPhase, setHealth, summarize } fro
 import { anchor, currentStart, phaseFlag } from './start';
 import type { ActorDocument, EffectDocument } from './types';
 
+type ApplyOptions = ApplyStateOptions & {
+  /** L'action qui le pose se maintient (action-apply.ts). */
+  maintain?: boolean;
+};
 /** `regains` : le retrait rend aussi 1 de santé, que l'appelant écrit (action-apply.ts). */
 type RemoveOptions = RemoveStateOptions & { regains?: boolean };
 
 export type WriteRequest =
-  | { type: 'apply'; actor: string; status: StatusId; options: ApplyStateOptions }
+  | { type: 'apply'; actor: string; status: StatusId; options: ApplyOptions }
   | { type: 'remove'; actor: string; target: string; options: RemoveOptions }
   | { type: 'restore'; undo: UndoToken };
 
@@ -82,7 +86,7 @@ const sameEnd = (instance: StateInstance, duration: StateDuration | null, start:
 
 async function effectData(
   status: StatusId,
-  options: ApplyStateOptions,
+  options: ApplyOptions,
   value: ValueData | null,
   duration: StateDuration | null,
   start: StateStart,
@@ -98,6 +102,7 @@ async function effectData(
   const flags = { ...data.flags[MODULE_ID] };
   if (options.origin) data.origin = options.origin;
   if (options.reason && options.reason.rule !== 'manual') flags.rule = options.reason.rule;
+  if (options.maintain) flags.maintain = true;
   if (DEFINITIONS[status].stackable) data.system.stacks = options.levels ?? 1;
   if (value) {
     data.name = `${data.name} [${value.bracket}]`;
@@ -150,7 +155,7 @@ const own = (actor: ActorDocument, status: StatusId) =>
 async function apply(
   actor: ActorDocument,
   status: StatusId,
-  options: ApplyStateOptions,
+  options: ApplyOptions,
 ): Promise<StateResult> {
   const definition = DEFINITIONS[status];
   const reason = options.reason ?? MANUAL;

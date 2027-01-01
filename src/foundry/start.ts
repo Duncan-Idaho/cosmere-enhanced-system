@@ -28,9 +28,17 @@ function seatingOf(combat: CombatDocument, actor: string | undefined): Seating {
 export const hasBegun = (combat: CombatDocument, actor: string): boolean =>
   seatingOf(combat, actor).seats.some(({ started }) => started);
 
+/** A-t-il encore un tour à jouer dans ce round, ou un tour en cours ? */
+export function isAwaited(combat: string, actor: string): boolean {
+  const found = game.combats!.get(combat) as unknown as CombatDocument | undefined;
+  if (!found) return false;
+  const { seats, running } = seatingOf(found, actor);
+  return seats.some(({ id, started }) => !started || id === running);
+}
+
 /** La rencontre en cours du personnage ; à défaut, celle qui est affichée. */
 export function combatFor(actor: ActorDocument): CombatDocument | undefined {
-  const all = [game.combat, ...game.combats!] as unknown as (CombatDocument | null)[];
+  const all = [game.combat, ...(game.combats ?? [])] as unknown as (CombatDocument | null)[];
   const combats = all.filter((combat) => combat?.started) as CombatDocument[];
   return combats.find((combat) => seatsOf(combat, actor.uuid).length > 0) ?? combats[0];
 }

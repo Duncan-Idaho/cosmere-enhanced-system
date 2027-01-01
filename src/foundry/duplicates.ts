@@ -8,7 +8,7 @@ import type { RuleSource } from '../rules/action-use';
 import { duplicated, onlyBonuses } from '../rules/duplicates';
 import { type Bonus, outdone } from '../infusions/healing';
 import { automation } from '../settings/settings';
-import { catalogApi, partsOf } from './catalog';
+import { partsOf, ruleOf } from './catalog';
 import { config, hooks, isAuthor, logError } from './environment';
 import { readInfusion } from './infusions/read';
 import { changesOf, holder } from './read';
@@ -36,7 +36,7 @@ function duplicateOf(effect: EffectDocument): Duplicate | null {
   const changes = changesOf(effect);
   if (!onlyBonuses(changes)) return null;
   const actor = holder(item);
-  const rule = actor && (catalogApi.find(item as never) as Rule | null);
+  const rule = actor && ruleOf(item);
   // Ce que l'auteur a écrit sur l'objet, il l'a écrit avec cet effet sous les yeux.
   if (!rule || rule.from === 'item') return null;
   const states = duplicated(changes, rule.applies);

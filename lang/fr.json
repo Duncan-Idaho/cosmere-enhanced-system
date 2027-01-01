@@ -87,6 +87,12 @@
         "use": {
           "Name": "Effets des actions",
           "Hint": "L'usage d'une action pose et retire ce qu'elle dit (Se relever, Brace…)."
+        },
+        "maintain": {
+          "Name": "Maintien d'un effet",
+          "Hint": "Un effet qu'une action peut maintenir (puiser dans un metalmind) finit au tour de son porteur. En auto, la fenêtre du début du tour propose d'abord de le prolonger, en réutilisant l'action. En manuel, l'effet dure jusqu'à la fin de ce tour : réutiliser l'action avant le prolonge.",
+          "Due": "Tour de {name} : {effect} finit, sauf si l'action est réutilisée.",
+          "Done": "{name} maintient {effect}."
         }
       },
       "infusion": {
@@ -417,7 +423,10 @@
           "fre": "action gratuite"
         },
         "Confirm": "Valider",
-        "Later": "Décider plus tard"
+        "Later": "Décider plus tard",
+        "MaintainTitle": "Effets à maintenir : {name}",
+        "Maintained": "Effets qui finissent ce tour-ci",
+        "Maintain": "Maintenir {effect}"
       },
       "Later": {
         "Waiting": "{name} : la dépense attend une décision sur {infusions}.",
@@ -431,7 +440,10 @@
           "settled": "Ces infusions sont déjà réglées.",
           "unable": "{name} ne peut rien décider maintenant.",
           "busy": "La fenêtre est déjà ouverte chez {name}."
-        }
+        },
+        "WaitingMaintain": "{name} : à maintenir ou non : {effects}.",
+        "DeadlineMaintain": "Sans décision à la fin de son tour, un effet qui n'est pas maintenu finit.",
+        "Ended": "{name} : fini, non maintenu : {effects}."
       },
       "Reinfused": "Réinfusée au début du tour",
       "Room": "Place pour l'investiture : {points}",
@@ -673,7 +685,11 @@
       },
       "WithTalent": "avec un talent",
       "WithoutTalent": "sans un talent",
-      "OnFailedTest": "si un test échoue"
+      "OnFailedTest": "si un test échoue",
+      "PosedBy": "seulement s'il vient de l'action liée",
+      "Ranks": "rangs en {skill}",
+      "Maintain": "Réutilisée avant la fin, prolonge son effet",
+      "MaintainCost": "Réutilisée avant la fin, prolonge son effet ; coût : {cost}"
     },
     "SurgeActions": {
       "Name": "Donner les actions des surges",

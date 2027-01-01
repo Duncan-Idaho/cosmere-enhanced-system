@@ -2,7 +2,7 @@
 // règle ; le MJ, sur un objet modifiable, l'écrit à la souris.
 import type { ActionRule, EffectApplication } from '../api/types';
 import { MODULE_ID } from '../constants';
-import { catalogApi, inheritedRule } from '../foundry/catalog';
+import { inheritedRule, ruleOf } from '../foundry/catalog';
 import { logError } from '../foundry/environment';
 import type { EffectDocument } from '../foundry/types';
 import { duplicated } from '../rules/duplicates';
@@ -45,8 +45,8 @@ function line(list: HTMLElement, content: string, remove?: () => Promise<unknown
   list.append(item);
 }
 
-const entryLine = ({ kind, status }: Entry) =>
-  text(`Entry.${kind}`, { status: words().status(status) });
+const entryLine = ({ kind, status, by }: Entry) =>
+  text(`Entry.${kind}`, { status: words().status(status) }) + (by ? ` · ${text('PosedBy')}` : '');
 
 function ruleList(item: WritableItem, rule: Rule, editable: boolean): HTMLElement {
   const list = element('ul', 'ces-rule');
@@ -198,7 +198,7 @@ export function addItemSection({ document: item, element: frame, isEditable }: I
   const tab = frame.querySelector('.tab[data-tab="effects"]');
   if (!tab) return;
   tab.querySelector('.ces-item')?.remove();
-  const rule = catalogApi.find(item as never) as Rule | null;
+  const rule = ruleOf(item);
   // Seul ce qui a une activation s'utilise ; le reste n'est montré que s'il a une règle.
   const usable = !!item.system.activation;
   if (!usable && !rule) return;

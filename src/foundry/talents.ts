@@ -2,15 +2,16 @@
 // par l'empreinte de celui-ci (un livre).
 import type { ActionRule } from '../api/types';
 import { fingerprint } from '../catalog/fingerprint';
-import type { ActorDocument } from './types';
+import type { ActorDocument, ItemDocument } from './types';
+
+/** Cet objet est-il celui que `id` désigne ? */
+export const isNamed = ({ system }: ItemDocument, id: string): boolean =>
+  !!system.id && (system.id === id || fingerprint(system.id) === id);
 
 export const hasTalent =
   (actor: ActorDocument | null) =>
   (talent: string): boolean =>
-    [...(actor?.items ?? [])].some(
-      ({ type, system: { id } }) =>
-        type === 'talent' && !!id && (id === talent || fingerprint(id) === talent),
-    );
+    [...(actor?.items ?? [])].some((item) => item.type === 'talent' && isNamed(item, talent));
 
 /** Cet effet d'une action vaut-il pour qui l'utilise ? */
 export function standsFor(

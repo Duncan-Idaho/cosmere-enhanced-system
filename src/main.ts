@@ -38,6 +38,7 @@ import { registerActions, offerOnce } from './foundry/actions';
 import { registerSurgeActions, settleEveryone } from './foundry/surge-actions';
 import { registerInfusionPoints } from './foundry/infusions/points';
 import { registerActionUse } from './foundry/action-use';
+import { registerMaintain } from './foundry/maintain';
 import { registerLifeUse } from './foundry/life-use';
 import { registerRequirements } from './foundry/requirements';
 import { registerBracedEnd } from './foundry/braced-end';
@@ -79,6 +80,7 @@ Hooks.once('init', () => {
   registerSurgeActions();
   registerRequirements();
   registerActionUse();
+  registerMaintain();
   registerLifeUse();
   registerBracedEnd();
   registerStanceEnd();

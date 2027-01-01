@@ -14,6 +14,7 @@ export const RULE_IDS = [
   'injury.state',
   'life.return',
   'action.use',
+  'action.maintain',
   'infusion.place',
   'infusion.upkeep',
   'infusion.heal',

@@ -7,7 +7,9 @@ import { MODULE_ID } from '../constants';
 import { expiresOn, overdue, reachedAt } from '../states/expiry';
 import { collectChanges } from './announce';
 import { config, generation, translate } from './environment';
+import { canMaintain } from './maintained';
 import { affectedActor, readDuration, readPhase, readStart, statusesOf } from './read';
+import { isAwaited } from './start';
 import type { ActorDocument, CombatantDocument, EffectDocument, ItemDocument } from './types';
 
 export interface ExpiryContext {
@@ -117,8 +119,11 @@ function due(
   ]);
   return [...candidates].filter((effect) => {
     if (!effect.active) return false;
-    const actor = affectedActor(effect)?.uuid;
-    const seats = [...(combat?.combatants ?? [])].filter((seat) => seat.actor?.uuid === actor);
+    const actor = affectedActor(effect);
+    const seats = [...(combat?.combatants ?? [])].filter(
+      (seat) => seat.actor?.uuid === actor?.uuid,
+    );
+    const maintained = !!actor && canMaintain(actor, effect);
     const moment = {
       combat: combat?.id ?? null,
       combatant,
@@ -126,6 +131,13 @@ function due(
       round: round ?? null,
       phase,
       joined: seats[0]?.roundJoined ?? null,
+      // Au début du round, personne n'a encore joué : les tours du round d'avant peuvent être encore notés.
+      awaited:
+        maintained &&
+        seats.length > 0 &&
+        (event === 'roundStart' ||
+          seats.some(({ id }) => id === combatant) ||
+          !!(combat?.id && isAwaited(combat.id, actor.uuid))),
     };
     const expirable = {
       duration: readDuration(effect),
@@ -133,6 +145,7 @@ function due(
       reached: reached(effect),
       phase: readPhase(effect),
       statusless: effect.statuses.size === 0,
+      maintained,
     };
     const { duration, start } = expirable;
     expirable.reached = reachedAt(duration, start, moment, expirable.reached);
