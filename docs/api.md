@@ -1299,6 +1299,7 @@ Règle `infusion.upkeep`, dans la file du MJ actif (§ 5), après les autres rè
 - **`request.data`** : `{ round, infusions, ask?, death?, reported? }`. `infusions` liste les identifiants, `ask` dit que la gratuité est à
   juger, `death` que l'auteur vient de mourir. Une demande vaut pour toutes les infusions d'un auteur, sauf `ask`, une par
   infusion. Tout est relu au clic : un round déjà compté, un round à venir ou une rencontre finie ne paient rien (`null`).
+  Une infusion finie depuis l’annonce est ignorée, les autres se dépensent ; un joueur qui cite celle d’un autre auteur est refusé.
 - **`request.data.reported: true`** (#111, décision de l'humain) : présent sur l'annonce `done` quand une carte « Décider plus
   tard » du socle, toujours dans le journal, montre le résultat de cette dépense : validée depuis la carte, ou réglée à la fin du
   tour (ou au rattrapage), aussi après un rechargement du MJ. Un module de cartes n'en fait pas un second compte rendu.
