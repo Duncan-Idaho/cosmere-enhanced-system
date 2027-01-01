@@ -6,7 +6,16 @@ import { countWithin, figureSide, proposedName } from '../../infusions/tokens';
 import { surgeSize } from '../../infusions/zones';
 import { translate } from '../environment';
 import type { ActorDocument, ItemDocument } from '../types';
-import { canBrowse, canvasNow, filePicker, follow, node, objectPath, OBJECTS } from './pointer';
+import {
+  canBrowse,
+  canvasNow,
+  filePicker,
+  follow,
+  listClearsFile,
+  node,
+  objectPath,
+  OBJECTS,
+} from './pointer';
 import { ranksOf } from './read';
 
 const text = (key: string, data?: Record<string, string>) =>
@@ -176,7 +185,10 @@ export async function designFigures(
       },
       { action: 'cancel', label: translate('CES.Infusions.Cancel'), callback: () => 'cancel' },
     ],
-    render: (_: Event, dialog: { element: HTMLElement }) => followName(dialog.element),
+    render: (_: Event, dialog: { element: HTMLElement }) => {
+      followName(dialog.element);
+      listClearsFile(dialog.element);
+    },
     rejectClose: false,
   });
   if (!answer || typeof answer !== 'object' || !view.ready || !view.scene) return givenUp();

@@ -40,7 +40,9 @@ du travail est dans les issues GitHub.
   carte de l'action ne vont qu'au MJ. Elle n'arrête ni la vue ni les déplacements. Format : `docs/api.md`, § 11.
 - **Jetons créés** (2026-12-31, #98) : une illusion complexe ou un objet animé est un jeton, avec un personnage à lui, qui porte
   l'infusion et part avec elle. Renoncer au placement rend l'investiture. L'icône de l'infusion n'est vue que du MJ et de qui possède
-  l'auteur. La fin du premier jeton finit les autres. Format : `docs/api.md`, § 11.
+  l'auteur. La fin du premier jeton finit les autres. Avec une autre image que
+  celle de la cible, le jeton n'en copie rien ; sans copie, il a la disposition de l'auteur (2027-01-01, #132). Format :
+  `docs/api.md`, § 11.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.

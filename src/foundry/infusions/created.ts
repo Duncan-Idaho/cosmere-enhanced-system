@@ -64,18 +64,24 @@ const LOOK = [
   'turnMarker',
 ] as const;
 
-function lookOf(like: TokenSpot['like'], img: string): Record<string, unknown> {
+/**
+ * La même image que le modèle : le même jeton. Une autre, ou pas de modèle : rien de lui, et la disposition de l'auteur
+ * (décision de l'humain, #132).
+ */
+function lookOf(
+  like: TokenSpot['like'],
+  img: string,
+  disposition: number | undefined,
+): Record<string, unknown> {
   const uuid = typeof like === 'string' ? like : like?.uuid;
   const model = uuid
     ? (resolve(uuid) as unknown as (TokenDocument & { toObject(): Record<string, unknown> }) | null)
     : null;
-  if (model?.documentName !== 'Token') return { texture: { src: img } };
-  const data = model.toObject();
-  const look = Object.fromEntries(LOOK.flatMap((key) => (key in data ? [[key, data[key]]] : [])));
-  if ((look.texture as { src?: string }).src === img) return look;
-  // Une autre image : ni le cadrage, ni l'anneau de celle du modèle.
-  delete look.ring;
-  return { ...look, texture: { src: img } };
+  const data = model?.documentName === 'Token' ? model.toObject() : null;
+  if ((data?.texture as { src?: string } | undefined)?.src !== img) {
+    return { texture: { src: img }, ...(disposition === undefined ? {} : { disposition }) };
+  }
+  return Object.fromEntries(LOOK.flatMap((key) => (key in data! ? [[key, data![key]]] : [])));
 }
 
 /** Ceux qui possèdent l'auteur possèdent le jeton, et eux seuls. */
@@ -132,13 +138,13 @@ export async function createCarrier(
   if (!actor) return null;
   // À la hauteur et à l'étage de l'auteur, comme une zone.
   const beside = [...scene.tokens].find((token) => token.actor?.uuid === author.uuid) as
-    (TokenDocument & { level?: string }) | undefined;
+    (TokenDocument & { level?: string; disposition?: number }) | undefined;
   const side = spot.size / scene.grid.distance;
   const made = await scene.createEmbeddedDocuments(
     'Token',
     [
       {
-        ...lookOf(spot.like, spot.img),
+        ...lookOf(spot.like, spot.img, beside?.disposition),
         name,
         actorId: actor.id,
         actorLink: true,

@@ -1492,7 +1492,9 @@ Reliées par la liste intégrée, sans action nouvelle ; réglage `surgeActions`
 
 - **À l'usage**, une fenêtre demande nom, image et taille (au plus celle de la surge aux rangs de l'auteur), remplis d'après le
   jeton visé : il n'est que le **modèle**, jamais infusé. Puis l'image suit la souris, un clic pose le jeton (sur les cases ; un
-  petit, sur les demi-cases ; Maj ignore la grille). Un changement d'image retire l'anneau et le cadrage du modèle.
+  petit, sur les demi-cases ; Maj ignore la grille). Avec l'image du modèle, le jeton en copie l'apparence (disposition, nom et
+  barres affichés, cadrage, anneau, lumière, forme) ; avec une autre image, ou sans modèle, il n'en copie rien et prend la
+  disposition du jeton de l'auteur.
 - **Plusieurs** (`more`) : la fenêtre demande combien ; tous pareils, un clic chacun, Échap s'arrête à ceux déjà posés. Dans
   `request.data`, `into` est le premier et `more` les suivants, de la forme `{ token }`. Chacun a son personnage et son infusion
   (`parent`) ; un jeton en plus finit seul, **la fin du premier finit les autres**, quelle qu'en soit la cause.

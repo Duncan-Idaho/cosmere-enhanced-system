@@ -34,6 +34,17 @@ export function filePicker(): HTMLElement {
   return group;
 }
 
+/**
+ * Cliquer une image de la liste vide le champ fichier, qui l'emporterait sinon. Au clic : l'image déjà cochée ne change pas.
+ */
+export function listClearsFile(root: HTMLElement): void {
+  root.querySelector('.ces-objects')!.addEventListener('click', (event) => {
+    if (!(event.target as Element).matches('input')) return;
+    const file = root.querySelector<HTMLElement & { value: string }>('file-picker[name="file"]');
+    if (file?.value) file.value = '';
+  });
+}
+
 export interface Point {
   x: number;
   y: number;
