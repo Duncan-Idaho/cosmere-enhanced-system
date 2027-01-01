@@ -84,6 +84,8 @@ export async function seat(gm: Page, player: Page) {
 export const record = (page: Page) =>
   page.evaluate((id) => {
     const g = globalThis as any;
+    // Un relevé laissé ouvert par un essai précédent écrirait aussi dans celui-ci.
+    for (const [hook, id] of g.__ces?.hooks ?? []) Hooks.off(hook, id);
     g.__ces = { log: [] as string[], hooks: [] as [string, number][] };
     const name = (uuid: string | null) => (uuid ? fromUuidSync(uuid)?.name : null);
     const on = (hook: string, line: (event: any) => string) =>
