@@ -10,8 +10,10 @@ import { MODULE_ID } from '../constants';
 import { partition, type Parts, type RuleSource } from '../rules/action-use';
 import { choice } from '../settings/choices';
 import { readContributions } from '../states/contributions';
+import { countedDuration } from '../states/expiry';
 import { isValued } from '../states/values';
 import { logError, resolve } from './environment';
+import { maintainedBy } from './maintained';
 import { changesOf, holder, readDuration, readInstance, statusesOf } from './read';
 import { standsFor } from './talents';
 import type { ActorDocument, EffectDocument, ItemDocument } from './types';
@@ -27,7 +29,8 @@ function template(effect: EffectDocument, apply: EffectApplication): EffectTempl
     ...apply,
     ...(status ? { status } : { name: effect.name }),
     ...(status && isValued(status) ? { value: readInstance(effect, status).value } : {}),
-    ...(duration.value !== null || duration.expiry ? { duration } : {}),
+    // Des rangs ne s'écrivent que dans le drapeau : ils l'emportent.
+    ...(!apply.duration && (duration.value !== null || duration.expiry) ? { duration } : {}),
     ...(Object.keys(changes).length ? { changes } : {}),
   };
 }
@@ -115,16 +118,36 @@ export function inheritedRule(item: ItemDocument): (ActionRule & { from: RuleSou
   return read && { ...read, from: 'text' };
 }
 
+export type FoundRule = ActionRule & { from: RuleSource };
+
+/** Ce que fait l'objet, tel qu'écrit : une durée tirée des rangs n'est pas calculée. */
+export function ruleOf(item: ItemDocument): FoundRule | null {
+  const own = written(item);
+  if (!own) return inheritedRule(item);
+  const { id, description } = item.system;
+  const found = id ? catalog.find(id, description?.value ?? '') : null;
+  return { ...inherited(found), ...own, from: 'item' };
+}
+
+/** La règle pour qui l'utilise : ses rangs, et le coût du moment. */
+export function ruleFor(item: ItemDocument, actor: ActorDocument | null): FoundRule | null {
+  const rule = ruleOf(item);
+  if (!rule || !actor) return rule;
+  const ranks = (skill: string) => actor.system.skills?.[skill]?.rank ?? 0;
+  for (const effect of rule.applies ?? []) {
+    if (effect.duration) effect.duration = countedDuration(effect.duration, ranks);
+  }
+  const cost = rule.maintain?.cost;
+  if (cost && maintainedBy(actor, item.uuid).length) rule.cost = { ...cost };
+  return rule;
+}
+
 export const catalogApi: CatalogApi = Object.freeze({
   register: (module, entries) => catalog.register(module, entries),
   fingerprint,
   find(ref) {
     const item = resolve(ref) as unknown as ItemDocument | null;
     if (item?.documentName !== 'Item') return null;
-    const own = written(item);
-    if (!own) return inheritedRule(item);
-    const { id, description } = item.system;
-    const found = id ? catalog.find(id, description?.value ?? '') : null;
-    return { ...inherited(found), ...own, from: 'item' };
+    return ruleFor(item, holder(item));
   },
 } satisfies CatalogApi);

@@ -87,6 +87,12 @@
         "use": {
           "Name": "Effects of actions",
           "Hint": "Using an action applies and removes what it says (Stand up, Brace…)."
+        },
+        "maintain": {
+          "Name": "Maintaining an effect",
+          "Hint": "An effect that an action can maintain (tapping a metalmind) ends on its bearer's turn. In auto, the window at the start of the turn first offers to extend it, by using the action again. In manual, the effect lasts until the end of that turn: using the action before then extends it.",
+          "Due": "{name}'s turn: {effect} ends, unless the action is used again.",
+          "Done": "{name} maintains {effect}."
         }
       },
       "infusion": {
@@ -417,7 +423,10 @@
           "fre": "free action"
         },
         "Confirm": "Confirm",
-        "Later": "Decide later"
+        "Later": "Decide later",
+        "MaintainTitle": "Effects to maintain: {name}",
+        "Maintained": "Effects ending this turn",
+        "Maintain": "Maintain {effect}"
       },
       "Later": {
         "Waiting": "{name}: spending is on hold, waiting for a decision on {infusions}.",
@@ -431,7 +440,10 @@
           "settled": "These infusions are already settled.",
           "unable": "{name} cannot decide now.",
           "busy": "The window is already open for {name}."
-        }
+        },
+        "WaitingMaintain": "{name}: to maintain or not: {effects}.",
+        "DeadlineMaintain": "With no decision by the end of their turn, an effect that is not maintained ends.",
+        "Ended": "{name}: ended, not maintained: {effects}."
       },
       "Reinfused": "Reinfused at the start of the turn",
       "Room": "Room for Investiture: {points}",
@@ -673,7 +685,11 @@
       },
       "WithTalent": "with a talent",
       "WithoutTalent": "without a talent",
-      "OnFailedTest": "if a test fails"
+      "OnFailedTest": "if a test fails",
+      "PosedBy": "only if it comes from the linked action",
+      "Ranks": "ranks in {skill}",
+      "Maintain": "Used again before it ends, extends its effect",
+      "MaintainCost": "Used again before it ends, extends its effect; cost: {cost}"
     },
     "SurgeActions": {
       "Name": "Give surge actions",

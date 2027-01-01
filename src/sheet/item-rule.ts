@@ -1,6 +1,6 @@
 // Ce que la section de la fiche d'objet écrit : le drapeau `action`, le drapeau `apply` des effets rangés dans l'objet, et
 // la copie de la règle héritée sur l'objet, pour la remplacer. Les données sont celles de docs/api.md, § 7.
-import type { ActionRule, EffectApplication, EffectTemplate } from '../api/types';
+import type { ActionRule, EffectApplication, EffectTemplate, StateDuration } from '../api/types';
 import { checkRule } from '../catalog/validate';
 import { MODULE_ID } from '../constants';
 import { inheritedRule } from '../foundry/catalog';
@@ -59,7 +59,9 @@ async function effectOf(
   levels: number,
 ): Promise<Record<string, unknown>> {
   const { status, name, value, duration, changes = {}, target, on, turnOf } = template;
-  const whole = duration ? wholeDuration(duration) : null;
+  // Le champ de Foundry n'accepte pas de rangs : ils vont dans le drapeau.
+  const ranked = typeof duration?.value === 'object' && duration.value !== null;
+  const whole = duration && !ranked ? wholeDuration(duration as Partial<StateDuration>) : null;
   const added = contributionChanges(changes, generation());
   let data: Record<string, unknown>;
   if (status) {
@@ -74,7 +76,7 @@ async function effectOf(
     holder.changes = [...(holder.changes ?? []), ...added];
   }
   const flags = (data.flags ?? {}) as Record<string, Record<string, unknown>>;
-  const apply = { target, on, ...(turnOf ? { turnOf } : {}) };
+  const apply = { target, on, ...(turnOf ? { turnOf } : {}), ...(ranked ? { duration } : {}) };
   return {
     ...data,
     _id: foundry.utils.randomID(),

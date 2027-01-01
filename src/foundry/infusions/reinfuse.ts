@@ -6,7 +6,9 @@ import { MODULE_ID } from '../../constants';
 import { allot, asList, ending, type Origin, preselect } from '../../infusions/choice';
 import { isIllusion, reinfuseCost } from '../../infusions/terms';
 import { packActions, REINFUSE } from '../actions';
+import { ruleFor } from '../catalog';
 import { hooks, logError, translate } from '../environment';
+import { maintainedName, maintainNow } from '../maintain';
 import type { ActorDocument, ItemDocument } from '../types';
 import { infusionsApi } from './api';
 import { closest, rangeTo } from './range';
@@ -79,6 +81,8 @@ type Added = [infusion: Infusion, points: number];
 
 /** Ce que le joueur décide : les infusions sur soi qu'il arrête, une infusion à prolonger, les illusions. */
 interface Choice {
+  /** Les actions dont il maintient l'effet. */
+  maintained: ItemDocument[];
   ended: Infusion[];
   one: Added | null;
   illusions: Added[];
@@ -94,6 +98,8 @@ interface Asked {
   /** Les infusions sur soi à payer maintenant. */
   own?: Infusion[];
   external: Infusion[];
+  /** Les actions dont l'effet finit ce tour-ci, sauf maintenu. */
+  maintained?: ItemDocument[];
   hint: string;
   /** Ce qui est choisi d'emblée en dépend. */
   origin: Origin;
@@ -200,7 +206,7 @@ function list(listed: Listed[], picked: string) {
 /** Le HTML : la fenêtre reçoit un texte, pas des éléments. */
 function contentOf(
   author: ActorDocument,
-  { own = [], external, hint: said, origin }: Asked,
+  { own = [], external, maintained = [], hint: said, origin }: Asked,
 ): string {
   const { value } = investitureOf(author);
   const listed = external.map((infusion) => {
@@ -235,7 +241,18 @@ function contentOf(
   const content = node('div');
   content.append(
     node('p', said),
-    node('p', '', 'ces-left'),
+    ...(own.length + external.length ? [node('p', '', 'ces-left')] : []),
+    ...part(
+      [node('span', text('Offer.Maintained'))],
+      maintained.map((item) => {
+        const label = text('Offer.Maintain', { effect: maintainedName(author, item) });
+        const row = field(label, `maintain.${item.uuid}`, { type: 'checkbox' });
+        const type = ruleFor(item, author)?.maintain?.cost?.type;
+        if (type === 'act' || type === 'fre') row.querySelector('label')!.prepend(...cost(type));
+        row.append(mark(item.uuid));
+        return row;
+      }),
+    ),
     ...part(
       [node('span', text('Offer.Own'))],
       own.map((infusion) => {
@@ -282,8 +299,13 @@ const pickedIn = (form: HTMLElement): string =>
   )?.value ?? '';
 
 /** Ce qui est coché se paie d'abord ; jamais plus que l'investiture, toutes infusions réunies. */
-function readChoice(form: HTMLElement, { own = [], external }: Asked, value: number): Choice {
+function readChoice(
+  form: HTMLElement,
+  { own = [], external, maintained: kept = [] }: Asked,
+  value: number,
+): Choice {
   const input = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+  const maintained = kept.filter(({ uuid }) => input(`maintain.${uuid}`)?.checked);
   const ended = own.filter(({ id }) => input(`keep.${id}`)?.checked === false);
   const wanted = (field: HTMLInputElement | null) =>
     field && !field.disabled ? field.valueAsNumber : 0;
@@ -298,6 +320,7 @@ function readChoice(form: HTMLElement, { own = [], external }: Asked, value: num
     own.length - ended.length,
   );
   return {
+    maintained,
     ended,
     one: picked && points[0] ? [picked, points[0]] : null,
     illusions: illusions.flatMap((each, index): Added[] =>
@@ -308,12 +331,9 @@ function readChoice(form: HTMLElement, { own = [], external }: Asked, value: num
 }
 
 /** Marque ce qui finirait à la validation ; au début du tour seulement, ailleurs valider ne finit rien. */
-function showEnding(form: HTMLElement, { own = [], external }: Asked, value: number): void {
-  const { one, illusions } = readChoice(
-    form,
-    { own, external, hint: '', origin: { from: 'turn' } },
-    value,
-  );
+function showEnding(form: HTMLElement, asked: Asked, value: number): void {
+  const { own = [], external, maintained = [] } = asked;
+  const { one, illusions, maintained: kept } = readChoice(form, asked, value);
   const added = new Map([...(one ? [one] : []), ...illusions].map(([each, n]) => [each.id, n]));
   const ids = new Set(
     ending(
@@ -329,6 +349,7 @@ function showEnding(form: HTMLElement, { own = [], external }: Asked, value: num
       value,
     ),
   );
+  for (const item of maintained) if (!kept.includes(item)) ids.add(item.uuid);
   for (const each of form.querySelectorAll<HTMLElement>('[data-ends]')) {
     each.hidden = !ids.has(each.dataset.ends!);
   }
@@ -355,7 +376,14 @@ async function ask(author: ActorDocument, asked: Asked): Promise<Choice | null> 
     DialogV2: { wait(config: object): Promise<Choice | string | null | undefined> };
   };
   const answer = await DialogV2.wait({
-    window: { title: text('Offer.Title', { name: author.name }) },
+    window: {
+      title: text(
+        (asked.own?.length ?? 0) + asked.external.length ? 'Offer.Title' : 'Offer.MaintainTitle',
+        {
+          name: author.name,
+        },
+      ),
+    },
     classes: ['ces-reinfuse'],
     position: { width: 460 },
     content: contentOf(author, asked),
@@ -375,10 +403,10 @@ async function ask(author: ActorDocument, asked: Asked): Promise<Choice | null> 
         const points = dialog.element.querySelector<HTMLInputElement>('input[name="points"]');
         if (points) points.disabled = !pickedIn(dialog.element);
         const { left } = readChoice(dialog.element, asked, value);
-        dialog.element.querySelector('.ces-left')!.textContent = text('Offer.Left', {
-          value: String(value),
-          points: String(left),
-        });
+        const line = dialog.element.querySelector('.ces-left');
+        if (line) {
+          line.textContent = text('Offer.Left', { value: String(value), points: String(left) });
+        }
         if (asked.origin.from === 'turn') showEnding(dialog.element, asked, value);
       };
       dialog.element.addEventListener('input', tell);
@@ -419,6 +447,8 @@ export async function reinfuseWindow(
   for (const { id } of choice.ended) {
     report(await infusionsApi.end(id, { reason: reasons.ended }));
   }
+  // Un usage refusé laisse l'effet finir.
+  for (const item of choice.maintained) await maintainNow(author, item);
   const one = choice.one ? [choice.one] : [];
   if (await reinfusePart(author, one, reasons.added)) {
     await reinfusePart(author, choice.illusions, reasons.added);

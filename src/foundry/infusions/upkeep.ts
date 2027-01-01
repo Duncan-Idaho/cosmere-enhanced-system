@@ -7,13 +7,15 @@ import { ruleMode } from '../../rules/automation';
 import type { RuleCall } from '../../rules/engine';
 import { automation } from '../../settings/settings';
 import { hooks, isAuthor, resolve, translate } from '../environment';
+import { maintainLabel, maintainRequest } from '../maintain';
+import { canDecide, endingIn } from '../maintained';
 import { alertNoGM, noGM } from '../no-gm';
 import { holder } from '../read';
 import { propose, registerRule, trigger } from '../rules';
-import type { StepContext } from '../turns';
+import { phaseOf, type StepContext } from '../turns';
 import type { ActorDocument, CombatDocument, ItemDocument } from '../types';
 import { clockOf, lastAt } from './clock';
-import { canDecide, offerSpending } from './later';
+import { offerSpending } from './later';
 import {
   actorAt,
   allInfusions,
@@ -181,6 +183,7 @@ async function spend(
   actor: ActorDocument,
   infusions: Infusion[],
   { event, combatant }: StepContext,
+  maintained: string[] = [],
 ): Promise<void> {
   const demand = (data: UpkeepData, key: string) => {
     const names = data.infusions.map((id) => nameOf(infusions.find((each) => each.id === id)!));
@@ -197,7 +200,8 @@ async function spend(
     });
     return { request, label };
   };
-  const { round } = event;
+  const { round, speed } = event;
+  const phase = combatant && phaseOf(combatant, speed);
   const auto = isAuto();
   const wanted: string[] = [];
   const unsure: string[] = [];
@@ -221,10 +225,15 @@ async function spend(
     // Même hors de portée : la fenêtre dit pourquoi rien ne se réinfuse (décision de l'humain, #89).
     const offered = auto && event.step === 'turnStart' && own.length + external.length > 0;
     if (offered && canDecide(actor) && investitureOf(actor).value > 0) {
-      offerSpending(actor, { request, label, own, external });
+      offerSpending(actor, { request, label, own, external, maintained, phase });
+      maintained = [];
     } else {
       await trigger(request, label);
     }
+  }
+  if (maintained.length) {
+    const { request, label } = demand({ round, infusions: [] }, 'Due');
+    offerSpending(actor, { request, label, own: [], external: [], maintained, phase });
   }
   for (const id of unsure) {
     const { request, label } = demand({ round, infusions: [id], ask: true }, 'Ask');
@@ -238,17 +247,37 @@ const settledIn = new Map<string, { round: number; authors: Set<string> }>();
 const inCombat = (combat: CombatDocument) => (infusion: Infusion) =>
   clockOf(infusion.author, hostOf(infusion)?.uuid, infusion.last)?.id === combat.id;
 
-/** Les deux tours d'un boss sont dans le même round : seul le premier compte. */
+/**
+ * Les actions dont l'effet finit dans ce round, que l'auteur peut encore maintenir : à proposer dans la fenêtre, avant
+ * toute fin et toute dépense. En manuel, elles sont seulement annoncées ; l'effet dure alors jusqu'à la fin de ce tour.
+ */
+async function maintainable(
+  actor: ActorDocument,
+  { event, combatant }: StepContext,
+): Promise<string[]> {
+  const ending = endingIn(actor, event.combat, event.round);
+  const items = [...new Set(ending.map(({ origin }) => origin!))];
+  if (ruleMode(automation(), 'action.maintain') === 'auto') return items;
+  for (const uuid of items) {
+    const item = resolve(uuid) as unknown as ItemDocument;
+    const turn = { combat: event.combat, ...(combatant ? { combatant: combatant.id } : {}) };
+    await propose(maintainRequest(actor, uuid, turn), maintainLabel(actor, item));
+  }
+  return [];
+}
+
+/** Les deux tours d'un boss sont dans le même round : seul le premier dépense. */
 export async function upkeepAtTurnStart(context: StepContext): Promise<void> {
   const { event, combat, actor } = context;
   if (!actor) return;
+  const maintained = await maintainable(actor, context);
   const known = settledIn.get(combat.id);
   const seen =
     known?.round === event.round ? known : { round: event.round, authors: new Set<string>() };
   settledIn.set(combat.id, seen);
-  if (seen.authors.has(actor.uuid)) return;
+  const infusions = seen.authors.has(actor.uuid) ? [] : infusionsBy(actor).filter(inCombat(combat));
   seen.authors.add(actor.uuid);
-  await spend(actor, infusionsBy(actor).filter(inCombat(combat)), context);
+  await spend(actor, infusions, context, maintained);
 }
 
 /** Ceux qui n'ont pas eu de tour dans ce round. */

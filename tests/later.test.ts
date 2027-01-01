@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TurnStep } from '../src/api/types';
-import { closes, readCard, reported, type Waiting } from '../src/infusions/later';
+import { closes, readCard, reported, spends, type Waiting } from '../src/infusions/later';
 
 const waiting: Waiting = {
   request: {
@@ -28,6 +28,18 @@ describe('décider plus tard', () => {
   ])('%s de %s au round %i : %s', (step, actor, round, expected) => {
     expect(closes({ step, combat: 'c', actor, round }, waiting)).toBe(expected);
     expect(closes({ step, combat: 'autre', actor, round }, waiting)).toBe(false);
+  });
+
+  it('lit ce qui se maintient, et une carte d’avant qui n’en dit rien', () => {
+    const card = { ...waiting, settled: false, maintained: ['Actor.a.Item.x'], phase: 2 };
+    expect(readCard(card)).toEqual(card);
+    expect(readCard({ ...card, maintained: 'Actor.a.Item.x' })).toBeNull();
+  });
+
+  it('ne dépense que s’il y a des infusions', () => {
+    expect(spends(waiting)).toBe(true);
+    const request = { ...waiting.request, data: { round: 2, infusions: [] } };
+    expect(spends({ ...waiting, request })).toBe(false);
   });
 
   it('ne lit que ses propres cartes, bien formées', () => {

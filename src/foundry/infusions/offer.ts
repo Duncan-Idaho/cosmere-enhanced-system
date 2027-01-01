@@ -3,8 +3,9 @@
 // sans valider, elle ne décide rien : la dépense attend (later.ts).
 import type { Reason } from '../../api/types';
 import { MODULE_ID } from '../../constants';
-import { config, logError, translate } from '../environment';
-import type { ActorDocument } from '../types';
+import { config, logError, resolve, translate } from '../environment';
+import { maintainedBy } from '../maintained';
+import type { ActorDocument, ItemDocument } from '../types';
 import { alertLater } from './later';
 import { actorAt, findInfusion } from './read';
 import { closest } from './range';
@@ -20,7 +21,11 @@ interface Opened {
   /** Les identifiants des infusions sur soi à payer, et des autres. */
   own: string[];
   external: string[];
+  /** Les UUID des actions à maintenir. */
+  maintained?: string[];
 }
+/** Ce qui se décide dans la fenêtre. */
+type Decisions = Pick<Opened, 'own' | 'external' | 'maintained'>;
 type Message =
   | Opened
   | { type: 'close'; key: string }
@@ -63,7 +68,7 @@ function receive(message: Message): void {
   else void open(message).catch(fail);
 }
 
-async function open({ key, author: uuid, own, external }: Opened): Promise<void> {
+async function open({ key, author: uuid, own, external, maintained = [] }: Opened): Promise<void> {
   if (dialogs.has(key)) {
     const shown = dialogs.get(key);
     // Validée, elle est déjà fermée : ses gestes finissent.
@@ -81,6 +86,10 @@ async function open({ key, author: uuid, own, external }: Opened): Promise<void>
         {
           own: found(own),
           external: found(external).map((each) => closest(author, each, 'reinfuse')),
+          maintained: maintained.flatMap((item) => {
+            const found = resolve(item) as unknown as ItemDocument | null;
+            return found && maintainedBy(author, item).length ? [found] : [];
+          }),
           hint: translate('CES.Infusions.Offer.TurnHint'),
           origin: { from: 'turn' },
           opened: (dialog) => void dialogs.set(key, dialog as Dialog),
@@ -138,16 +147,16 @@ export interface Offer {
 
 export function offer(
   author: ActorDocument,
-  own: string[],
-  external: string[],
+  decisions: Decisions,
   user: UserDocument = playerOf(author) ?? (game.user as unknown as UserDocument),
 ): Offer {
   const key = foundry.utils.randomID();
   const done = new Promise<boolean>((resolve) => waiting.set(key, resolve)).finally(() =>
     waiting.delete(key),
   );
+  const { own, external, maintained } = decisions;
   const show = () => {
-    send(user, { type: 'open', key, author: author.uuid, own, external }).catch(
+    send(user, { type: 'open', key, author: author.uuid, own, external, maintained }).catch(
       (error: unknown) => {
         fail(error);
         // Joueur parti : rien n'est décidé.

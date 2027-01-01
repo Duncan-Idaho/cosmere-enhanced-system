@@ -9,6 +9,10 @@ export interface Waiting {
   /** Ce qui se décide : les infusions sur soi, et les autres. */
   own: string[];
   external: string[];
+  /** Les UUID des actions dont l'effet finit ce tour-ci s'il n'est pas maintenu. Absent : aucune. */
+  maintained?: string[];
+  /** La phase de ce tour : un effet dont la phase vient plus tard dans le round ne finit pas encore. */
+  phase?: number | null;
 }
 
 export interface CardData extends Waiting {
@@ -20,6 +24,12 @@ export const reported = (request: RuleRequest): RuleRequest => ({
   ...request,
   data: { ...request.data, reported: true },
 });
+
+/** Aucune infusion à dépenser : seulement des effets à maintenir, la demande n'est pas à jouer. */
+export const spends = ({ request }: Waiting): boolean => {
+  const { infusions } = request.data;
+  return Array.isArray(infusions) && infusions.length > 0;
+};
 
 const isList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((each) => typeof each === 'string');
@@ -33,7 +43,8 @@ export function readCard(flag: unknown): CardData | null {
     typeof request.combat === 'string' &&
     Number.isInteger((request.data as { round?: unknown } | undefined)?.round) &&
     isList(card!.own) &&
-    isList(card!.external);
+    isList(card!.external) &&
+    (card!.maintained === undefined || isList(card!.maintained));
   return valid ? (card as CardData) : null;
 }
 

@@ -3,6 +3,7 @@
 // ne possède pas ; sans MJ actif, ces personnages-là sont laissés.
 import type {
   ActionRule,
+  EffectApplication,
   EffectTemplate,
   Reason,
   StateChange,
@@ -17,12 +18,24 @@ import { wholeDuration } from '../states/expiry';
 import { isStatusId } from '../states/definitions';
 import { isValued } from '../states/values';
 import { collectChanges } from './announce';
-import { catalogApi, partsOf, usedEffects } from './catalog';
+import { catalogApi, partsOf, ruleFor, usedEffects } from './catalog';
+import { durationNote } from './describe';
 import { markReplaced } from './duplicates';
+import { maintainedBy } from './maintained';
 import { alertNoGM, noGM } from './no-gm';
 import { actorOf, config, generation, logError, resolve } from './environment';
-import { changesOf, healthOf, readDuration, setHealth, statusesOf, summarize } from './read';
+import {
+  changesOf,
+  healthOf,
+  holder,
+  readDuration,
+  readStart,
+  setHealth,
+  statusesOf,
+  summarize,
+} from './read';
 import { anchor, currentStart, phaseFlag } from './start';
+import { isNamed } from './talents';
 import type { ActorDocument, EffectDocument, ItemDocument } from './types';
 import { write } from './write';
 
@@ -35,12 +48,34 @@ export interface ApplyData {
 }
 
 type Rule = ActionRule & { from: RuleSource };
+type Removal = NonNullable<ActionRule['removes']>[number];
 
-/** Il reste quelque chose à faire sur quelqu'un : un effet ou un retrait qui vise les cibles en demande. */
-function useful(rule: ActionRule, { applies, removes }: Selection, targets: string[]): boolean {
+/** Les effets que ce retrait vise sur ce personnage, quand il ne vise que ceux d'une action. */
+const posedStates = (actor: ActorDocument, { status, by }: Removal): EffectDocument[] =>
+  [...actor.effects].filter((effect) => {
+    if (!by || !effect.statuses.has(status) || !effect.origin) return false;
+    const source = resolve(effect.origin) as unknown as ItemDocument | null;
+    return source?.documentName === 'Item' && isNamed(source, by);
+  });
+
+/**
+ * Il reste quelque chose à faire sur quelqu'un : un effet ou un retrait qui vise les cibles en demande ; le retrait de ce
+ * qu'une autre action a posé sur soi, que ce soit là.
+ */
+function useful(
+  rule: ActionRule,
+  { applies, removes }: Selection,
+  targets: string[],
+  actor: ActorDocument | null,
+): boolean {
+  const present = (removal: Removal) =>
+    !removal.by || !actor || posedStates(actor, removal).length > 0;
   return (
     applies.some((index) => rule.applies![index]!.target === 'self' || targets.length > 0) ||
-    removes.some((index) => rule.removes![index]!.from === 'self' || targets.length > 0)
+    removes.some((index) => {
+      const removal = rule.removes![index]!;
+      return removal.from === 'self' ? present(removal) : targets.length > 0;
+    })
   );
 }
 
@@ -56,7 +91,7 @@ export function planApply(
   });
   const parts = partsOf(rule, item);
   const data = (only: keyof Parts): ApplyData | null =>
-    !empty(parts[only]) && useful(rule, parts[only], targets)
+    !empty(parts[only]) && useful(rule, parts[only], targets, holder(item))
       ? { item: item.uuid, targets, only }
       : null;
   return { follow: data('follow'), offered: data('offered') };
@@ -71,14 +106,20 @@ const TURN_EVENTS: readonly string[] = ['turnStart', 'turnEnd'];
 const endless = (statuses: StatusId[], duration: StateDuration, start: StateStart) =>
   !statuses.length && TURN_EVENTS.includes(duration.expiry ?? '') && !start.combatant;
 
+/** Celle d'une entrée rendue par `ruleFor` : ses rangs sont déjà des nombres. */
+const durationOf = ({ duration = {} }: EffectTemplate) => duration as Partial<StateDuration>;
+
 /** La pose : le combattant qui compte est celui du porteur, ou de qui agit (`turnOf: 'origin'`). */
 function startFor(
   recipient: ActorDocument,
   user: ActorDocument,
-  { turnOf, duration }: EffectTemplate,
+  template: EffectTemplate,
 ): StateStart {
+  const duration = durationOf(template);
   const own = currentStart(recipient, duration);
-  return turnOf === 'origin' ? { ...own, combatant: currentStart(user, duration).combatant } : own;
+  return template.turnOf === 'origin'
+    ? { ...own, combatant: currentStart(user, duration).combatant }
+    : own;
 }
 
 type EffectData = Record<string, unknown> & {
@@ -108,18 +149,26 @@ function storedDuration(effect: EffectDocument): StateDuration {
   return read.value === null && !read.expiry && flag ? wholeDuration(flag) : read;
 }
 
+interface Posing {
+  /** Celle de l'entrée, quand elle se tire des rangs. */
+  duration?: StateDuration;
+  /** L'effet se maintient en réutilisant l'action. */
+  maintain?: boolean;
+}
+
 /** La copie d'un effet rangé dans une action, prête à créer ; `null` s'il n'a pas lieu d'être. */
 export function effectCopy(
   effect: EffectDocument,
   origin: string,
   start: StateStart,
+  { duration = storedDuration(effect), maintain = false }: Posing = {},
 ): EffectData | null {
   const statuses = statusesOf(effect);
-  const duration = storedDuration(effect);
   if (endless(statuses, duration, start)) return null;
   const data = effect.toObject() as EffectData;
   const own: Record<string, unknown> = { ...data.flags?.[MODULE_ID], applied: effect.id };
   delete own.apply;
+  if (maintain && duration.value !== null) own.maintain = true;
   return timed(
     {
       ...data,
@@ -144,12 +193,13 @@ async function copyOnto(
   effect: EffectDocument,
   start: StateStart,
   reason: Reason,
+  posing: Posing,
 ): Promise<{ done: boolean; changes: StateChange[] }> {
   const statuses = statusesOf(effect);
   if (statuses.some((status) => recipient.system.immunities?.condition?.[status])) {
     return { done: false, changes: [] };
   }
-  const data = effectCopy(effect, reason.item!, start);
+  const data = effectCopy(effect, reason.item!, start, posing);
   if (!data) return { done: false, changes: [] };
   if (statuses.length === 1) data._id = idFor(recipient, statuses[0]!) ?? data._id;
   // Réutiliser l'action refait l'effet : il ne s'ajoute pas au précédent.
@@ -201,17 +251,23 @@ async function pose(
   start: StateStart,
   reason: Reason,
   earlier: Set<string>,
+  maintained: boolean,
 ): Promise<{ done: boolean; changes: StateChange[] }> {
   const { status, value } = template;
   if (!status) {
-    const duration = wholeDuration(template.duration ?? {});
+    const duration = wholeDuration(durationOf(template));
     if (endless([], duration, start)) return { done: false, changes: [] };
     const data = timed(
       {
         name: template.name ?? item.name,
         img: item.img ?? 'icons/svg/aura.svg',
         origin: reason.item,
-        flags: { [MODULE_ID]: { rule: reason.rule } },
+        flags: {
+          [MODULE_ID]: {
+            rule: reason.rule,
+            ...(maintained && duration.value !== null ? { maintain: true } : {}),
+          },
+        },
         ...(generation() >= 14
           ? { system: { changes: described(template) } }
           : { changes: described(template) }),
@@ -247,7 +303,8 @@ async function pose(
       origin: reason.item,
       reason,
       start,
-      ...(template.duration ? { duration: wholeDuration(template.duration) } : {}),
+      ...(template.duration ? { duration: wholeDuration(durationOf(template)) } : {}),
+      ...(maintained && typeof durationOf(template).value === 'number' ? { maintain: true } : {}),
     },
   });
   if (!result.ok) return { done: false, changes: [] };
@@ -291,8 +348,11 @@ async function alertLeft(
       !target.isOwner &&
       (applied ||
         removes.some((index) => {
-          const { status, from } = rule.removes![index]!;
-          return from === 'targets' && summarize(target, status).instances.length > 0;
+          const removal = rule.removes![index]!;
+          if (removal.from !== 'targets') return false;
+          return removal.by
+            ? posedStates(target, removal).length > 0
+            : summarize(target, removal.status).instances.length > 0;
         })),
   );
   if (!left.length) return;
@@ -325,6 +385,56 @@ const posedBy = (item: string, recipients: ActorDocument[]): Set<string> =>
     ),
   );
 
+/** Cet effet est-il celui que pose cette entrée ? */
+const poses =
+  ({ status, name }: EffectTemplate, item: ItemDocument, stored: EffectDocument | undefined) =>
+  (effect: EffectDocument): boolean => {
+    if (stored) return effect.flags[MODULE_ID]?.applied === stored.id;
+    return status ? effect.statuses.has(status) : effect.name === (name ?? item.name);
+  };
+
+/** Repousse la fin d'un effet, et la dit dans sa description tant qu'elle y est telle qu'écrite. */
+async function prolong(
+  actor: ActorDocument,
+  effect: EffectDocument,
+  more: number,
+  reason: Reason,
+): Promise<void> {
+  const before = readDuration(effect);
+  const start = readStart(effect);
+  const duration = { ...before, value: before.value! + more };
+  const description = effect.description ?? '';
+  const note = durationNote(before, start);
+  const change = { duration: { value: duration.value } };
+  const update = {
+    _id: effect.id,
+    ...(generation() >= 14 ? change : { flags: { [MODULE_ID]: change } }),
+    ...(description.includes(note)
+      ? { description: description.replace(note, () => durationNote(duration, start)) }
+      : {}),
+  };
+  await collectChanges(reason, (operation) =>
+    actor.updateEmbeddedDocuments('ActiveEffect', [update], operation),
+  );
+}
+
+/** Maintient ce que cette action a posé sur son auteur ; faux : il n'y a plus rien à maintenir. */
+export async function maintainPosed(actor: ActorDocument, item: ItemDocument): Promise<boolean> {
+  const rule = ruleFor(item, actor);
+  const kept = rule?.maintain ? maintainedBy(actor, item.uuid) : [];
+  if (!rule || !kept.length) return false;
+  const stored = rule.from === 'item' ? usedEffects(item) : [];
+  const reason: Reason = { rule: 'action.maintain', label: item.name, item: item.uuid };
+  for (const effect of kept) {
+    const index = (rule.applies ?? []).findIndex(
+      (template, rank) => template.target === 'self' && poses(template, item, stored[rank])(effect),
+    );
+    const more = index < 0 ? null : durationOf(rule.applies![index]!).value;
+    if (more) await prolong(actor, effect, more, reason);
+  }
+  return true;
+}
+
 /** Fait ce que dit la demande ; `null` : plus rien n'est à faire. */
 export async function playApply(
   actor: ActorDocument,
@@ -333,7 +443,7 @@ export async function playApply(
   const { item: uuid, targets = [], only } = data as unknown as ApplyData;
   const item = resolve(uuid) as unknown as ItemDocument | null;
   if (!item) return null;
-  const rule = catalogApi.find(item as never) as Rule | null;
+  const rule = ruleFor(item, actor);
   if (!rule) return null;
   const parts = partsOf(rule, item);
   const selection = only ? parts[only] : union(parts);
@@ -349,8 +459,21 @@ export async function playApply(
   };
 
   for (const index of selection.removes) {
-    const { status, from } = rule.removes![index]!;
+    const removal = rule.removes![index]!;
+    const { status, from, by } = removal;
     for (const recipient of recipientsOf(from, actor, targets)) {
+      if (by) {
+        for (const { uuid: target } of posedStates(recipient, removal)) {
+          const done = await write({
+            type: 'remove',
+            actor: recipient.uuid,
+            target,
+            options: { reason },
+          });
+          if (done.ok) keep(true, [done.change]);
+        }
+        continue;
+      }
       if (!summarize(recipient, status).instances.length) continue;
       // Reprendre conscience : qui retire son propre Unconscious récupère 1 de santé s'il est à 0.
       const regains = from === 'self' && status === 'unconscious' && healthOf(recipient) <= 0;
@@ -370,14 +493,31 @@ export async function playApply(
     recipientsOf(rule.applies![index]!.target, actor, targets),
   );
   const earlier = posedBy(uuid, recipients);
+  const kept = rule.maintain ? maintainedBy(actor, uuid) : [];
+  const prolonged = new Set<EffectDocument>();
   for (const index of selection.applies) {
     const template = rule.applies![index]!;
     for (const recipient of recipientsOf(template.target, actor, targets)) {
-      const start = startFor(recipient, actor, template);
       const effect = effects[index];
+      const own = template.target === 'self' ? kept.filter(poses(template, item, effect)) : [];
+      if (own.length) {
+        // Réutilisée avant la fin : l'effet dure plus longtemps, il n'est pas refait.
+        for (const each of own.filter((found) => !prolonged.has(found))) {
+          prolonged.add(each);
+          await prolong(actor, each, durationOf(template).value ?? 0, reason);
+        }
+        keep(true, []);
+        continue;
+      }
+      const maintained = !!rule.maintain && template.target === 'self';
+      const start = startFor(recipient, actor, template);
+      const ranked = effect?.flags[MODULE_ID]?.apply as EffectApplication | undefined;
       const posed = effect
-        ? await copyOnto(recipient, effect, start, reason)
-        : await pose(recipient, template, item, start, reason, earlier);
+        ? await copyOnto(recipient, effect, start, reason, {
+            maintain: maintained,
+            ...(ranked?.duration ? { duration: wholeDuration(durationOf(template)) } : {}),
+          })
+        : await pose(recipient, template, item, start, reason, earlier, maintained);
       keep(posed.done, posed.changes);
     }
   }

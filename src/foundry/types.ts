@@ -8,6 +8,7 @@ export interface EffectDocument {
   name: string;
   img?: string;
   origin: string | null;
+  description?: string;
   active: boolean;
   disabled: boolean;
   transfer: boolean;

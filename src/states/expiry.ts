@@ -1,5 +1,5 @@
 // Un effet finit-il sur cet événement ? Sans Foundry (docs/api.md, § 3, « Durée et fin »).
-import type { ExpiryEvent, StateDuration, StateStart } from '../api/types';
+import type { ActionDuration, ExpiryEvent, StateDuration, StateStart } from '../api/types';
 import { MODULE_ID } from '../constants';
 
 const EVENTS: readonly string[] = [
@@ -15,6 +15,18 @@ export const wholeDuration = (given: Partial<StateDuration>): StateDuration => (
   expiry: null,
   ...given,
 });
+
+/** Les rangs comptés, au moins 1 ; une durée déjà en nombre est rendue telle quelle. */
+export function countedDuration(
+  { value, ...rest }: ActionDuration,
+  ranks: (skill: string) => number,
+): Partial<StateDuration> {
+  if (value === undefined) return rest;
+  return {
+    ...rest,
+    value: value !== null && typeof value === 'object' ? Math.max(1, ranks(value.ranks)) : value,
+  };
+}
 
 export function validDuration({ value, units, expiry }: StateDuration): boolean {
   return (
@@ -33,6 +45,8 @@ export interface Expirable {
   phase?: number | null;
   /** L'effet ne porte aucun état : compté en tours, il finit aussi avec la rencontre. */
   statusless?: boolean;
+  /** Se maintient : sa fin attend le tour du porteur, s'il peut encore décider. */
+  maintained?: boolean;
 }
 
 export interface ExpiryMoment {
@@ -48,6 +62,8 @@ export interface ExpiryMoment {
   round?: number | null;
   /** Le round où le porteur est entré dans la rencontre. */
   joined?: number | null;
+  /** Le porteur a encore un tour à jouer dans ce round, ou le joue. */
+  awaited?: boolean;
 }
 
 const TURN: readonly ExpiryEvent[] = ['turnStart', 'turnEnd'];
@@ -72,20 +88,29 @@ export const byPhase = (
   start.combat !== null &&
   start.combat === combat;
 
+const isOwn = ({ combatant, bearer = [] }: ExpiryMoment): boolean =>
+  !!combatant && bearer.includes(combatant);
+
 /**
  * « N rounds » finissent au début de la même phase du round dit : au premier tour de cette phase, ou d'une phase plus
  * tardive si personne n'y joue ; à défaut, avec ce round. Sans phase connue, au début du round.
  */
 function phaseReached(
-  { duration, start, phase = null }: Expirable,
+  { duration, start, phase = null, maintained }: Expirable,
   event: ExpiryEvent,
   moment: ExpiryMoment,
 ): boolean {
   if (typeof moment.round !== 'number') return false;
   const late = moment.round - start.round! - duration.value!;
   if (late < 0) return false;
+  const passed = phase === null || (moment.phase ?? 0) >= phase;
+  // Un état qui se maintient attend le tour de son porteur, où celui-ci décide, et finit au plus tard avec ce tour.
+  if (maintained && late === 0) {
+    if (event === 'turnEnd') return passed && isOwn(moment);
+    if (moment.awaited && (event === 'roundStart' || event === 'turnStart')) return false;
+  }
   if (event === 'roundStart') return late > 0 || phase === null;
-  if (event === 'turnStart') return phase === null || (moment.phase ?? 0) >= phase;
+  if (event === 'turnStart') return passed;
   return event === 'roundEnd';
 }
 
@@ -107,7 +132,7 @@ export function expiresOn(effect: Expirable, event: ExpiryEvent, moment: ExpiryM
   if (start.combatant && start.combat === (moment.combat ?? null)) {
     return start.combatant === moment.combatant;
   }
-  return (moment.bearer ?? []).includes(moment.combatant);
+  return isOwn(moment);
 }
 
 /**
@@ -130,6 +155,14 @@ export function reachedAt(
   if (units === 'turns' && !here && TURN.includes(expiry!)) return round - from! + 1 >= value;
   return native;
 }
+
+/** C'est le round où « N rounds » finissent, ou il est passé. */
+export const inLastRound = (
+  duration: StateDuration,
+  start: StateStart,
+  combat: string,
+  round: number,
+): boolean => byPhase(duration, start, combat) && round - start.round! >= duration.value!;
 
 const IN_COMBAT: readonly (ExpiryEvent | null)[] = [...TURN, 'roundStart', 'roundEnd'];
 

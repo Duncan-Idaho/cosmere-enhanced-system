@@ -72,6 +72,24 @@ describe('catalogue', () => {
     });
   });
 
+  it('accepte une durée tirée des rangs, un maintien et le retrait de ce qu’une action a posé', () => {
+    const rule: ActionRule = {
+      applies: [
+        {
+          status: 'determined',
+          target: 'self',
+          on: 'use',
+          duration: { value: { ranks: 'ath' }, units: 'rounds' },
+        },
+      ],
+      removes: [{ status: 'slowed', from: 'self', by: 'autre' }],
+      maintain: { cost: { type: 'fre' } },
+    };
+    const catalog = new Catalog({});
+    catalog.register('module', { action: rule });
+    expect(catalog.find('action', '')).toEqual({ ...rule, from: 'module' });
+  });
+
   it('refuse une entrée mal écrite, en disant où, sans rien inscrire', () => {
     const catalog = new Catalog({});
     const bad = (rule: unknown) => () =>
@@ -92,8 +110,14 @@ describe('catalogue', () => {
     expect(bad({ offers: [{ rule: 'health.zero' }] })).toThrow('offers');
     expect(bad({ offers: [{ rule: 'life.return', talent: '' }] })).toThrow('offers');
     expect(bad({ removes: [{ status: 'prone' }] })).toThrow('removes');
+    expect(bad({ removes: [{ status: 'prone', from: 'self', by: '' }] })).toThrow('removes');
+    expect(bad({ maintain: true })).toThrow('maintain');
+    expect(bad({ maintain: { cost: { type: 'gratuit' } } })).toThrow('maintain.cost');
     const effect = { target: 'self', on: 'use', name: 'Essai' };
     expect(bad({ applies: [{ ...effect, duration: { expiry: 'jamais' } }] })).toThrow('duration');
+    for (const value of [{}, { ranks: 2 }, { ranks: '' }]) {
+      expect(bad({ applies: [{ ...effect, duration: { value } }] })).toThrow('duration');
+    }
     expect(bad({ applies: [{ ...effect, changes: { speed: [{ kind: 'x' }] } }] })).toThrow(
       'invalid changes',
     );

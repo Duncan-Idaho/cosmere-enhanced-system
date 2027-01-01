@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { ExpiryEvent, StateDuration, StateStart } from '../src/api/types';
-import { endsByItself, expiresOn, overdue, reachedAt, turnPhase } from '../src/states/expiry';
+import {
+  countedDuration,
+  endsByItself,
+  expiresOn,
+  inLastRound,
+  overdue,
+  reachedAt,
+  turnPhase,
+} from '../src/states/expiry';
 
 const start = (given: Partial<StateStart> = {}): StateStart => ({
   combat: null,
@@ -208,5 +216,81 @@ describe('un effet qui finit par sa propre durée (#73)', () => {
   it('en Foundry 13, laisse les fins qui ne dépendent pas de cette rencontre', () => {
     expect(endsByItself(effect('cosmere-enhanced-system.rest', posed), false, at(9))).toBe(true);
     expect(endsByItself(effect('turnEnd'), false, at(9))).toBe(true);
+  });
+});
+
+describe('« N rounds » qui se maintiennent : la fin attend le tour du porteur (#55)', () => {
+  const slow = turnPhase(true, 'slow');
+  const fast = turnPhase(true, 'fast');
+  const ends = (
+    event: ExpiryEvent,
+    round: number,
+    given: { combatant?: string; phase?: number; awaited?: boolean } = {},
+    from: number | null = slow,
+  ) =>
+    expiresOn(
+      {
+        duration: { value: 1, units: 'rounds', expiry: null },
+        start: start({ combat: 'c', combatant: 'a', round: 1 }),
+        reached: true,
+        phase: from,
+        maintained: true,
+      },
+      event,
+      { combat: 'c', round, bearer: ['a'], combatant: 'b', ...given },
+    );
+
+  it('attend tant que le porteur a un tour à jouer, et finit avec lui', () => {
+    expect(ends('turnStart', 2, { phase: slow, awaited: true })).toBe(false);
+    expect(ends('turnStart', 2, { combatant: 'a', phase: slow, awaited: true })).toBe(false);
+    expect(ends('turnEnd', 2, { phase: slow })).toBe(false);
+    expect(ends('turnEnd', 1, { combatant: 'a', phase: slow })).toBe(false);
+    expect(ends('turnEnd', 2, { combatant: 'a', phase: slow })).toBe(true);
+  });
+
+  it('posé entre deux tours, passe le début du round', () => {
+    expect(ends('roundStart', 2, { awaited: true }, null)).toBe(false);
+    expect(ends('roundStart', 2, { awaited: false }, null)).toBe(true);
+    expect(ends('turnEnd', 2, { combatant: 'a', phase: fast }, null)).toBe(true);
+  });
+
+  it('un tour joué plus tôt que la phase de la pose ne le finit pas : la règle reprend', () => {
+    expect(ends('turnEnd', 2, { combatant: 'a', phase: fast })).toBe(false);
+    expect(ends('turnStart', 2, { phase: slow, awaited: false })).toBe(true);
+  });
+
+  it('sans tour du porteur, finit avec le round, jamais plus tard', () => {
+    expect(ends('roundEnd', 2, { awaited: true })).toBe(true);
+    expect(ends('roundStart', 3, { awaited: true })).toBe(true);
+  });
+
+  it('connaît son dernier round', () => {
+    const last = (round: number, combat = 'c') =>
+      inLastRound(
+        { value: 2, units: 'rounds', expiry: null },
+        start({ combat: 'c', round: 1 }),
+        combat,
+        round,
+      );
+    expect([last(2), last(3), last(4), last(3, 'x')]).toEqual([false, true, true, false]);
+  });
+});
+
+describe('une durée tirée des rangs', () => {
+  const ranks = (skill: string) => (skill === 'fer' ? 3 : 0);
+
+  it('devient un nombre, au moins 1 ; les autres ne changent pas', () => {
+    const rounds = { units: 'rounds' as const };
+    expect(countedDuration({ ...rounds, value: { ranks: 'fer' } }, ranks)).toEqual({
+      ...rounds,
+      value: 3,
+    });
+    expect(countedDuration({ value: { ranks: 'ath' } }, ranks)).toEqual({ value: 1 });
+    expect(countedDuration({ value: 2 }, ranks)).toEqual({ value: 2 });
+    expect(countedDuration({ value: null, expiry: 'turnEnd' }, ranks)).toEqual({
+      value: null,
+      expiry: 'turnEnd',
+    });
+    expect(countedDuration({ expiry: 'turnEnd' }, ranks)).toEqual({ expiry: 'turnEnd' });
   });
 });

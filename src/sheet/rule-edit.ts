@@ -18,6 +18,8 @@ export type EntryKind = (typeof ENTRY_KINDS)[number];
 export interface Entry {
   kind: EntryKind;
   status: StatusId;
+  /** D'un retrait : seulement l'état posé par cette action. */
+  by?: string;
 }
 
 export function entriesOf({ requires, removes }: ActionRule): Entry[] {
@@ -28,9 +30,10 @@ export function entriesOf({ requires, removes }: ActionRule): Entry[] {
     ...of('lacks', requires?.lacks),
     ...of('targetHas', requires?.targets?.has),
     ...of('targetLacks', requires?.targets?.lacks),
-    ...(removes ?? []).map(({ status, from }) => ({
+    ...(removes ?? []).map(({ status, from, by }) => ({
       kind: from === 'self' ? ('removeSelf' as const) : ('removeTargets' as const),
       status,
+      ...(by ? { by } : {}),
     })),
   ];
 }
@@ -43,6 +46,9 @@ function pruned<T extends object>(data: T): T | undefined {
   return kept.length ? (Object.fromEntries(kept) as T) : undefined;
 }
 
+const sameEntry = (a: Entry, b: Entry): boolean =>
+  a.kind === b.kind && a.status === b.status && a.by === b.by;
+
 function rebuilt(flag: ActionFlag, entries: Entry[], rank: Rank | undefined): ActionFlag {
   const statuses = (kind: EntryKind) => [
     ...new Set(entries.filter((entry) => entry.kind === kind).map(({ status }) => status)),
@@ -54,10 +60,13 @@ function rebuilt(flag: ActionFlag, entries: Entry[], rank: Rank | undefined): Ac
     skillRank: rank,
     targets,
   });
-  const removes = [
-    ...statuses('removeSelf').map((status) => ({ status, from: 'self' as const })),
-    ...statuses('removeTargets').map((status) => ({ status, from: 'targets' as const })),
-  ];
+  const removed = (kind: EntryKind, from: 'self' | 'targets') => {
+    const own = entries.filter((entry) => entry.kind === kind);
+    return own
+      .filter((entry, index) => own.findIndex((other) => sameEntry(entry, other)) === index)
+      .map(({ status, by }) => ({ status, from, ...(by ? { by } : {}) }));
+  };
+  const removes = [...removed('removeSelf', 'self'), ...removed('removeTargets', 'targets')];
   const next: ActionFlag = { ...flag, requires, removes };
   if (!requires) delete next.requires;
   if (!removes.length) delete next.removes;
@@ -70,8 +79,8 @@ export function addEntry(flag: ActionFlag, entry: Entry): ActionFlag {
   return rebuilt(flag, [...entriesOf(flag), entry], flag.requires?.skillRank);
 }
 
-export function removeEntry(flag: ActionFlag, { kind, status }: Entry): ActionFlag {
-  const entries = entriesOf(flag).filter((e) => e.kind !== kind || e.status !== status);
+export function removeEntry(flag: ActionFlag, entry: Entry): ActionFlag {
+  const entries = entriesOf(flag).filter((other) => !sameEntry(other, entry));
   return rebuilt(flag, entries, flag.requires?.skillRank);
 }
 
@@ -82,8 +91,17 @@ export function setRank(flag: ActionFlag, rank: Rank | null): ActionFlag {
 
 /** Ce qu'on recopie d'une règle héritée sur l'objet : tout, sauf les effets, rangés à part. */
 export function flagOf(rule: ActionRule): ActionFlag {
-  const { removes, requires, movement, infuses, recovers, infusionReach, infusionUpkeep, cost } =
-    rule;
+  const {
+    removes,
+    requires,
+    movement,
+    infuses,
+    recovers,
+    infusionReach,
+    infusionUpkeep,
+    cost,
+    maintain,
+  } = rule;
   return structuredClone(
     pruned({
       removes,
@@ -94,6 +112,7 @@ export function flagOf(rule: ActionRule): ActionFlag {
       infusionReach,
       infusionUpkeep,
       cost,
+      maintain,
     }) ?? {},
   );
 }

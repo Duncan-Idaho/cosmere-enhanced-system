@@ -8,6 +8,7 @@ import { choice } from '../settings/choices';
 import { STANCE_MODALITY } from '../stances/definitions';
 import { type ApplyData, planApply, playApply, reachOf } from './action-apply';
 import { actorOf, hooks, logError, translate } from './environment';
+import { isMaintaining } from './maintain';
 import { propose, registerRule, trigger } from './rules';
 import type { ActorDocument, ItemDocument } from './types';
 
@@ -74,9 +75,9 @@ export function registerActionUse(): void {
   });
   hooks().on(
     'cosmere-rpg.useItem',
-    (used: ItemDocument & { actor?: ActorDocument | null; uuid: string }) => {
+    (used: ItemDocument & { actor?: ActorDocument | null; uuid: string }, options?: object) => {
       const actor = used.actor;
-      if (!actor) return;
+      if (!actor || isMaintaining(options)) return;
       const plans = USE_HANDLERS.map((handler) => handler.plan(used, actor));
       const follow = gather(plans, 'follow');
       const offered = gather(plans, 'offered');

@@ -1,14 +1,15 @@
 // La règle d'un objet et les changements d'un effet, en phrases : ce que la section de la fiche montre. Sans Foundry : la
 // traduction et les noms sont passés par l'appelant. Aucun texte de l'objet n'est repris, que les noms d'effets écrits.
 import type {
+  ActionCost,
   ActionRule,
   Contributions,
   EffectContributions,
   EffectTemplate,
   RuleOffer,
-  StateDuration,
   StatusId,
 } from '../api/types';
+import type { SaidDuration } from '../foundry/describe';
 import { CONTRIBUTION_NAMES, type ContributionName } from '../states/contributions';
 import { isValued } from '../states/values';
 
@@ -18,7 +19,7 @@ export interface Words {
   skill(id: string): string;
   attribute(id: string): string;
   damage(id: string): string;
-  duration(duration: StateDuration): string;
+  duration(duration: SaidDuration): string;
 }
 
 const list = (values: readonly string[]) => values.join(', ');
@@ -107,7 +108,12 @@ export function applyLine(words: Words, effect: EffectTemplate): string {
     words.t(`CES.Item.On.${on}`),
   ];
   if (duration && (duration.value != null || duration.expiry)) {
-    parts.push(words.duration({ value: null, units: 'seconds', expiry: null, ...duration }));
+    const { value: count = null, units = 'seconds', expiry = null } = duration;
+    const said =
+      count !== null && typeof count === 'object'
+        ? words.t('CES.Item.Ranks', { skill: words.skill(count.ranks) })
+        : count;
+    parts.push(words.duration({ value: said, units, expiry }));
     if (turnOf === 'origin') parts.push(words.t('CES.Item.TurnOfOrigin'));
   }
   if (effect.test) parts.push(words.t('CES.Item.OnFailedTest'));
@@ -138,8 +144,17 @@ function movementLine(words: Words, movement: NonNullable<ActionRule['movement']
 
 /** Tout ce qu'une règle dit hors des conditions exigées et retirées, qui ont leurs listes. */
 export function otherLines(words: Words, rule: ActionRule): string[] {
-  const { allowedWhile, offers, movement, infuses, recovers, infusionReach, infusionUpkeep, cost } =
-    rule;
+  const {
+    allowedWhile,
+    offers,
+    movement,
+    infuses,
+    recovers,
+    infusionReach,
+    infusionUpkeep,
+    cost,
+    maintain,
+  } = rule;
   const lines: string[] = [];
   if (allowedWhile?.length) {
     const statuses = list(allowedWhile.map((id) => words.status(id)));
@@ -172,10 +187,14 @@ export function otherLines(words: Words, rule: ActionRule): string[] {
     if (free) parts.push(words.t(`CES.Item.InfusionFree.${free}`));
     lines.push(words.t('CES.Item.InfusionUpkeep', { text: parts.join(' · ') }));
   }
-  if (cost) {
-    const value = cost.value === undefined ? '' : ` ${cost.value}`;
+  const price = ({ type, value }: ActionCost) =>
+    `${words.t(`CES.Item.CostType.${type}`)}${value === undefined ? '' : ` ${value}`}`;
+  if (cost) lines.push(words.t('CES.Item.Cost', { cost: price(cost) }));
+  if (maintain) {
     lines.push(
-      words.t('CES.Item.Cost', { cost: `${words.t(`CES.Item.CostType.${cost.type}`)}${value}` }),
+      maintain.cost
+        ? words.t('CES.Item.MaintainCost', { cost: price(maintain.cost) })
+        : words.t('CES.Item.Maintain'),
     );
   }
   return lines;

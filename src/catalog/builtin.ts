@@ -53,8 +53,22 @@ export const BUILTIN: Entries = {
     {
       texts: ['0a73d1b09112'],
       applies: [
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'wil', amount: 2 } },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'wil', amount: 2 },
+          duration: { value: { ranks: 'fer' }, units: 'rounds' },
+        },
       ],
+      removes: [
+        {
+          status: 'diminished',
+          from: 'self',
+          by: 'd936d5591f6dc52ec592b39caeb710678be6204c98ff0e3c1811b46d34a3d9b1',
+        },
+      ],
+      maintain: { cost: { type: 'fre' } },
     },
   ],
   '0a4553ad892ba731d2b2915bba30ffb4869025d9f272710f250671f12acc1481': {
@@ -78,9 +92,22 @@ export const BUILTIN: Entries = {
   '0c5d1d86df4eddd83f5f93111ef23309acd6946e5ccdf8147743072967cb7726': [
     {
       applies: [
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'int', amount: 1 } },
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'awa', amount: 1 } },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'int', amount: 1 },
+          duration: { value: { ranks: 'fer' }, units: 'rounds' },
+        },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'awa', amount: 1 },
+          duration: { value: { ranks: 'fer' }, units: 'rounds' },
+        },
       ],
+      maintain: { cost: { type: 'fre' } },
     },
     {
       applies: [
@@ -115,8 +142,22 @@ export const BUILTIN: Entries = {
   '0e9e8482d91e4c1024b9a5db62cffb7ee3c1ab98c718f3b671b16319ff43be9b': [
     {
       applies: [
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'awa', amount: 2 } },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'awa', amount: 2 },
+          duration: { value: { ranks: 'fer' }, units: 'rounds' },
+        },
       ],
+      removes: [
+        {
+          status: 'diminished',
+          from: 'self',
+          by: 'b9ff24c27361de0d5d15a1367d095ce87b4de90444c333c7e8be0c4c75c9a36d',
+        },
+      ],
+      maintain: { cost: { type: 'fre' } },
     },
     {
       applies: [
@@ -164,6 +205,15 @@ export const BUILTIN: Entries = {
       },
     ],
   },
+  '1b0edbb46df4b9a2cc70d798e9c6ab8348bf5baab9caf4d515a689855ec1405d': {
+    removes: [
+      {
+        status: 'enhanced',
+        from: 'self',
+        by: '0c5d1d86df4eddd83f5f93111ef23309acd6946e5ccdf8147743072967cb7726',
+      },
+    ],
+  },
   '1d110c9ad439c5c6135b6a7258819cb2a70c4634c0777b7c39cf4e890b336bbd': {
     applies: [
       {
@@ -181,8 +231,22 @@ export const BUILTIN: Entries = {
   '1f62c561a7651ff8dec91e50f05999c7bbb7c2ed9ad9bbb9269a3030e6a86325': [
     {
       applies: [
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'spd', amount: 2 } },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'spd', amount: 2 },
+          duration: { value: { ranks: 'fer' }, units: 'rounds' },
+        },
       ],
+      removes: [
+        {
+          status: 'diminished',
+          from: 'self',
+          by: 'aa1e3c333a1578e6c03fc932fd2a4bea18ca61e33d22e924e8c356f2b62d1fed',
+        },
+      ],
+      maintain: { cost: { type: 'fre' } },
     },
     {
       applies: [
@@ -228,8 +292,22 @@ export const BUILTIN: Entries = {
   '2cd3d994b56e56fce4311a76b7de32b69d8e4ea5c744d8da72033b5ce73e9aa2': [
     {
       applies: [
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'int', amount: 2 } },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'int', amount: 2 },
+          duration: { value: { ranks: 'fer' }, units: 'rounds' },
+        },
       ],
+      removes: [
+        {
+          status: 'diminished',
+          from: 'self',
+          by: '55bdafc0f4d523f76336503c786d076a4ce53723b5aa79f83cec0d873ace92c2',
+        },
+      ],
+      maintain: { cost: { type: 'fre' } },
     },
     {
       applies: [
@@ -278,8 +356,22 @@ export const BUILTIN: Entries = {
   '416dea7d3b4da90d8a0a0cf80784f1b35e453d12512c8ae9945394e5cf42bfb3': [
     {
       applies: [
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'str', amount: 2 } },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'str', amount: 2 },
+          duration: { value: { ranks: 'fer' }, units: 'rounds' },
+        },
       ],
+      removes: [
+        {
+          status: 'diminished',
+          from: 'self',
+          by: '7b25fe302169ad20ce490c03db2add0ca5635d02fa4ea0b104d0c36e3e2ce587',
+        },
+      ],
+      maintain: { cost: { type: 'fre' } },
     },
     {
       applies: [
@@ -409,6 +501,13 @@ export const BUILTIN: Entries = {
     applies: [
       { status: 'diminished', target: 'self', on: 'use', value: { attribute: 'int', amount: 1 } },
     ],
+    removes: [
+      {
+        status: 'enhanced',
+        from: 'self',
+        by: '2cd3d994b56e56fce4311a76b7de32b69d8e4ea5c744d8da72033b5ce73e9aa2',
+      },
+    ],
   },
   '567543aa6739764b2cccc7838c67c864f659ab80198795c6d93e09d1b7025161': {
     applies: [
@@ -536,6 +635,13 @@ export const BUILTIN: Entries = {
     applies: [
       { status: 'diminished', target: 'self', on: 'use', value: { attribute: 'str', amount: 1 } },
     ],
+    removes: [
+      {
+        status: 'enhanced',
+        from: 'self',
+        by: '416dea7d3b4da90d8a0a0cf80784f1b35e453d12512c8ae9945394e5cf42bfb3',
+      },
+    ],
   },
   '830e3c6bdd1e5b6184dd2b64098b0216065a32aeb53945a2b83e534141452e98': {
     applies: [
@@ -554,8 +660,22 @@ export const BUILTIN: Entries = {
   '8c5d0342b2bd8c07eabf54c7a904a8586d6cf676a70592f92a27b8b4d46933a1': [
     {
       applies: [
-        { status: 'enhanced', target: 'self', on: 'use', value: { attribute: 'pre', amount: 2 } },
+        {
+          status: 'enhanced',
+          target: 'self',
+          on: 'use',
+          value: { attribute: 'pre', amount: 2 },
+          duration: { value: { ranks: 'fer' }, units: 'rounds' },
+        },
       ],
+      removes: [
+        {
+          status: 'diminished',
+          from: 'self',
+          by: 'a93aba94720f27a15062209709e6e046cbdca85f7378fc241386ef295b793792',
+        },
+      ],
+      maintain: { cost: { type: 'fre' } },
     },
     {
       applies: [
@@ -671,10 +791,24 @@ export const BUILTIN: Entries = {
     applies: [
       { status: 'diminished', target: 'self', on: 'use', value: { attribute: 'pre', amount: 1 } },
     ],
+    removes: [
+      {
+        status: 'enhanced',
+        from: 'self',
+        by: '8c5d0342b2bd8c07eabf54c7a904a8586d6cf676a70592f92a27b8b4d46933a1',
+      },
+    ],
   },
   aa1e3c333a1578e6c03fc932fd2a4bea18ca61e33d22e924e8c356f2b62d1fed: {
     applies: [
       { status: 'diminished', target: 'self', on: 'use', value: { attribute: 'spd', amount: 1 } },
+    ],
+    removes: [
+      {
+        status: 'enhanced',
+        from: 'self',
+        by: '1f62c561a7651ff8dec91e50f05999c7bbb7c2ed9ad9bbb9269a3030e6a86325',
+      },
     ],
   },
   ab1a1c56dbe45b364e84f6b68536169482fedb0763d6e496418a6524658d0ed2: {
@@ -736,6 +870,13 @@ export const BUILTIN: Entries = {
   b9ff24c27361de0d5d15a1367d095ce87b4de90444c333c7e8be0c4c75c9a36d: {
     applies: [
       { status: 'diminished', target: 'self', on: 'use', value: { attribute: 'awa', amount: 1 } },
+    ],
+    removes: [
+      {
+        status: 'enhanced',
+        from: 'self',
+        by: '0e9e8482d91e4c1024b9a5db62cffb7ee3c1ab98c718f3b671b16319ff43be9b',
+      },
     ],
   },
   bc81d7b34bb70268c2eb1aef3bd76a037f6432d07cad15e287fed811b9428fbf: {
@@ -902,7 +1043,14 @@ export const BUILTIN: Entries = {
     movement: { distance: { feet: 60 } },
   },
   d936d5591f6dc52ec592b39caeb710678be6204c98ff0e3c1811b46d34a3d9b1: {
-    removes: [{ status: 'determined', from: 'self' }],
+    removes: [
+      { status: 'determined', from: 'self' },
+      {
+        status: 'enhanced',
+        from: 'self',
+        by: '0a0fcd584596b10da2b7c2169ad5564e9797b70adbfa70585b124823b2089bb5',
+      },
+    ],
     applies: [
       { status: 'diminished', target: 'self', on: 'use', value: { attribute: 'wil', amount: 1 } },
     ],
