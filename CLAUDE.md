@@ -43,6 +43,9 @@ du travail est dans les issues GitHub.
   l'auteur. La fin du premier jeton finit les autres. Avec une autre image que
   celle de la cible, le jeton n'en copie rien ; sans copie, il a la disposition de l'auteur (2027-01-01, #132). Format :
   `docs/api.md`, § 11.
+- **Durée tirée des rangs et maintien** (2027-01-01, #55) : `{ ranks: 'fer' }`, lu à la pose ; réutiliser l'action ajoute la durée.
+  L'effet attend le tour de son porteur : la fenêtre des infusions propose de maintenir, case décochée, avant toute fin et toute
+  dépense. L'action contraire le finit (`removes[].by`). Format : `docs/api.md`, § 7. Formule en texte partout : #137.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.
@@ -63,7 +66,7 @@ du travail est dans les issues GitHub.
   calculer. Ces greffes se coupent par un réglage, vivent dans leur dossier, et une erreur chez elles n'arrête aucune
   règle. Il n'a **pas de carte de chat**, sauf deux (ci-dessous), et ne touche pas aux fenêtres de jet : cartes, boutons qui automatisent et
   aide au jet sont l'expérience de jeu, affaire d'un module de cartes. Deux exceptions voulues par l'humain (#89) : en auto,
-  la fenêtre qui, au début du tour et avant la dépense, propose de poursuivre ou de réinfuser ; et la fenêtre de reprise, à l'usage d'une action
+  la fenêtre qui, au début du tour et avant la dépense, propose de poursuivre, de réinfuser ou de maintenir ; et la fenêtre de reprise, à l'usage d'une action
   qui reprend des infusions. Deux cartes de chat seulement (décisions de l'humain du 2026-12-30, `src/foundry/infusions/later.ts`), pour
   rester jouable sans module de cartes : « Décider plus tard », qui rouvre la fenêtre du début du tour (#106), et l'alerte sans MJ (#103).
   Ne pas étendre à d'autres sans le lui demander. Il **annonce** aux modules ce qui arrive et

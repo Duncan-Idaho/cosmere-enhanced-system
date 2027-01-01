@@ -56,6 +56,9 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   play, fast and slow turns included, with or without Advanced Encounters. One carried by an item is never deleted, only
   suspended. Applying a condition by hand never asks for a duration: on Foundry 14, enter one in Foundry's own effect window
   if you want it to run out. On Foundry 13, durations in minutes or hours do not run out by themselves.
+- **Maintained effects:** tapping a metalmind lasts as many rounds as the character's ranks. Using the action again before the
+  end adds that many rounds. The effect ends on its bearer's turn: with the rule on auto, the window at the start of that turn
+  first offers to maintain it. Storing the same attribute ends it early, and the other way round.
 - **Situations:** start and end of turns, rests, health at 0, injuries, stances, end of scene.
 - **Actions:** a compendium with *Stand Up*, *Regain Consciousness*, *Treat (Medicine)* and *Reinfuse* (only for a
   character with Investiture), added along with the system's
@@ -183,6 +186,7 @@ changed.
 | `injury.state`        | completes an injury and applies the condition it rolls                  |
 | `life.return`         | never by itself: offered when a revival is attempted                    |
 | `action.use`          | applies what an action says when used (Stand Up, Brace, catalogue)      |
+| `action.maintain`     | asks, on the turn an effect ends, whether to maintain it by using its action again           |
 | `infusion.place`      | places the infusion an action describes, except after a test            |
 | `infusion.upkeep`     | spends infusions at the start of their author's turn, after a window to continue or reinfuse |
 | `infusion.heal`       | heals the bearer of a healing infusion at the start of their turn                            |
