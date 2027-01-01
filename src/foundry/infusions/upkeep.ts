@@ -112,7 +112,8 @@ function allows({ request }: RuleCall, sender?: string): boolean {
   // Sans auteur, une infusion n'est plus qu'au MJ.
   return (
     owns(user, actorAt(request.actor)) &&
-    listOf(request).every((id) => findInfusion(id)?.author === request.actor)
+    // Une infusion finie depuis l’annonce ne bloque pas les autres : `due` l’ignore.
+    listOf(request).every((id) => (findInfusion(id)?.author ?? request.actor) === request.actor)
   );
 }
 

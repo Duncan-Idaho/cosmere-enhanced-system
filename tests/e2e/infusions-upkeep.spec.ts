@@ -497,3 +497,66 @@ test('le MJ prolonge depuis la fiche, l’infusion du bouton déjà choisie : 3 
   await expect.poll(() => points(gm.page)).toEqual({ un: 1, deux: 5 });
   await expect.poll(() => invested(gm.page)).toBe(1);
 });
+
+test('en manuel : une infusion finie depuis l’annonce est ignorée, celle d’un autre refuse', async ({
+  gm,
+  player,
+}) => {
+  await automate(gm.page, 'manual');
+  await invest(gm.page, 3);
+  const combat = await seat(gm.page, player.page);
+  await combat.start();
+  await combat.activate(player.page, HERO);
+  await infuse(gm.page, 'deux', FOE, 2);
+  await infuse(gm.page, 'soi', 'self');
+  await record(gm.page);
+  await gm.page.evaluate((id) => {
+    const g = globalThis as any;
+    g.__request = null;
+    g.__ces.hooks.push([
+      `${id}.rule`,
+      Hooks.on(`${id}.rule`, (event: any) => {
+        if (event.phase === 'due') g.__request = event.request;
+      }),
+    ]);
+  }, MODULE_ID);
+  await combat.nextRound();
+  await combat.activate(player.page, HERO);
+  const request = await gm.page.evaluate(() => (globalThis as any).__request);
+  expect(request.data.infusions).toHaveLength(2);
+
+  // Celle d'un autre personnage, que la demande du joueur n'a pas à citer.
+  const foreign = await gm.page.evaluate(
+    async ([id, ally, foe]) => {
+      const actor = game.actors.getName(ally);
+      await actor.update({ 'system.resources.inv.max': { override: 5, useOverride: true } });
+      await actor.update({ 'system.resources.inv.value': 2 });
+      const api = game.modules.get(id).api.infusions;
+      const result = await api.infuse(actor, {
+        surge: 'autre',
+        points: 1,
+        into: game.actors.getName(foe),
+      });
+      if (!result.ok) throw new Error(result.refused);
+      return api.by(actor)[0].id as string;
+    },
+    [MODULE_ID, ALLY, FOE] as const,
+  );
+  const self = await idOf(gm.page, 'soi');
+  await gm.page.evaluate(([id, self]) => game.modules.get(id).api.infusions.end(self), [
+    MODULE_ID,
+    self,
+  ] as const);
+  const run = (data: object) =>
+    player.page.evaluate(
+      async ([id, request]) =>
+        ((await game.modules.get(id).api.rules.run(request))?.phase as string) ?? null,
+      [MODULE_ID, { ...request, data: { ...request.data, ...data } }] as const,
+    );
+
+  expect(await run({ infusions: [...request.data.infusions, foreign] })).toBeNull();
+  expect(await points(gm.page)).toEqual({ deux: 2 });
+  expect(await run({})).toBe('done');
+  await expect.poll(() => points(gm.page)).toEqual({ deux: 1 });
+  await combat.end();
+});
