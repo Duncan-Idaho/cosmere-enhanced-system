@@ -42,7 +42,11 @@ export const CHOICES = [
 ] as const satisfies readonly Choice[];
 
 /** Des réglages à choix que la fenêtre ne montre pas : ce que le MJ a déjà répondu. */
-const HIDDEN = [{ key: 'actionsOffered', options: ['no', 'yes'], default: 'no' }] as const;
+const HIDDEN = [
+  { key: 'actionsOffered', options: ['no', 'yes'], default: 'no' },
+  /** Les « Réinfuser » ajoutées sans marque, avant la 1.24.0 : triées une fois. */
+  { key: 'reinfuseSorted', options: ['no', 'yes'], default: 'no' },
+] as const;
 
 const ALL = [...CHOICES, ...HIDDEN];
 

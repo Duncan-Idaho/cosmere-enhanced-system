@@ -55,6 +55,7 @@ export interface ItemDocument {
   /** Du système : les actions rangées dans l'objet. */
   items?: Iterable<ItemDocument>;
   isTraitActive?(trait: string): boolean;
+  update(data: object, operation?: object): Promise<unknown>;
   createEmbeddedDocuments(type: string, data: object[], operation?: object): Promise<unknown[]>;
   updateEmbeddedDocuments(type: string, data: object[], operation?: object): Promise<unknown[]>;
   deleteEmbeddedDocuments(type: string, ids: string[], operation?: object): Promise<unknown[]>;

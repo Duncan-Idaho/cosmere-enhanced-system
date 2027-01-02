@@ -48,3 +48,66 @@ export function settle(actions: readonly Given[], holding: Holding): Settlement 
   }
   return result;
 }
+
+/** Une relation « parent » d'une action, comme le système l'écrit. */
+export interface Parent {
+  id: string;
+  itemType: string;
+  uuid: string;
+}
+
+export type Filing = { do: 'keep' | 'mark' | 'add' } | { do: 'repoint'; id: string };
+
+/**
+ * Ranger une action sous le pouvoir de sa surge. Rangée une fois : une relation que le MJ retire ensuite ne revient pas.
+ * Un personnage copié garde des relations vers les objets de l'original : elles sont refaites.
+ */
+export function filing({
+  parents,
+  power,
+  owned,
+  filed,
+  token = false,
+}: {
+  parents: readonly Parent[];
+  /** L'uuid du pouvoir sur ce personnage. */
+  power: string;
+  /** Les uuid de tous ses pouvoirs. */
+  owned: ReadonlySet<string>;
+  filed: boolean;
+  /** Le personnage d'un jeton non lié. */
+  token?: boolean;
+}): Filing {
+  if (parents.some(({ uuid }) => uuid === power)) return { do: filed ? 'keep' : 'mark' };
+  const stale = parents.find(({ itemType, uuid }) => itemType === 'power' && !owned.has(uuid));
+  if (stale) return token ? { do: 'keep' } : { do: 'repoint', id: stale.id };
+  return { do: !parents.length && !filed ? 'add' : 'keep' };
+}
+
+/**
+ * « Réinfuser » sert à qui a une surge, ou une action qui infuse. Elle n'est ajoutée que quand l'une arrive : absente au
+ * démarrage, elle a pu être supprimée exprès. `removable` : le socle l'a ajoutée et personne ne l'a modifiée.
+ */
+export function settleReinfuse({
+  enabled,
+  can,
+  owned,
+  removable,
+  marked,
+  gaining,
+}: {
+  enabled: boolean;
+  can: boolean;
+  owned: boolean;
+  removable: boolean;
+  marked: boolean;
+  gaining: boolean;
+}): 'add' | 'remove' | 'mark' | 'unmark' | null {
+  if (!can) {
+    if (removable) return 'remove';
+    return marked && !owned ? 'unmark' : null;
+  }
+  if (!enabled || marked) return null;
+  if (owned) return 'mark';
+  return gaining ? 'add' : null;
+}

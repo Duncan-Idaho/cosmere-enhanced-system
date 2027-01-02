@@ -61,12 +61,14 @@ cannot be undone. If a step fails, the GM gets a permanent notification and it i
   first offers to maintain it. Storing the same attribute ends it early, and the other way round.
 - **Situations:** start and end of turns, rests, health at 0, injuries, stances, end of scene.
 - **Actions:** a compendium with *Stand Up*, *Regain Consciousness*, *Treat (Medicine)* and *Reinfuse* (only for a
-  character with Investiture), added along with the system's
+  character with a surge or an action that infuses), added along with the system's
   "Basic Actions Pack"; the GM is offered once to add them to existing characters and adversaries (nothing is added without
   that). A catalogue of what other actions and talents do, which modules can extend.
 - **Surge actions:** a character who has a surge gets, without asking, the actions that place its infusions: *Gravitation:
   Flight* and *Lash Opponent*, *Adhesion: Full Lashing*, *Tension: Rigid Clothing*, *Illumination: Disguising Another* and *Simple Illusion*. Characters
-  already in play get them too, and lose them with the surge. One you delete does not come back. The world setting "Give surge
+  already in play get them too, and lose them with the surge. One you delete does not come back. On the sheet they are
+  filed under their surge, with the book's own actions (adversary sheets have no such sections). A character who gains a
+  surge also gets *Reinfuse*; it leaves with the last one, unless you changed it. The world setting "Give surge
   actions" (**on by default**) turns this off and removes them. The book's own actions for healing, disguising yourself and
   hardening a defense place their infusion too, and the talents that change its cost, length or effect are applied. So do
   *Adhesion*, *Cohesion*, *Gravitation* and *Tension*, on an object or a place only, never a character: without a cards module,
