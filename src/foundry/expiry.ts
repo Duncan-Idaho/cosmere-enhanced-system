@@ -1,12 +1,15 @@
 // Faire finir les états sur un événement : ceux de Foundry (tour, round, rencontre) comme ceux du socle (repos,
 // déplacement ou attaque). Le socle choisit les effets dans les deux générations, pour que la raison voyage avec
 // l'écriture. Un état posé sur le personnage est retiré ; en V14, les autres effets restent, marqués expirés, comme
-// Foundry le fait (`CONFIG.ActiveEffect.expiryAction`). L'effet d'un objet n'est jamais supprimé.
+// Foundry le fait (`CONFIG.ActiveEffect.expiryAction`). L'effet d'un objet n'est jamais supprimé. Une infusion à durée finit
+// tout entière, points compris, où qu'elle vive (issue #140).
 import type { ExpiryEvent, Reason, StateChange } from '../api/types';
 import { MODULE_ID } from '../constants';
 import { expiresOn, overdue, reachedAt } from '../states/expiry';
 import { collectChanges } from './announce';
 import { config, generation, translate } from './environment';
+import { effectOf, readInfusion } from './infusions/read';
+import { exclusive, finish as finishInfusion } from './infusions/write';
 import { canMaintain } from './maintained';
 import { affectedActor, readDuration, readPhase, readStart, statusesOf } from './read';
 import { isAwaited } from './start';
@@ -81,7 +84,17 @@ export async function finish(
   const taken = [...byParent.values()].flat().map(({ uuid }) => uuid);
   for (const uuid of taken) ending.add(uuid);
   try {
-    for (const [parent, list] of byParent) {
+    for (const [parent, all] of byParent) {
+      const list: EffectDocument[] = [];
+      for (const effect of all) {
+        const infusion = readInfusion(effect);
+        if (!infusion) list.push(effect);
+        // Une cible en plus a pu finir avec l'origine.
+        else
+          await exclusive(
+            async () => effectOf(infusion) && (await finishInfusion(infusion, reason)),
+          );
+      }
       const deleted = list.filter(removed).map(({ id }) => id);
       const marked = list
         .filter((effect) => !removed(effect))

@@ -23,9 +23,17 @@ export interface EffectApplicationWindow {
   isEditable: boolean;
   form: HTMLFormElement;
   _prepareSubmitData(event: null, form: HTMLFormElement, formData: unknown): object;
+  _processSubmitData(
+    event: Event | null,
+    form: HTMLFormElement,
+    data: object,
+    options?: object,
+  ): Promise<unknown>;
+  tabGroups: Record<string, string | null>;
+  changeTab(tab: string, group: string): void;
 }
 
-const fail = (error: unknown) => {
+export const fail = (error: unknown) => {
   ui.notifications!.warn(text('Failed'));
   logError('sheet, effect section', error);
 };
@@ -35,19 +43,24 @@ const path = () => (generation() >= 14 ? 'system.changes' : 'changes');
 const same = (a: EffectChange, b: EffectChange) =>
   a.key === b.key && String(a.value) === String(b.value);
 
+/** Ce qui est saisi dans la fenêtre, tel qu'elle l'enregistrerait. */
+export function entered(app: EffectApplicationWindow): object {
+  const { FormDataExtended } = foundry.applications.ux as unknown as {
+    FormDataExtended: new (form: HTMLFormElement) => unknown;
+  };
+  return app._prepareSubmitData(null, app.form, new FormDataExtended(app.form));
+}
+
 /** Enregistre la fenêtre telle que saisie, avec ses changements retouchés. */
 async function write(
   app: EffectApplicationWindow,
   change: (changes: EffectChange[]) => EffectChange[],
 ): Promise<void> {
-  const { FormDataExtended } = foundry.applications.ux as unknown as {
-    FormDataExtended: new (form: HTMLFormElement) => unknown;
-  };
-  const data = app._prepareSubmitData(null, app.form, new FormDataExtended(app.form));
+  const data = entered(app);
   const given = foundry.utils.getProperty(data, path()) as object | undefined;
   const changes = given ? (Object.values(given) as EffectChange[]) : changesOf(app.document);
   foundry.utils.setProperty(data, path(), change(changes));
-  await app.document.update(data);
+  await app._processSubmitData(null, app.form, data);
 }
 
 type Control = HTMLSelectElement | HTMLInputElement;

@@ -2,14 +2,14 @@
 // personnage, infusions comprises, avant que le système la dessine : ses gestes et sa recherche valent donc pour eux.
 import type { Infusion } from '../api/types';
 import { logError, resolve, translate } from '../foundry/environment';
-import { createdFor } from '../foundry/infusions/created';
-import { actorAt, hostActor, pointsOf, readInfusion } from '../foundry/infusions/read';
+import { pointsOf, readInfusion } from '../foundry/infusions/read';
 import { holder } from '../foundry/read';
 import type { ActorDocument, EffectDocument, ItemDocument } from '../foundry/types';
 import { sheetEnabled } from '../settings/settings';
 import { element } from './dom';
 import { type EffectListType, hasRow, isStored, lasts, listOf } from './effect-rows';
 import type { Application } from './index';
+import { authorName, isHidden, isKnown } from './secrets';
 import { skillOptions } from './words';
 
 const SELECTOR = 'app-actor-effects-list';
@@ -39,28 +39,6 @@ type Prepare = (
   context: Context,
   ...rest: unknown[]
 ) => Promise<Context>;
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Ce qui ne se dit pas à tous
-// ---------------------------------------------------------------------------------------------------------------------
-
-/** Le nom d'un PNJ que ce joueur n'a pas le droit de voir ne lui est pas dit. */
-function isKnown(actor: ActorDocument): boolean {
-  const { testUserPermission } = actor as unknown as {
-    testUserPermission(user: unknown, level: string): boolean;
-  };
-  return (
-    game.user!.isGM ||
-    !!actor.hasPlayerOwner ||
-    testUserPermission.call(actor, game.user, 'LIMITED')
-  );
-}
-
-/** Rien ne trahit une illusion : l'infusion d'un jeton créé pour elle n'est vue que de qui le possède. */
-function isHidden(effect: EffectDocument): boolean {
-  const host = readInfusion(effect) && hostActor(effect);
-  return !!host && !!createdFor(host) && !host.isOwner;
-}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Les lignes
@@ -207,13 +185,6 @@ export function wrapEffectsList(): void {
 // ---------------------------------------------------------------------------------------------------------------------
 // Ce qu'une infusion dit en plus
 // ---------------------------------------------------------------------------------------------------------------------
-
-/** L'auteur, pour qui a le droit de le connaître ; disparu, il n'est plus connu que du MJ. */
-function authorName({ author, orphan }: Infusion): string | null {
-  const actor = actorAt(author);
-  if (actor) return isKnown(actor) ? actor.name : null;
-  return game.user!.isGM ? (orphan?.name ?? null) : null;
-}
 
 /** La surge, les points et l'auteur. */
 function noteOf(infusion: Infusion): string {

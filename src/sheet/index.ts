@@ -11,6 +11,8 @@ import { addEffectSection, type EffectApplicationWindow } from './effect-section
 import { noteInfusions, wrapEffectsList } from './effects-list';
 import { addItemSection, type ItemApplication } from './item-section';
 import { addInfusions, refreshAuthorOf, refreshAuthors } from './infusions';
+import { addInfusionTab } from './infusion-tab';
+import { observes } from './secrets';
 import { addShardbladeButton } from './shardblade';
 import { markSpeed, startFromSystemSpeed } from './speed';
 import { listenHud, listenSheet } from './valued-states';
@@ -33,12 +35,6 @@ function graft(name: string, task: () => void, always = false): void {
 
 /** La vitesse nette est-elle écrite dans la vitesse du système ? */
 const speedIsNet = () => ruleMode(automation(), 'speed.net') === 'auto';
-
-/** Ce que la fiche du système (3.2) cache à qui n'a qu'un droit limité ne se dit pas non plus ici. */
-const observes = ({ actor }: Pick<Application, 'actor'>): boolean =>
-  !!(
-    actor as unknown as { testUserPermission?(user: unknown, level: string): boolean } | null
-  )?.testUserPermission?.(game.user, 'OBSERVER');
 
 /** Les documents dont les fenêtres portent une greffe. */
 const GRAFTED = ['Actor', 'Item', 'ActiveEffect'];
@@ -69,7 +65,7 @@ export function registerSheet(): void {
   const { on } = hooks();
   on('renderActorSheetV2', (sheet: Application) => {
     graft('states', () => listenSheet(sheet));
-    if (!observes(sheet)) return;
+    if (!observes(sheet.actor)) return;
     graft('actions', () => markActions(sheet));
     graft('speed', () => markSpeed(sheet));
     graft('shardblade', () => addShardbladeButton(sheet));
@@ -83,13 +79,15 @@ export function registerSheet(): void {
     graft('infusions', () => refreshAuthorOf(effect, changed)),
   );
   on('renderItemSheetV2', (sheet: ItemApplication) => {
-    if (observes({ actor: sheet.document as never })) {
+    if (observes(sheet.document as never)) {
       graft('item section', () => addItemSection(sheet));
     }
   });
-  on('renderActiveEffectConfig', (app: EffectApplicationWindow) =>
-    graft('effect section', () => addEffectSection(app)),
-  );
+  on('renderActiveEffectConfig', (app: EffectApplicationWindow) => {
+    graft('effect section', () => addEffectSection(app));
+    // Même coupé : la fenêtre ne doit pas rester sur un onglet disparu.
+    graft('infusion tab', () => addInfusionTab(app, sheetEnabled()), true);
+  });
   on('renderTokenHUD', (hud: Application) => graft('states', () => listenHud(hud)));
   on('renderApplicationV2', (application: Application) =>
     // Pas seulement une greffe : quand le socle écrit la vitesse nette, la fenêtre du système l'enregistrerait. Elle
