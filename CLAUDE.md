@@ -46,6 +46,9 @@ du travail est dans les issues GitHub.
 - **Durée tirée des rangs et maintien** (2027-01-01, #55) : `{ ranks: 'fer' }`, lu à la pose ; réutiliser l'action ajoute la durée.
   L'effet attend le tour de son porteur : la fenêtre des infusions propose de maintenir, case décochée, avant toute fin et toute
   dépense. L'action contraire le finit (`removes[].by`). Format : `docs/api.md`, § 7. Formule en texte partout : #137.
+- **Effets portés, sur la fiche** (2027-01-02, #139) : la liste d'effets du système est complétée (`src/sheet/effects-list.ts`), pas de
+  section à part. « Temporary » = une durée, ou de l'investiture ; sur la fiche seulement, `isTemporary` ne change pas. L'effet reste
+  l'infusion : pas d'objet « Effects Container ». Format : `docs/api.md`, § 11.
 - **Reprendre conscience** : en plus de l'action, un rappel de fin de tour, carte du module de cartes. Ici, la fin de tour
   d'un personnage inconscient est seulement annoncée.
 - **Fin de scène** : un bouton du MJ lève Empowered, et les effets dont la durée est la scène, dès le premier jalon.

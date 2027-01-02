@@ -379,6 +379,11 @@
       "Points": "Infused Investiture: {points}",
       "Own": "Draws on the character's own Investiture",
       "Linked": "Linked to another infusion",
+      "Row": {
+        "Points": "{points} Investiture",
+        "Own": "maintained by the character's own Investiture",
+        "By": "by {author}"
+      },
       "Recover": "Reclaim",
       "Reinfuse": "Reinfuse",
       "RecoverTitle": "Reclaim Investiture: {name}",

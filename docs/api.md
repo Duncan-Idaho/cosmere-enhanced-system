@@ -1272,6 +1272,16 @@ Choisies sans l'humain, faciles à changer :
 - **La fiche de l'auteur**, onglet des effets, liste ses infusions dès qu'il en a une : porteur, points, et deux boutons,
   réinfuser et reprendre. Chacun ouvre sa fenêtre (1 point par défaut pour réinfuser, cette infusion choisie ; tout pour
   reprendre). Réglage `sheet`.
+- **La fiche de qui porte l'infusion** (décisions de l'humain du 2027-01-02, #139) : la liste d'effets du système, qui ne lit que les
+  effets des objets, montre aussi ceux posés sur le personnage, avec ses gestes et sa recherche. Réglage `sheet`.
+  - « Temporary » : une durée, ou de l'investiture, sur le personnage ou dans un objet. « Passive » : actif, ni l'un ni l'autre.
+    « Inactive » : coupé, ou suspendu (la moins forte de deux infusions pour une même défense).
+  - Sous le nom d'une infusion : surge, points et auteur ; sur soi, « entretenue par l'investiture du personnage ».
+  - N'ont pas de ligne : un état simple, sans durée ni infusion (il est dans son panneau) ; l'infusion d'un lieu, qui vit sur
+    l'auteur sans agir sur lui ; l'effet rangé dans une action, qui n'agit qu'une fois posé.
+  - Le nom d'un PNJ auteur, et celui de son action, ne sont dits qu'à qui a au moins un droit limité sur lui. L'infusion d'un jeton
+    créé n'est vue que de qui le possède.
+  - `isTemporary` ne change pas : l'expiration des effets et les icônes des jetons en dépendent.
 - **Où va la pose** : au premier personnage visé si l'action peut infuser un personnage, les suivants étant les cibles en plus
   (`more`) ; sinon sur soi, si rien d'autre n'est possible ou si l'on s'est visé ; sinon la cible reste à dire, et la demande
   part sans `into`. `request.data` : `{ request, item, points, surge, into?, more, targets, test }`.
