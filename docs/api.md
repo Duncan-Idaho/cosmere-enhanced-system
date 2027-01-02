@@ -1282,6 +1282,20 @@ Choisies sans l'humain, faciles à changer :
   - Le nom d'un PNJ auteur, et celui de son action, ne sont dits qu'à qui a au moins un droit limité sur lui. L'infusion d'un jeton
     créé n'est vue que de qui le possède.
   - `isTemporary` ne change pas : l'expiration des effets et les icônes des jetons en dépendent.
+- **L'onglet « Infusion » de la fenêtre d'effet** (#140, `src/sheet/infusion-tab.ts`) : surge, auteur, porteur ou lieu, points, cadence,
+  cibles en plus. Chaque ligne de la liste de l'auteur l'ouvre. Écriture au MJ seul. Réglage `sheet`.
+  - **Corriger** : points et cadence, enregistrés avec la fenêtre. L'investiture de l'auteur ne bouge pas ; le nom suit les points.
+    `infusionChange` : `points`, raison `manual`. La cadence seule ne s'annonce pas.
+  - **0 point** : l'infusion finit (`ended`), sans rien rendre.
+  - **Créer** : « En faire une infusion », sur un effet ordinaire d'un personnage ou d'un objet d'inventaire. L'effet garde ce qu'il
+    fait, `transfer` compris, et part à la fin de l'infusion. Sur l'auteur lui-même : sur soi, sans points. Annonce `infused`.
+  - **Une cible en plus** montre les points de l'infusion d'origine et l'ouvre ; rien ne s'y corrige.
+  - **Une durée en plus des points** : en Foundry 14, l'infusion finit au premier des deux, et ses points sont perdus, sans passer à une
+    cible en plus. Vaut aussi dans un objet. En Foundry 13, la durée de la fenêtre n'est qu'affichée.
+  - **Un joueur** voit l'onglet s'il peut lire la fiche du porteur, sans champ ni bouton d'écriture, et sans le nom d'un auteur qu'il ne
+    connaît pas.
+  - **Sans ajout à l'API** : un module lit l'infusion par `get` et `on`. Un effet où une macro écrit un drapeau `infusion` complet
+    entre de lui-même dans la liste de l'auteur, avec l'annonce `infused`.
 - **Où va la pose** : au premier personnage visé si l'action peut infuser un personnage, les suivants étant les cibles en plus
   (`more`) ; sinon sur soi, si rien d'autre n'est possible ou si l'on s'est visé ; sinon la cible reste à dire, et la demande
   part sans `into`. `request.data` : `{ request, item, points, surge, into?, more, targets, test }`.

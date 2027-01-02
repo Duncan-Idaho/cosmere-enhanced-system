@@ -106,8 +106,14 @@ async function adopt(effect: EffectDocument, infusion: Infusion, copied: boolean
 }
 
 function onUpdated(effect: EffectDocument, changed: object, options: object, user: string): void {
-  if (!foundry.utils.hasProperty(changed, `flags.${MODULE_ID}.infusion`)) return;
+  const path = `flags.${MODULE_ID}.infusion`;
+  if (!foundry.utils.hasProperty(changed, path)) return;
   const { infusion: mark, reason, id } = markOf(options);
+  // Un identifiant écrit sans nous (une macro) : l'effet devient une infusion, à tenir comme une arrivée.
+  if (!mark && foundry.utils.hasProperty(changed, `${path}.id`)) {
+    onCreated(effect, options, user);
+    return;
+  }
   if (!mark?.change) return;
   const { change, before, delta } = mark;
   const after = readInfusion(effect);

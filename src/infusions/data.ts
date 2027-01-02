@@ -137,6 +137,10 @@ const bracket = (points: number | null) => (points === null ? '' : ` [${points}]
 export const infusionName = (name: string, points: number | null): string =>
   `${name}${bracket(points)}`;
 
+/** Le nom d'un effet qui devient une infusion : un `[n]` déjà écrit à la main est remplacé. */
+export const namedFor = (name: string, points: number | null): string =>
+  infusionName(points === null ? name : name.replace(/ \[\d+\]$/, ''), points);
+
 /** Le nom suit les points, tant qu'il n'a pas été changé à la main. */
 export function renamed(name: string, before: number | null, after: number | null): string {
   const end = bracket(before);

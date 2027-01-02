@@ -214,3 +214,13 @@
   line-height: 1.2;
   opacity: 0.75;
 }
+
+/* L'onglet « Infusion » de la fenêtre d'effet. */
+.ces-infusion-tab .form-group[hidden],
+.ces-infusion-tab [hidden] {
+  display: none;
+}
+
+.ces-infusion-tab .ces-create-infusion {
+  align-self: center;
+}

@@ -3,7 +3,7 @@
 import type { Infusion, InfusionChange } from '../api/types';
 import { translate } from '../foundry/environment';
 import { infusionsApi } from '../foundry/infusions/api';
-import { actorAt, infusionsBy, pointsOf, readInfusion } from '../foundry/infusions/read';
+import { actorAt, effectOf, infusionsBy, pointsOf, readInfusion } from '../foundry/infusions/read';
 import { hasZones } from '../foundry/infusions/region';
 import { showsAsTile } from '../foundry/infusions/tiles';
 import { placeMark } from '../foundry/infusions/zones';
@@ -12,12 +12,21 @@ import { report } from '../foundry/infusions/report';
 import type { ActorDocument, EffectDocument } from '../foundry/types';
 import { button, element, section } from './dom';
 import type { Application } from './index';
+import { openButton } from './infusion-tab';
 import { recoverWindow } from './recover';
+import { readable } from './secrets';
 
 const text = (key: string, data?: Record<string, string>) =>
   translate(`CES.Infusions.${key}`, data);
 
 function row(infusion: Infusion, author: ActorDocument): HTMLElement {
+  const line = actions(infusion, author);
+  const effect = effectOf(infusion);
+  if (effect && readable(effect)) line.append(openButton(effect));
+  return line;
+}
+
+function actions(infusion: Infusion, author: ActorDocument): HTMLElement {
   const { id, parent } = infusion;
   // D'une cible en plus, ceux de l'infusion d'origine.
   const points = pointsOf(infusion);

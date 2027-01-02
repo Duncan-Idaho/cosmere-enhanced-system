@@ -5,6 +5,7 @@ import {
   credited,
   following,
   infusionName,
+  namedFor,
   neededRanks,
   rangeOf,
   readInfusionData,
@@ -95,6 +96,13 @@ describe('les données d’une infusion', () => {
     expect(renamed('Entrave [3]', 3, 2)).toBe('Entrave [2]');
     expect(renamed('Ma botte', 3, 2)).toBe('Ma botte');
     expect(renamed('Entrave [4]', 3, 2)).toBe('Entrave [4]');
+  });
+
+  it('le nom d’un effet changé en infusion remplace un nombre écrit à la main', () => {
+    expect(namedFor('Lier', 3)).toBe('Lier [3]');
+    expect(namedFor('Lier [7]', 3)).toBe('Lier [3]');
+    expect(namedFor('Afflicted [1d4 vital]', 3)).toBe('Afflicted [1d4 vital] [3]');
+    expect(namedFor('Lier [7]', null)).toBe('Lier [7]');
   });
 
   it('le nom d’une cible en plus suit les points de l’origine, même après en avoir manqué', () => {

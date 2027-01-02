@@ -16,22 +16,33 @@ export const statusOptions = (): [string, string][] =>
     .map((id): [string, string] => [id, statusName(id)])
     .sort(([, a], [, b]) => a.localeCompare(b));
 
-export function skillOptions(): [string, string][] {
-  const { skills } = (
-    CONFIG as unknown as { COSMERE: { skills: Record<string, { label: string }> } }
-  ).COSMERE;
-  return Object.entries(skills)
+interface Skill {
+  label: string;
+  /** Faux : une surge, ou une compétence ajoutée par un module. */
+  core?: boolean;
+}
+const skills = () =>
+  (CONFIG as unknown as { COSMERE: { skills: Record<string, Skill> } }).COSMERE.skills;
+
+export const skillOptions = (): [string, string][] =>
+  Object.entries(skills())
     .map(([id, { label }]): [string, string] => [id, translate(label)])
     .sort(([, a], [, b]) => a.localeCompare(b));
+
+/** Les compétences, les surges d'abord : sans livre, le système n'en a aucune. */
+export function surgeOptions(): [string, string][] {
+  const known = skills();
+  const rank = ([id]: [string, string]) => (known[id]?.core ? 1 : 0);
+  return skillOptions().sort((a, b) => rank(a) - rank(b));
 }
 
 export function words(): Words {
-  const skills = Object.fromEntries(skillOptions());
+  const names = Object.fromEntries(skillOptions());
   const { attributes, damageTypes } = vocabulary();
   return {
     t: translate,
     status: statusName,
-    skill: (id) => skills[id] ?? id,
+    skill: (id) => names[id] ?? id,
     attribute: (id) => attributes[id] ?? id,
     damage: (id) => damageTypes[id] ?? id,
     duration: (duration) => describeDuration(duration, NO_START),
