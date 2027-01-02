@@ -886,7 +886,7 @@ Précisions de l'implémentation du catalogue (#9) :
 Précisions de l'implémentation des actions (#10) :
 
 - Actions du socle (compendium `cosmere-enhanced-system.actions`) : `ces-stand-up`, `ces-regain-consciousness`,
-  `ces-treat-medicine`, `ces-reinfuse` (§ 11 ; donnée seulement à qui a un maximum d'investiture). Celles des surges sont à part (§ 11). Données avec « Basic Actions Pack » du système, ou à tous les personnages et adversaires par le MJ
+  `ces-treat-medicine`, `ces-reinfuse` (§ 11 ; donnée seulement à qui a une surge ou une action qui infuse, et à qui en gagne une). Celles des surges sont à part (§ 11). Données avec « Basic Actions Pack » du système, ou à tous les personnages et adversaires par le MJ
   (proposé une fois, puis menu des réglages).
 - En auto, ce qui suit la règle est joué (`done`), et le reste annoncé à part (`due`) : effets `on: 'hit'` ou `'graze'`, montant
   illisible, texte, et, sous le réglage `catalogApply` (`rule` par défaut, `announce`), les entrées du catalogue et de la
@@ -1385,8 +1385,13 @@ et à changer sur l'objet.
   d'une entrée de la liste intégrée est ignoré, avec ses `applies` `on: 'infuse'` (#113) : `catalog.find` ne le rend pas, et
   l'action du livre se joue comme sans le module. Ce qui est écrit sur l'objet et le catalogue des modules restent ; une
   infusion déjà posée continue.
+- **Sur la fiche d'un personnage** (#141), chacune est dans la section de sa surge : le socle lui donne la relation « parent »
+  du système vers le pouvoir (`system.relationships`), à celles déjà là aussi, une fois, sans les recréer. Retirée ensuite, elle
+  n'est pas refaite. La fiche d'un adversaire n'a pas de section par surge.
+- **« Réinfuser »** suit la surge : donnée à qui en gagne une (ou une action qui infuse), reprise à qui n'a plus ni l'une ni
+  l'autre, si le socle l'a ajoutée et qu'elle n'a pas été modifiée.
 - **Une action supprimée à la main ne revient pas**, sauf si la surge est perdue puis reprise. Drapeaux internes, qui peuvent
-  changer sans préavis : `surge` et `granted` sur l'action, `surgeActions` sur le personnage.
+  changer sans préavis : `surge`, `granted` et `filed` sur l'action, `surgeActions` sur le personnage.
 - **Les trois actions de zone** (#96) sont données à qui a le pouvoir **et** le talent du même nom. Le livre a une action pour
   le piège et pour l'abrasion inversée, mais elle ne dépense aucune investiture : reliée par la liste intégrée, elle ne poserait
   rien. Le sol glissant, lui, est l'action d'Abrasion du livre, reliée par la liste intégrée.
