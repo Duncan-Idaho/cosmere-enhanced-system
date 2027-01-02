@@ -379,6 +379,11 @@
       "Points": "Investiture infusée : {points}",
       "Own": "Puise dans l'investiture du personnage",
       "Linked": "Liée à une autre infusion",
+      "Row": {
+        "Points": "{points} d’investiture",
+        "Own": "entretenue par l’investiture du personnage",
+        "By": "par {author}"
+      },
       "Recover": "Reprendre",
       "Reinfuse": "Réinfuser",
       "RecoverTitle": "Reprendre l'investiture : {name}",
