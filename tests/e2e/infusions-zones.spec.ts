@@ -608,7 +608,7 @@ test.describe('Foundry 14', () => {
       .poll(() => infusions(gm.page, HERO))
       .toMatchObject([{ points: 2, location: 'Serrure (essai)', zone: true }]);
     // Le bouton n'a plus lieu d'être.
-    await expect(sheet.locator('.ces-infusion button')).toHaveCount(2);
+    await expect(sheet.locator('.ces-infusion button:not(.ces-open)')).toHaveCount(2);
 
     // Les distances se lisent de l'auteur au repère : la fenêtre de reprise le dit, et refuse hors de portée.
     await gm.page.evaluate((id) => game.settings.set(id, 'infusionsInReach', true), MODULE_ID);
@@ -617,7 +617,7 @@ test.describe('Foundry 14', () => {
     const row = window.locator('.form-group[data-infusion]');
     const open = async () => {
       await sheet.locator('nav [data-tab="effects"]').first().click();
-      await sheet.locator('.ces-infusion button').last().click();
+      await sheet.locator('.ces-infusion button:not(.ces-open)').last().click();
       await expect(row).toHaveCount(1);
     };
     const close = async () => {
