@@ -296,3 +296,38 @@ test(
     expect(where(under, 'adhesive-trap')).not.toContain('Miscellaneous Actions');
   },
 );
+
+test('à la montée de version, une « Réinfuser » ajoutée sans marque est reprise, une fois', async ({
+  gm,
+}) => {
+  const give = () =>
+    gm.page.evaluate(
+      async ([id, name, action]) => {
+        const documents = await game.packs.get(`${id}.actions`).getDocuments();
+        const data = documents.find((each: any) => each.system.id === action).toObject();
+        await game.actors.getName(name).createEmbeddedDocuments('Item', [data]);
+      },
+      [MODULE_ID, HERO, REINFUSE] as const,
+    );
+  /** Comme au démarrage : le réglage remis repasse sur tous les personnages. */
+  const pass = async () => {
+    for (const on of [false, true]) {
+      await gm.page.evaluate(([id, on]) => game.settings.set(id, 'surgeActions', on), [
+        MODULE_ID,
+        on,
+      ] as const);
+      await settled(gm.page);
+    }
+  };
+  await give();
+  await settled(gm.page);
+  expect(await owns(gm.page, HERO, REINFUSE)).toBe(1);
+
+  await gm.page.evaluate((id) => game.settings.set(id, 'reinfuseSorted', 'no'), MODULE_ID);
+  await pass();
+  await expect.poll(() => owns(gm.page, HERO, REINFUSE)).toBe(0);
+
+  await give();
+  await pass();
+  expect(await owns(gm.page, HERO, REINFUSE)).toBe(1);
+});

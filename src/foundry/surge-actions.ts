@@ -12,13 +12,13 @@ import {
   canReinfuse,
   grantedData,
   GRANTED,
-  infuses,
   isRemovableReinfuse,
   isSurge,
   packActions,
   REINFUSE,
   type PackAction,
 } from './actions';
+import { choice, setChoice } from '../settings/choices';
 import { hooks, isAuthor, logError } from './environment';
 import { hasTalent } from './talents';
 import type { ActorDocument, ItemDocument } from './types';
@@ -135,8 +135,14 @@ const plain = ({ id, type, itemType, uuid, removalPolicy }: Relation): Relation 
   removalPolicy,
 });
 
-/** `gaining` : le personnage vient de recevoir de quoi infuser, ou arrive dans le monde. */
-async function sync(actor: ActorDocument, linked: PackAction[], gaining: boolean): Promise<void> {
+interface Pass {
+  /** Le personnage vient de recevoir une surge. */
+  gaining?: boolean;
+  /** Le passage unique sur les ajouts d'avant la 1.24.0, qui ne se marquaient pas. */
+  unmarked?: boolean;
+}
+
+async function sync(actor: ActorDocument, linked: PackAction[], pass: Pass): Promise<void> {
   const items = [...actor.items];
   const actions = items.filter(isAction);
   const ids = (list: ItemDocument[]) => new Set(list.flatMap(({ system }) => system.id ?? []));
@@ -164,14 +170,17 @@ async function sync(actor: ActorDocument, linked: PackAction[], gaining: boolean
   // « Réinfuser » : d'après ce qui restera au personnage, ce qui arrive compris.
   const reinfuse = actions.filter(({ system }) => system.id === REINFUSE);
   const removable: ItemDocument[] = [];
-  for (const item of reinfuse) if (await isRemovableReinfuse(item)) removable.push(item);
+  for (const item of reinfuse) {
+    if (await isRemovableReinfuse(item, pass.unmarked)) removable.push(item);
+  }
   const wanted = settleReinfuse({
     enabled,
     can: add.length > 0 || canReinfuse(items.filter((item) => !gone.includes(item))),
     owned: reinfuse.length > 0,
     removable: removable.length > 0,
     marked: marked.has(REINFUSE),
-    gaining,
+    // Les actions d'une surge qui arrivent comptent aussi : un adversaire n'a que l'action du livre.
+    gaining: pass.gaining === true || add.length > 0,
   });
   if (wanted === 'add') add.push(REINFUSE);
   if (wanted === 'remove') gone.push(...removable);
@@ -207,12 +216,12 @@ async function sync(actor: ActorDocument, linked: PackAction[], gaining: boolean
 
 /** Un passage après l'autre : chacun relit ce que le précédent a écrit. */
 let last: Promise<unknown> = Promise.resolve();
-function settleActors(actors: () => ActorDocument[], gaining = false): Promise<unknown> {
+function settleActors(actors: () => ActorDocument[], pass: Pass = {}): Promise<unknown> {
   last = last.then(async () => {
     const linked = (await packActions()).filter(surgeOf);
     for (const actor of actors()) {
       try {
-        await sync(actor, linked, gaining);
+        await sync(actor, linked, pass);
       } catch (error) {
         logError(`surge actions ${actor.uuid}`, error);
       }
@@ -230,7 +239,10 @@ function everyone(): ActorDocument[] {
 
 /** Par le MJ actif, au `ready` (personnages déjà en jeu, et ce qui a changé sans le module) et au changement du réglage. */
 export async function settleEveryone(): Promise<void> {
-  if (game.users!.activeGM?.isSelf) await settleActors(everyone);
+  if (!game.users!.activeGM?.isSelf) return;
+  const unmarked = choice('reinfuseSorted') !== 'yes';
+  await settleActors(everyone, { unmarked });
+  if (unmarked) await setChoice('reinfuseSorted', 'yes');
 }
 
 export function registerSurgeActions(): void {
@@ -249,12 +261,12 @@ export function registerSurgeActions(): void {
       const actor = item.parent;
       if (!isAuthor(user) || actor?.documentName !== 'Actor') return;
       if (!isPower(item) && item.type !== 'talent' && item.type !== 'action') return;
-      const gaining = hook === 'createItem' && (isSurge(item) || infuses(item));
-      void settleActors(() => [actor], gaining);
+      const gaining = hook === 'createItem' && isSurge(item);
+      void settleActors(() => [actor], { gaining });
     });
   }
   // Un personnage importé ou copié arrive avec ses objets, sans annonce pour chacun.
   on('createActor', (actor: ActorDocument, _options: object, user: string) => {
-    if (isAuthor(user) && [...actor.items].length) void settleActors(() => [actor], true);
+    if (isAuthor(user) && [...actor.items].length) void settleActors(() => [actor]);
   });
 }

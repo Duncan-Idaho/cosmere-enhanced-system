@@ -83,11 +83,12 @@ const FIRST_DESCRIPTIONS = [
 ];
 
 /** Le socle l'a ajoutée et personne ne l'a modifiée : il peut la reprendre. */
-export async function isRemovableReinfuse(item: ItemDocument): Promise<boolean> {
+export async function isRemovableReinfuse(item: ItemDocument, unmarked = false): Promise<boolean> {
   if (item.system.id !== REINFUSE) return false;
-  // Avant la 1.23.0, l'ajout ne se marquait pas : ce qui n'a pas été glissé depuis un compendium venait du socle.
+  // Avant la 1.24.0, l'ajout ne se marquait pas (`unmarked`) : ce qui n'a pas été glissé depuis un compendium en venait.
   const { _stats } = item as { _stats?: { compendiumSource?: string | null } };
-  if (item.flags?.[MODULE_ID]?.[GRANTED] !== true && _stats?.compendiumSource) return false;
+  const before = unmarked && !_stats?.compendiumSource;
+  if (item.flags?.[MODULE_ID]?.[GRANTED] !== true && !before) return false;
   const pack = (await packActions()).find(({ system }) => system.id === REINFUSE)!;
   const packs = [en, fr].map(({ CES }) => CES.Pack.reinfuse);
   const descriptions = [
