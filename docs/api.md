@@ -1289,6 +1289,8 @@ Choisies sans l'humain, faciles à changer :
   - **0 point** : l'infusion finit (`ended`), sans rien rendre.
   - **Créer** : « En faire une infusion », sur un effet ordinaire d'un personnage ou d'un objet d'inventaire. L'effet garde ce qu'il
     fait, `transfer` compris, et part à la fin de l'infusion. Sur l'auteur lui-même : sur soi, sans points. Annonce `infused`.
+  - **Depuis la fiche** (#147, `src/sheet/new-effect.ts`) : dans l'onglet des effets d'un personnage ou d'un adversaire, « Créer un
+    effet » (MJ seul) pose un effet ordinaire et ouvre sa fenêtre.
   - **Une cible en plus** montre les points de l'infusion d'origine et l'ouvre ; rien ne s'y corrige.
   - **Une durée en plus des points** : en Foundry 14, l'infusion finit au premier des deux, et ses points sont perdus, sans passer à une
     cible en plus. Vaut aussi dans un objet. En Foundry 13, la durée de la fenêtre n'est qu'affichée.

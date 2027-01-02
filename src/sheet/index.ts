@@ -12,6 +12,7 @@ import { noteInfusions, wrapEffectsList } from './effects-list';
 import { addItemSection, type ItemApplication } from './item-section';
 import { addInfusions, refreshAuthorOf, refreshAuthors } from './infusions';
 import { addInfusionTab } from './infusion-tab';
+import { addNewEffectButton } from './new-effect';
 import { observes } from './secrets';
 import { addShardbladeButton } from './shardblade';
 import { markSpeed, startFromSystemSpeed } from './speed';
@@ -21,6 +22,7 @@ import { listenHud, listenSheet } from './valued-states';
 export interface Application {
   actor?: ActorDocument | null;
   element: HTMLElement;
+  isEditable?: boolean;
   render(force?: boolean): unknown;
 }
 
@@ -65,6 +67,8 @@ export function registerSheet(): void {
   const { on } = hooks();
   on('renderActorSheetV2', (sheet: Application) => {
     graft('states', () => listenSheet(sheet));
+    // Même coupé : le bouton d'avant ne doit pas rester.
+    graft('new effect', () => addNewEffectButton(sheet, sheetEnabled()), true);
     if (!observes(sheet.actor)) return;
     graft('actions', () => markActions(sheet));
     graft('speed', () => markSpeed(sheet));

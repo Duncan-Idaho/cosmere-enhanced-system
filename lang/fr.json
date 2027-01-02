@@ -348,6 +348,7 @@
         "Name": "Ajouts à la fiche du système",
         "Hint": "Sur la fiche et la palette du jeton : la valeur d'Afflicted, Enhanced, Diminished et Depleted est demandée au clic, les actions impossibles sont grisées, une vitesse modifiée est signalée et la fenêtre de vitesse part de la vitesse sans les états. Avec le Stormlight Handbook, un bouton lance le jet de blessure d'une Shardblade. Les fiches d'objet et la fenêtre d'effet montrent ce que fait le module, et laissent le MJ l'écrire."
       },
+      "NewEffect": "Créer un effet",
       "PlainSpeed": "Sans état ni effet : {value}",
       "Value": {
         "Title": "{condition} : {actor}",

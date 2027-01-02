@@ -348,6 +348,7 @@
         "Name": "Additions to the system sheet",
         "Hint": "On the sheet and the token palette: clicking Afflicted, Enhanced, Diminished or Depleted asks for its value, unavailable actions are greyed out, a modified speed is marked and the speed window starts from the speed without conditions. With the Stormlight Handbook, a button makes the Shardblade injury roll. Item sheets and effect windows show what the module does, and let the GM write it."
       },
+      "NewEffect": "Create effect",
       "PlainSpeed": "Without conditions or effects: {value}",
       "Value": {
         "Title": "{condition}: {actor}",

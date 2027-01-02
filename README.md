@@ -128,6 +128,7 @@ On the system's sheets, effect windows and token palette, it only adds what is n
 - the Effects tab also shows what is placed on the character itself, which the system leaves out: infusions, with their
   surge, points and author, and effects an action left there. "Temporary" holds what has a duration or Investiture. A player
   is not told the name of an NPC they cannot see;
+- on the same tab, the GM has a "Create effect" button: it puts a plain effect on the character and opens its window;
 - an effect window has an "Infusion" tab: surge, author, points and how fast they are spent. There the GM corrects the points and
   the pace (the author's Investiture does not change; at 0 the infusion ends), or makes an ordinary effect of a character or an
   item an infusion. Each line of the author's list opens it. Players can only read it. On Foundry 14, an infusion that also has a
