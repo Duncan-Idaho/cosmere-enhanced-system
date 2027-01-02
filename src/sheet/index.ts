@@ -8,6 +8,7 @@ import { ruleMode } from '../rules/automation';
 import { automation, SHEET, sheetEnabled } from '../settings/settings';
 import { markActions } from './actions';
 import { addEffectSection, type EffectApplicationWindow } from './effect-section';
+import { noteInfusions, wrapEffectsList } from './effects-list';
 import { addItemSection, type ItemApplication } from './item-section';
 import { addInfusions, refreshAuthorOf, refreshAuthors } from './infusions';
 import { addShardbladeButton } from './shardblade';
@@ -64,6 +65,7 @@ export function registerSheet(): void {
     default: true,
     onChange: redraw,
   });
+  graft('effects list', wrapEffectsList, true);
   const { on } = hooks();
   on('renderActorSheetV2', (sheet: Application) => {
     graft('states', () => listenSheet(sheet));
@@ -71,6 +73,7 @@ export function registerSheet(): void {
     graft('actions', () => markActions(sheet));
     graft('speed', () => markSpeed(sheet));
     graft('shardblade', () => addShardbladeButton(sheet));
+    graft('effects list', () => noteInfusions(sheet));
     graft('infusions', () => addInfusions(sheet));
   });
   on(`${MODULE_ID}.infusionChange`, (change: InfusionChange) =>
