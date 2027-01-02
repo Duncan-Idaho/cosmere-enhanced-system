@@ -339,7 +339,7 @@ export function addInfusionTab(app: EffectApplicationWindow, enabled: boolean): 
   const active = app.tabGroups[GROUP] === TAB ? 'active' : '';
   const link = element('a', active);
   Object.assign(link.dataset, { action: 'tab', group: GROUP, tab: TAB });
-  link.append(element('i', 'fa-solid fa-sun'), element('span', '', text('Tab')));
+  link.append(element('i', 'fa-solid fa-sun'), ' ', element('span', '', text('Tab')));
   nav.append(link);
   const tab = element('section', `tab scrollable ces-infusion-tab ${active}`);
   Object.assign(tab.dataset, { group: GROUP, tab: TAB });

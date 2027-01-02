@@ -126,6 +126,10 @@ On the system's sheets, effect windows and token palette, it only adds what is n
 - the Effects tab also shows what is placed on the character itself, which the system leaves out: infusions, with their
   surge, points and author, and effects an action left there. "Temporary" holds what has a duration or Investiture. A player
   is not told the name of an NPC they cannot see;
+- an effect window has an "Infusion" tab: surge, author, points and how fast they are spent. There the GM corrects the points and
+  the pace (the author's Investiture does not change; at 0 the infusion ends), or makes an ordinary effect of a character or an
+  item an infusion. Each line of the author's list opens it. Players can only read it. On Foundry 14, an infusion that also has a
+  duration ends at whichever comes first;
 - with the Stormlight Handbook enabled, a button next to the injury roll makes the Shardblade injury roll;
 - the Effects tab of an item sheet shows what the module will do when the item is used, and where that comes from (the
   item, another module, the built-in list, its description). On an item they can edit, the GM sets what it requires and
