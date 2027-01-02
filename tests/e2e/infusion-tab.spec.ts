@@ -455,3 +455,58 @@ test('le joueur lit l’onglet sans rien pouvoir écrire, et n’y apprend pas l
   await expect(mine.locator('[data-tab="ces-infusion"]')).toHaveCount(0);
   await expect(mine.locator('.tab[data-tab="details"]')).toHaveClass(/active/);
 });
+
+const newEffect = (sheet: Locator) => sheet.locator('.ces-new-effect');
+
+test('le MJ crée un effet depuis la fiche, puis en fait une infusion ; un joueur n’a pas le bouton', async ({
+  gm,
+  player,
+}, info) => {
+  await invest(gm.page, 4);
+  for (const name of [HERO, FOE]) {
+    const sheet = await openSheet(gm.page, name);
+    await newEffect(sheet).scrollIntoViewIfNeeded();
+    await sheet.screenshot({ path: info.outputPath(`bouton-${name}.png`) });
+    await newEffect(sheet).click();
+    const window = gm.page.locator('.application.active-effect-config');
+    await expect(window).toBeVisible();
+    await window.screenshot({ path: info.outputPath(`fenetre-${name}.png`) });
+    // Un seul effet, ordinaire, sur le personnage.
+    const made = await gm.page.evaluate(
+      (name) =>
+        [...game.actors.getName(name).effects].map((each: any) => ({
+          uuid: each.uuid as string,
+          flags: Object.keys(each.flags),
+        })),
+      name,
+    );
+    expect(made).toEqual([{ uuid: expect.any(String), flags: [] }]);
+
+    await showTab(window);
+    await field(window, 'author').selectOption(
+      await gm.page.evaluate((name) => game.actors.getName(name).uuid as string, HERO),
+    );
+    await field(window, 'surge').selectOption(name === HERO ? 'agi' : 'dis');
+    // Chez l'auteur lui-même, sur soi : sans points.
+    if (name === HERO) await expect(field(window, 'points')).toBeHidden();
+    else await field(window, 'points').fill('2');
+    await confirm(window);
+    await expect.poll(async () => !!(await effectAt(gm.page, made[0]!.uuid))!.infusion).toBe(true);
+    await closeAll(gm.page);
+  }
+  expect(await points(gm.page)).toEqual({ agi: null, dis: 2 });
+  await settled(gm.page, player.page);
+
+  const own = await openSheet(player.page, HERO);
+  await expect(own.locator('app-actor-effects-list').first()).toBeVisible();
+  await expect(newEffect(own)).toHaveCount(0);
+  await closeAll(player.page);
+
+  // Le réglage des ajouts à la fiche le coupe, fiche ouverte.
+  const sheet = await openSheet(gm.page, HERO);
+  await expect(newEffect(sheet)).toHaveCount(1);
+  await gm.page.evaluate((id) => game.settings.set(id, 'sheet', false), MODULE_ID);
+  await expect(newEffect(sheet)).toHaveCount(0);
+  await gm.page.evaluate((id) => game.settings.set(id, 'sheet', true), MODULE_ID);
+  await expect(newEffect(sheet)).toHaveCount(1);
+});
